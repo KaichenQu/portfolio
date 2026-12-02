@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="390" viewBox="0 0 720 390" role="img" xml:lang="en">
+  <title>Warm median server query latency dropped across all six measured paths, including JD pool from 136.3 ms to 31.3 ms and 670-hit FTS snippets from 106.1 ms to 6.3 ms.</title>
+  <rect width="720" height="390" fill="#FFFFFF"/>
+  <style>
+text{font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;font-size:14px;fill:#202832;font-variant-numeric:tabular-nums}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.title{font-size:18px;font-weight:700}
+.label{font-size:15px;font-weight:650}
+.small{font-size:13px}
+.strong{font-weight:650}
+.muted{fill:#52616F}
+.focus{fill:#2159A6}
+.fail{fill:#A13834}
+.pass{fill:#246849}
+  </style>
+  <text class="title" text-anchor="start" data-bounds="24 14 696 46"><tspan x="28" y="36">Server query latency, warm median (ms)</tspan></text>
+  <rect x="28" y="54" width="12" height="10" fill="#C5CDD5"/>
+  <text class="small muted" text-anchor="start" data-bounds="44 48 118 70"><tspan x="46" y="64">Before</tspan></text>
+  <rect x="128" y="54" width="12" height="10" fill="#246849"/>
+  <text class="small pass strong" text-anchor="start" data-bounds="144 48 220 70"><tspan x="146" y="64">After</tspan></text>
+  <path d="M214 78L214 334M330 78L330 334M446 78L446 334M562 78L562 334" fill="none" stroke="#EDF2F6" stroke-width="1"/>
+  <path d="M214 78L214 334" fill="none" stroke="#C5CDD5" stroke-width="1"/>
+  <text class="mono small" text-anchor="start" data-bounds="24 84 206 114"><tspan x="28" y="104">/jds/{id}/pool</tspan></text>
+  <rect x="214" y="84" width="316.2" height="11" fill="#C5CDD5"/>
+  <rect x="214" y="98" width="72.6" height="11" fill="#246849"/>
+  <text class="mono small" text-anchor="start" data-bounds="568 84 706 114"><tspan x="572" y="104">136.3 → 31.3</tspan></text>
+  <text class="small strong" text-anchor="start" data-bounds="24 126 206 156"><tspan x="28" y="146">FTS snippet (670 hits)</tspan></text>
+  <rect x="214" y="126" width="246.2" height="11" fill="#C5CDD5"/>
+  <rect x="214" y="140" width="14.6" height="11" fill="#246849"/>
+  <text class="mono small" text-anchor="start" data-bounds="568 126 706 156"><tspan x="572" y="146">106.1 → 6.3</tspan></text>
+  <text class="mono small" text-anchor="start" data-bounds="24 168 206 198"><tspan x="28" y="188">/api/storage</tspan></text>
+  <rect x="214" y="168" width="185.8" height="11" fill="#C5CDD5"/>
+  <rect x="214" y="182" width="52.0" height="11" fill="#246849"/>
+  <text class="mono small" text-anchor="start" data-bounds="568 168 706 198"><tspan x="572" y="188">80.1 → 22.4</tspan></text>
+  <text class="mono small" text-anchor="start" data-bounds="24 210 206 240"><tspan x="28" y="230">/jds/{id}/candidates</tspan></text>
+  <rect x="214" y="210" width="121.3" height="11" fill="#C5CDD5"/>
+  <rect x="214" y="224" width="27.8" height="11" fill="#246849"/>
+  <text class="mono small" text-anchor="start" data-bounds="568 210 706 240"><tspan x="572" y="230">52.3 → 12.0</tspan></text>
+  <text class="mono small" text-anchor="start" data-bounds="24 252 206 282"><tspan x="28" y="272">/api/review</tspan></text>
+  <rect x="214" y="252" width="80.0" height="11" fill="#C5CDD5"/>
+  <rect x="214" y="266" width="19.3" height="11" fill="#246849"/>
+  <text class="mono small" text-anchor="start" data-bounds="568 252 706 282"><tspan x="572" y="272">34.5 → 8.3</tspan></text>
+  <text class="mono small" text-anchor="start" data-bounds="24 294 206 324"><tspan x="28" y="314">/api/status</tspan></text>
+  <rect x="214" y="294" width="7.4" height="11" fill="#C5CDD5"/>
+  <rect x="214" y="308" width="2.0" height="11" fill="#246849"/>
+  <text class="mono small" text-anchor="start" data-bounds="568 294 706 324"><tspan x="572" y="314">3.2 → 0.5</tspan></text>
+  <text class="mono small muted" text-anchor="middle" data-bounds="196 335 232 356"><tspan x="214" y="350">0</tspan></text>
+  <text class="mono small muted" text-anchor="middle" data-bounds="302 335 358 356"><tspan x="330" y="350">50</tspan></text>
+  <text class="mono small muted" text-anchor="middle" data-bounds="414 335 478 356"><tspan x="446" y="350">100</tspan></text>
+  <text class="mono small muted" text-anchor="middle" data-bounds="520 335 604 356"><tspan x="562" y="350">150 ms</tspan></text>
+  <text class="small muted" text-anchor="start" data-bounds="24 360 696 384"><tspan x="28" y="378">Local copy of 730 resumes with records and 4 open JDs; five added indexes total 172,032 B.</tspan></text>
+</svg>

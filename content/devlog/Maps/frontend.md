@@ -4,7 +4,7 @@ tags: [moc, frontend, react, css, three]
 ---
 # Frontend
 
-22 notes. The smallest cluster, and its threads are about state that outlives the render.
+23 notes. The smallest cluster, and its threads are about state that outlives the render.
 
 ![Resetting React state leaves a useLoader error cached, so the retry needs to evict that entry to reach the loader again.](../Diagrams/frontend.state-boundaries.svg)
 
@@ -39,6 +39,12 @@ Hover and pointer media are reported by the platform, so a test that toggles the
 
 - [[2026-11-21-acceptance-gates-for-a-delegated-ui-redesign]] — the case: two motion tests green on macOS, red on the Linux runner, found only by the full tier on the integration branch
 - [[pointer-media-after-touch-emulation-differs-on-linux-headless]] — after touch emulation ends, Linux headless Chromium reports `pointer: none`; emulate a media feature instead
+
+## Initial load and render deferral
+
+Cutting bundle weight on signed-out routes, starting data fetches beside route code, and deferring chart and row-tooltip work until needed.
+
+- [[2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits]] — signed-out bundle 339 KB to 155 KB, first API call 1,486 to 764 ms, row tooltips 1,260 to 64 triggers; throttled pool tab paint 3,945 to 1,727 ms
 
 ## Publishing private content
 

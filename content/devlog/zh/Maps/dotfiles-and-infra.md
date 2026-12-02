@@ -4,7 +4,7 @@ tags: [moc, infra, chezmoi, config, shell, cron, macos, security]
 ---
 # Dotfiles 与基础设施
 
-共 41 篇，是最大的专题，横跨 `Cases/`、`Techniques/`、`Agents/`、`Glossary/`。
+共 43 篇，是最大的专题，横跨 `Cases/`、`Techniques/`、`Agents/`、`Glossary/`。
 
 ![解释基础设施故障要分别核对生成配置、进程退出或网络证据，以及实际交付路径。](../Diagrams/dotfiles-and-infra.mechanism-groups.svg)
 
@@ -68,4 +68,9 @@ tags: [moc, infra, chezmoi, config, shell, cron, macos, security]
 
 - [[zh/Cases/Design/2026-10-13-mac-mini-ci-runners-in-an-isolated-orbstack-vm|2026-10-13-mac-mini-ci-runners-in-an-isolated-orbstack-vm]]：隔离的 OrbStack VM 跑 6 个自托管 GitHub Actions runner，靠每分钟一次心跳决定路由，异常时退回云 runner。
 - [[zh/Cases/Design/2026-10-26-self-hosted-ci-on-shared-mac-mini|2026-10-26-self-hosted-ci-on-shared-mac-mini]]：计费锁定后，测试迁到共享 Mac mini 的专用 VM；部署和凭据仍留在 GitHub 托管的 runner 上。
+
+## 发布包与交付
+
+- [[zh/Cases/Design/2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits|2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits]]：线上 555 ms 首字节里 368 ms 耗在 TCP 与 TLS 建连，前端静态资源预压 Brotli/gzip，宿主机代理在 `no-transform` 下仍对 206 分段响应二次压缩，以及 SQLite 迁移加固。
+- [[zh/Agents/sqlite-migrations-must-survive-rollback-and-index-drift|sqlite-migrations-must-survive-rollback-and-index-drift]]：扛住回滚的幂等标志刷新与 `INDEXED BY` 索引定义对账。
 

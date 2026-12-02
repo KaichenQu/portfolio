@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="390" viewBox="0 0 720 390" role="img" xml:lang="zh-CN">
+  <title>限速 Chromium 下六个页面的首屏可用耗时全部下降，人才库匹配页从 3,945 ms 降到 1,727 ms，岗位页从 2,851 ms 降到 1,533 ms。</title>
+  <rect width="720" height="390" fill="#FFFFFF"/>
+  <style>
+text{font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;font-size:14px;fill:#202832;font-variant-numeric:tabular-nums}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.title{font-size:18px;font-weight:700}
+.label{font-size:15px;font-weight:650}
+.small{font-size:13px}
+.strong{font-weight:650}
+.muted{fill:#52616F}
+.focus{fill:#2159A6}
+.fail{fill:#A13834}
+.pass{fill:#246849}
+  </style>
+  <text class="title" text-anchor="start" data-bounds="24 14 696 46"><tspan x="28" y="36">页面可用绘制耗时（限速 Chromium，ms）</tspan></text>
+  <rect x="28" y="54" width="12" height="10" fill="#C5CDD5"/>
+  <text class="small muted" text-anchor="start" data-bounds="44 48 118 70"><tspan x="46" y="64">优化前</tspan></text>
+  <rect x="128" y="54" width="12" height="10" fill="#2159A6"/>
+  <text class="small focus strong" text-anchor="start" data-bounds="144 48 220 70"><tspan x="146" y="64">优化后</tspan></text>
+  <path d="M148 78L148 334M248 78L248 334M348 78L348 334M448 78L448 334M548 78L548 334" fill="none" stroke="#EDF2F6" stroke-width="1"/>
+  <path d="M148 78L148 334" fill="none" stroke="#C5CDD5" stroke-width="1"/>
+  <text class="small strong" text-anchor="start" data-bounds="24 84 142 114"><tspan x="28" y="104">人才库匹配页</tspan></text>
+  <rect x="148" y="84" width="394.5" height="11" fill="#C5CDD5"/>
+  <rect x="148" y="98" width="172.7" height="11" fill="#2159A6"/>
+  <text class="mono small" text-anchor="start" data-bounds="556 84 704 114"><tspan x="560" y="104">3,945 → 1,727</tspan></text>
+  <text class="small strong" text-anchor="start" data-bounds="24 126 142 156"><tspan x="28" y="146">岗位页</tspan></text>
+  <rect x="148" y="126" width="285.1" height="11" fill="#C5CDD5"/>
+  <rect x="148" y="140" width="153.3" height="11" fill="#2159A6"/>
+  <text class="mono small" text-anchor="start" data-bounds="556 126 704 156"><tspan x="560" y="146">2,851 → 1,533</tspan></text>
+  <text class="small strong" text-anchor="start" data-bounds="24 168 142 198"><tspan x="28" y="188">简历详情</tspan></text>
+  <rect x="148" y="168" width="195.1" height="11" fill="#C5CDD5"/>
+  <rect x="148" y="182" width="120.1" height="11" fill="#2159A6"/>
+  <text class="mono small" text-anchor="start" data-bounds="556 168 704 198"><tspan x="560" y="188">1,951 → 1,201</tspan></text>
+  <text class="small strong" text-anchor="start" data-bounds="24 210 142 240"><tspan x="28" y="230">首页</tspan></text>
+  <rect x="148" y="210" width="189.8" height="11" fill="#C5CDD5"/>
+  <rect x="148" y="224" width="124.8" height="11" fill="#2159A6"/>
+  <text class="mono small" text-anchor="start" data-bounds="556 210 704 240"><tspan x="560" y="230">1,898 → 1,248</tspan></text>
+  <text class="small strong" text-anchor="start" data-bounds="24 252 142 282"><tspan x="28" y="272">人才库</tspan></text>
+  <rect x="148" y="252" width="168.3" height="11" fill="#C5CDD5"/>
+  <rect x="148" y="266" width="133.5" height="11" fill="#2159A6"/>
+  <text class="mono small" text-anchor="start" data-bounds="556 252 704 282"><tspan x="560" y="272">1,683 → 1,335</tspan></text>
+  <text class="small strong" text-anchor="start" data-bounds="24 294 142 324"><tspan x="28" y="314">登录页</tspan></text>
+  <rect x="148" y="294" width="158.9" height="11" fill="#C5CDD5"/>
+  <rect x="148" y="308" width="81.4" height="11" fill="#2159A6"/>
+  <text class="mono small" text-anchor="start" data-bounds="556 294 704 324"><tspan x="560" y="314">1,589 → 814</tspan></text>
+  <text class="mono small muted" text-anchor="middle" data-bounds="130 335 166 356"><tspan x="148" y="350">0</tspan></text>
+  <text class="mono small muted" text-anchor="middle" data-bounds="216 335 280 356"><tspan x="248" y="350">1,000</tspan></text>
+  <text class="mono small muted" text-anchor="middle" data-bounds="316 335 380 356"><tspan x="348" y="350">2,000</tspan></text>
+  <text class="mono small muted" text-anchor="middle" data-bounds="416 335 480 356"><tspan x="448" y="350">3,000</tspan></text>
+  <text class="mono small muted" text-anchor="middle" data-bounds="510 335 586 356"><tspan x="548" y="350">4,000 ms</tspan></text>
+  <text class="small muted" text-anchor="start" data-bounds="24 360 704 384"><tspan x="28" y="378">Playwright 限速：4 倍 CPU、100 ms 延迟、400 kB/s 下行（730 份简历，4 个岗位）。</tspan></text>
+</svg>

@@ -4,7 +4,7 @@ tags: [moc, git]
 ---
 # Git and history
 
-15 notes. Three threads: finding a change, finding who introduced it, and rewriting or isolating one.
+16 notes. Three threads: finding a change, finding who introduced it, and rewriting or isolating one.
 
 ![Git bisection answers what broke, history search answers who introduced it, and separate tree or index checks explain isolation and staging.](../Diagrams/git-and-history.history-questions.svg)
 
@@ -24,6 +24,7 @@ tags: [moc, git]
 
 - [[2026-06-29-chezmoi-plaintext-secrets-to-age-encryption]] — moving secrets out of a tracked repo
 - [[parallel-claude-code-sessions-with-git-worktrees]] — one checkout per session
+- [[2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits]] — four parallel worktrees integrated via linear cherry-pick (95 commits, 0 merge commits) with `git patch-id --stable` deduplication
 - [[worktree]]
 
 ## Staging traps

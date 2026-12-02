@@ -4,7 +4,7 @@ tags: [moc, debug, design, method]
 ---
 # 调试与设计方法
 
-共 23 篇，收的都是能复用、不绑在某次事故上的做法。其他索引按专题串案例，这里只串方法。
+共 25 篇，收的都是能复用、不绑在某次事故上的做法。其他索引按专题串案例，这里只串方法。
 
 ![调试缩小可疑范围，验证对照相同证据，设计将规则放到负责它的边界。](../Diagrams/debugging-and-design-method.mechanism-groups.svg)
 
@@ -35,6 +35,8 @@ tags: [moc, debug, design, method]
 - [[zh/Cases/Design/2026-10-15-structure-run-parallelism-capacity|2026-10-15-structure-run-parallelism-capacity]]：首次使用时把资源池容量存了下来，后面改 N 就报 `EXECUTION_RESOURCE_CONFIG_CHANGED`。加了 `set-capacity` CLI，还有许可占着就拒改，`runs_ahead` 按 N 个 slot 算。
 - [[zh/Cases/Design/2026-10-24-yahoo-request-budget-and-daily-bar-store|2026-10-24-yahoo-request-budget-and-daily-bar-store]]：靠按时段批处理、Redis 存 180 个 symbol 的日线、约定公开缓存 key，把每天行情请求从约 21,600 压到约 1,250。
 - [[zh/Cases/Design/2026-11-09-publishing-a-private-notebook-with-redaction-at-sync|2026-11-09-publishing-a-private-notebook-with-redaction-at-sync]]：复制时脱敏，先合并命中范围再遮盖，拿输出的 10 种视图兜底检查，词级和叙事级敏感内容分开处理。
+- [[zh/Cases/Design/2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits|2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits]]：把 368 ms 建连底噪从应用耗时里拆出来，对跑新旧代码核对 4,880 组接口与搜索输出，靠改写的测试断言揪出借修 bug 改规则的提交。
+- [[zh/Agents/sqlite-migrations-must-survive-rollback-and-index-drift|sqlite-migrations-must-survive-rollback-and-index-drift]]：SQLite 派生迁移标志每次开库都刷新，带 `INDEXED BY` 的索引对照 `sqlite_schema` 自动删建。
 
 ## 多步流程恢复
 

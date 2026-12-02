@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="398" viewBox="0 0 720 398" role="img" xml:lang="zh-CN">
+  <title>四个并行 Codex 工作树产出 75 个首轮提交，经四份独立只读审查与一次线性 cherry-pick 集成，最终 95 个提交合入 main。</title>
+  <rect width="720" height="398" fill="#FFFFFF"/>
+  <style>
+text{font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;font-size:14px;fill:#202832;font-variant-numeric:tabular-nums}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.title{font-size:18px;font-weight:700}
+.label{font-size:15px;font-weight:650}
+.small{font-size:13px}
+.strong{font-weight:650}
+.muted{fill:#52616F}
+.focus{fill:#2159A6}
+.fail{fill:#A13834}
+.pass{fill:#246849}
+  </style>
+  <text class="title" text-anchor="start" data-bounds="24 14 696 46"><tspan x="28" y="36">四路工作树、四份独立审查与线性合入</tspan></text>
+  <text class="small strong muted" text-anchor="start" data-bounds="24 54 224 76"><tspan x="28" y="70">4 个 Codex 工作树</tspan></text>
+  <text class="small strong muted" text-anchor="start" data-bounds="272 54 472 76"><tspan x="276" y="70">4 份独立只读审查</tspan></text>
+  <text class="small strong muted" text-anchor="start" data-bounds="532 54 696 76"><tspan x="536" y="70">集成发布</tspan></text>
+
+  <rect id="w1" x="28" y="84" width="194" height="58" fill="#F4F7FA" stroke="#C5CDD5" stroke-width="1"/>
+  <text class="small" text-anchor="start" data-container="w1"><tspan class="strong" x="38" y="106">评分规则</tspan><tspan class="muted" x="38" y="128">首轮 14 个提交</tspan></text>
+  <rect id="w2" x="28" y="156" width="194" height="58" fill="#F4F7FA" stroke="#C5CDD5" stroke-width="1"/>
+  <text class="small" text-anchor="start" data-container="w2"><tspan class="strong" x="38" y="178">服务端提速与索引</tspan><tspan class="muted" x="38" y="200">首轮 14 个提交</tspan></text>
+  <rect id="w3" x="28" y="228" width="194" height="58" fill="#F4F7FA" stroke="#C5CDD5" stroke-width="1"/>
+  <text class="small" text-anchor="start" data-container="w3"><tspan class="strong" x="38" y="250">前端提速</tspan><tspan class="muted" x="38" y="272">首轮 6 个提交</tspan></text>
+  <rect id="w4" x="28" y="300" width="194" height="58" fill="#F4F7FA" stroke="#C5CDD5" stroke-width="1"/>
+  <text class="small" text-anchor="start" data-container="w4"><tspan class="strong" x="38" y="322">正确性排查</tspan><tspan class="muted" x="38" y="344">首轮 41 个提交</tspan></text>
+
+  <path d="M222 113L272 113M266 109L272 113L266 117" fill="none" stroke="#52616F" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="mono small muted" text-anchor="middle" data-bounds="226 88 268 108"><tspan x="247" y="103">14</tspan></text>
+  <path d="M222 185L272 185M266 181L272 185L266 189" fill="none" stroke="#52616F" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="mono small muted" text-anchor="middle" data-bounds="226 160 268 180"><tspan x="247" y="175">14</tspan></text>
+  <path d="M222 257L272 257M266 253L272 257L266 261" fill="none" stroke="#52616F" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="mono small muted" text-anchor="middle" data-bounds="226 232 268 252"><tspan x="247" y="247">6</tspan></text>
+  <path d="M222 329L272 329M266 325L272 329L266 333" fill="none" stroke="#52616F" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="mono small muted" text-anchor="middle" data-bounds="226 304 268 324"><tspan x="247" y="319">41</tspan></text>
+
+  <rect id="r1" x="276" y="84" width="194" height="58" fill="#FFFFFF" stroke="#A13834" stroke-width="1.2"/>
+  <text class="small" text-anchor="start" data-container="r1"><tspan class="fail strong" x="286" y="106">撤回 3 个、重做 2 个</tspan><tspan class="muted" x="286" y="128">第 2 轮补 7 个提交</tspan></text>
+  <rect id="r2" x="276" y="156" width="194" height="58" fill="#FFFFFF" stroke="#246849" stroke-width="1.2"/>
+  <text class="small" text-anchor="start" data-container="r2"><tspan class="pass strong" x="286" y="178">4,880 组输出一致</tspan><tspan class="muted" x="286" y="200">3 项跟进转交集成</tspan></text>
+  <rect id="r3" x="276" y="228" width="194" height="58" fill="#FFFFFF" stroke="#2159A6" stroke-width="1.2"/>
+  <text class="small" text-anchor="start" data-container="r3"><tspan class="focus strong" x="286" y="250">去掉 1 个重复补丁</tspan><tspan class="muted" x="286" y="272">终轮补 2 处细节</tspan></text>
+  <rect id="r4" x="276" y="300" width="194" height="58" fill="#FFFFFF" stroke="#A13834" stroke-width="1.2"/>
+  <text class="small" text-anchor="start" data-container="r4"><tspan class="fail strong" x="286" y="322">拦下回滚标志漏刷</tspan><tspan class="muted" x="286" y="344">第 2 轮补 2 个提交</tspan></text>
+
+  <path d="M470 113L508 113L508 164L532 164M526 160L532 164L526 168" fill="none" stroke="#52616F" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M470 185L532 185M526 181L532 185L526 189" fill="none" stroke="#52616F" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M470 257L508 257L508 206L532 206M526 202L532 206L526 210" fill="none" stroke="#52616F" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M470 329L516 329L516 220L532 220M526 216L532 220L526 224" fill="none" stroke="#52616F" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="mono small muted" text-anchor="middle" data-bounds="472 88 506 108"><tspan x="489" y="103">21</tspan></text>
+  <text class="mono small muted" text-anchor="middle" data-bounds="472 160 506 180"><tspan x="489" y="175">14</tspan></text>
+  <text class="mono small muted" text-anchor="middle" data-bounds="472 232 506 252"><tspan x="489" y="247">5</tspan></text>
+  <text class="mono small muted" text-anchor="middle" data-bounds="472 304 510 324"><tspan x="491" y="319">43</tspan></text>
+
+  <rect id="i1" x="536" y="128" width="156" height="114" fill="#EDF2F6" stroke="#2159A6" stroke-width="1.2"/>
+  <text class="small" text-anchor="start" data-container="i1"><tspan class="focus strong" x="546" y="150">线性 cherry-pick</tspan><tspan class="muted" x="546" y="174">分支摘入 83 个</tspan><tspan class="muted" x="546" y="196">集成补 10 个</tspan><tspan class="muted" x="546" y="218">终轮补 2 个</tspan></text>
+  <path d="M614 242L614 276M610 270L614 276L618 270" fill="none" stroke="#246849" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect id="m1" x="536" y="280" width="156" height="78" fill="#F4F7FA" stroke="#246849" stroke-width="1.4"/>
+  <text class="small" text-anchor="start" data-container="m1"><tspan class="pass strong" x="546" y="302">合入 main</tspan><tspan class="strong" x="546" y="324">95 个提交</tspan><tspan class="muted" x="546" y="344">测试 329 → 469</tspan></text>
+
+  <text class="small muted" text-anchor="start" data-bounds="24 368 696 392"><tspan x="28" y="385">首轮 75 个源提交，无合并提交；重复补丁通过 git patch-id --stable 去重。</tspan></text>
+</svg>

@@ -4,7 +4,7 @@ tags: [moc, frontend, react, css, three]
 ---
 # 前端
 
-共 22 篇，是最小的专题，几条线索都围绕比单次渲染活得更久的状态。
+共 23 篇，是最小的专题，几条线索都围绕比单次渲染活得更久的状态。
 
 ![重置 React 状态后，useLoader 的错误仍留在缓存里，重试要先清除该条目才能重新加载。](../Diagrams/frontend.state-boundaries.svg)
 
@@ -39,6 +39,12 @@ hover 和 pointer 媒体特性由平台报告，切换它们的测试会绑在�
 
 - [[zh/Cases/Design/2026-11-21-acceptance-gates-for-a-delegated-ui-redesign|2026-11-21-acceptance-gates-for-a-delegated-ui-redesign]]：案例：两条动效测试在 macOS 上绿、在 Linux runner 上红，直到集成分支跑完整层级才发现。
 - [[zh/Agents/pointer-media-after-touch-emulation-differs-on-linux-headless|pointer-media-after-touch-emulation-differs-on-linux-headless]]：退出触屏模拟后，Linux 无头 Chromium 报 `pointer: none`，改用直接模拟媒体特性。
+
+## 首屏加载与延后渲染
+
+未登录路由砍掉多余代码，路由模块与数据请求并行启动，图表与长列表行提示拖到需要时再挂载。
+
+- [[zh/Cases/Design/2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits|2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits]]：未登录包体 339 KB 降到 155 KB，首个数据请求从 1,486 ms 提前到 764 ms，行提示触发器从 1,260 降到 64；限速人才库匹配页绘制从 3,945 ms 降到 1,727 ms。
 
 ## 私有内容发布
 

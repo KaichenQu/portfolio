@@ -4,7 +4,7 @@ tags: [moc, infra, chezmoi, config, shell, cron, macos, security]
 ---
 # Dotfiles and infrastructure
 
-41 notes, the largest cluster. Cross-cuts `Cases/`, `Techniques/`, `Agents/`, `Glossary/`.
+43 notes, the largest cluster. Cross-cuts `Cases/`, `Techniques/`, `Agents/`, `Glossary/`.
 
 ![A generated config, the process’s exit or network evidence, and the delivery path need separate checks to explain infrastructure failures.](../Diagrams/dotfiles-and-infra.mechanism-groups.svg)
 
@@ -70,4 +70,9 @@ closed by the accepted-login list; the capacity question is `MaxStartups` agains
 
 - [[2026-10-13-mac-mini-ci-runners-in-an-isolated-orbstack-vm]] — six self-hosted GitHub Actions runners in an isolated OrbStack VM, routed by a per-minute heartbeat that falls back to cloud runners
 - [[2026-10-26-self-hosted-ci-on-shared-mac-mini]] — a billing lock moved tests to a dedicated VM on the shared Mac mini; deploys and their credentials stayed on GitHub-hosted runners
+
+## Release packaging and delivery
+
+- [[2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits]] — 368 ms TCP + TLS floor out of 555 ms live TTFB, precompressed Brotli/gzip assets, proxy re-encoding 206 Range responses despite `no-transform`, and SQLite migration hardening
+- [[sqlite-migrations-must-survive-rollback-and-index-drift]] — idempotent rollback-safe flag refreshes and `sqlite_schema` index reconciliation for `INDEXED BY`
 

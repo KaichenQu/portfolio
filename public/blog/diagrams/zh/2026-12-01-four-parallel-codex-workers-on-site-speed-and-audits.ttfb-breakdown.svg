@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="224" viewBox="0 0 720 224" role="img" xml:lang="zh-CN">
+  <title>线上入口 844 字节首字节耗时 555 ms：TCP 建连 184 ms、TLS 握手 184 ms、服务端处理与回传 187 ms。</title>
+  <rect width="720" height="224" fill="#FFFFFF"/>
+  <style>
+text{font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;font-size:14px;fill:#202832;font-variant-numeric:tabular-nums}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.title{font-size:18px;font-weight:700}
+.label{font-size:15px;font-weight:650}
+.small{font-size:13px}
+.strong{font-weight:650}
+.muted{fill:#52616F}
+.focus{fill:#2159A6}
+.fail{fill:#A13834}
+.pass{fill:#246849}
+  </style>
+  <text class="title" text-anchor="start" data-bounds="24 14 696 46"><tspan x="28" y="36">线上入口首字节耗时拆分（844 B）</tspan></text>
+  <path d="M28 79L28 73L468 73L468 79" fill="none" stroke="#A13834" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="small fail strong" text-anchor="middle" data-bounds="28 48 468 71"><tspan x="248" y="65">连接建立：368 ms（约 2 个 RTT，应用代码改不动）</tspan></text>
+  <rect x="28" y="84" width="219" height="34" rx="0" fill="#52616F"/>
+  <rect x="249" y="84" width="219" height="34" rx="0" fill="#A13834"/>
+  <rect x="470" y="84" width="222" height="34" rx="0" fill="#2159A6"/>
+  <path d="M28 118L28 128M248 118L248 128M468 118L468 128M692 118L692 128" fill="none" stroke="#C5CDD5" stroke-width="1"/>
+  <text class="mono small muted" text-anchor="start" data-bounds="24 128 90 148"><tspan x="28" y="143">0 ms</tspan></text>
+  <text class="mono small muted" text-anchor="middle" data-bounds="200 128 296 148"><tspan x="248" y="143">184 ms</tspan></text>
+  <text class="mono small muted" text-anchor="middle" data-bounds="420 128 516 148"><tspan x="468" y="143">368 ms</tspan></text>
+  <text class="mono small muted" text-anchor="end" data-bounds="620 128 696 148"><tspan x="692" y="143">555 ms</tspan></text>
+  <text class="small strong" text-anchor="middle" data-bounds="32 152 244 192"><tspan x="138" y="168">TCP 建连</tspan><tspan class="mono muted" x="138" y="186">184 ms</tspan></text>
+  <text class="small fail strong" text-anchor="middle" data-bounds="252 152 464 192"><tspan x="358" y="168">TLS 握手</tspan><tspan class="mono" x="358" y="186">184 ms</tspan></text>
+  <text class="small focus strong" text-anchor="middle" data-bounds="472 152 690 192"><tspan x="581" y="168">服务端与回传</tspan><tspan class="mono" x="581" y="186">187 ms</tspan></text>
+  <text class="small muted" text-anchor="start" data-bounds="24 196 696 220"><tspan x="28" y="213">单次往返约 185 ms，请求到达服务端之前已经用掉约 370 ms。</tspan></text>
+</svg>

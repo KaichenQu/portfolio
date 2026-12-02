@@ -4,7 +4,7 @@ tags: [moc, claude-code, multi-agent, context-engineering, hooks, mcp, llm]
 ---
 # Agentic engineering
 
-26 notes. Cross-cuts `Cases/`, `Techniques/`, `Agents/`, `Glossary/`.
+28 notes. Cross-cuts `Cases/`, `Techniques/`, `Agents/`, `Glossary/`.
 
 ![Effective config, hook logs and cross-pane ownership checks expose three different sources of agent failures.](../Diagrams/agentic-engineering.control-surfaces.svg)
 
@@ -41,6 +41,8 @@ A guard that is too broad and a guard that silently does nothing fail identicall
 
 - [[2026-11-21-acceptance-gates-for-a-delegated-ui-redesign]] — a Codex team rebuilt a web UI in one 5773-line PR; the controller's screenshot review found five defects that 248 pairs and six review rounds had passed
 - [[review-delegated-visual-work-by-opening-the-screenshots]] — the lesson: open the `after` files before merging, then one bounded second round
+- [[2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits]] — four Codex worktrees, four independent reviews (3 reverted, 2 reworked) and one 95-commit linear cherry-pick; `-c service_tier=ultrafast` silently fell back to standard speed
+- [[watch-worker-idle-and-marker-not-file-size]] — the lesson: poll terminal idleness and a completion heading, not `[ -s <report> ]`
 
 ## Guardrails that live in the server, not the prompt
 

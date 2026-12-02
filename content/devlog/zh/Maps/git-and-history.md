@@ -4,7 +4,7 @@ tags: [moc, git]
 ---
 # Git 与历史
 
-共 15 篇，三条线：找改动、找引入的人、重写或隔离改动。
+共 16 篇，三条线：找改动、找引入的人、重写或隔离改动。
 
 ![Git 二分查找何时坏掉，历史搜索查谁引入，工作树与索引分别用于判定隔离及暂存。](../Diagrams/git-and-history.history-questions.svg)
 
@@ -24,6 +24,7 @@ tags: [moc, git]
 
 - [[zh/Cases/Design/2026-06-29-chezmoi-plaintext-secrets-to-age-encryption|2026-06-29-chezmoi-plaintext-secrets-to-age-encryption]]：把秘密移出纳入跟踪的仓库。
 - [[zh/Techniques/parallel-claude-code-sessions-with-git-worktrees|parallel-claude-code-sessions-with-git-worktrees]]：每个会话独立一份检出。
+- [[zh/Cases/Design/2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits|2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits]]：四个并行工作树靠线性 cherry-pick 合入 95 个提交（0 个合并提交），并用 `git patch-id --stable` 去重跨分支重复补丁。
 - [[zh/Glossary/worktree|worktree]]
 
 ## 暂存陷阱
