@@ -212,7 +212,7 @@ The owner's instruction from this episode is now a standing rule: at the first s
 - **The runner died with its session.** OrbStack ends the session's process group when the launch command returns, so a runner started in the background ended with it. The launch now detaches the runner with `setsid -f`, writes its output to `~/runner.log` inside the clone and returns only after the first line is written. The service follows that file and replays it from the start after a restart, so a restart does not interrupt a running job.
 - **A slow clone looked like an unhealthy host.** The round-7 pre-push check found that a clone taking longer than about 50 s made the host look unhealthy, a bug present since round 5. It was fixed with a test before the merge.
 
-Live scenarios with the round-6 and round-7 code (UTC, 12/03):
+Live scenarios (UTC, 12/03). The first four ran on the rebuilt round-5 code, the reinstalls on rounds 6 and 7:
 
 | Scenario | Result |
 | --- | --- |
@@ -234,7 +234,7 @@ The rebuild (head `▒▒▒▒▒▒▒▒▒▒▒▒`) went to two reviewers 
 - the end of a template rebuild was judged on an older machine list, so every idle slot was withdrawn;
 - a late poll result could move a job's start time backwards and get its machine deleted as the job began.
 
-Five of the findings were the same flaw, a decision taken from an observation older than the event. The fix put that check in one function, `machines_since`, and routed every such decision through it.
+Four of the findings fixed in ▒▒▒▒▒▒▒▒ were the same flaw, a decision taken from an observation older than the event: the last three above, and a clone started while a machine list was still in flight. The fix put that check in one function, `machines_since`, and routed every such decision through it.
 
 ### Triage instead of another open round
 
