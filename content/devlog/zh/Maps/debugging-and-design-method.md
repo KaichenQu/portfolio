@@ -4,7 +4,7 @@ tags: [moc, debug, design, method]
 ---
 # 调试与设计方法
 
-共 25 篇，收的都是能复用、不绑在某次事故上的做法。其他索引按专题串案例，这里只串方法。
+共 29 篇，收的都是能复用、不绑在某次事故上的做法。其他索引按专题串案例，这里只串方法。
 
 ![调试缩小可疑范围，验证对照相同证据，设计将规则放到负责它的边界。](../Diagrams/debugging-and-design-method.mechanism-groups.svg)
 
@@ -37,6 +37,15 @@ tags: [moc, debug, design, method]
 - [[zh/Cases/Design/2026-11-09-publishing-a-private-notebook-with-redaction-at-sync|2026-11-09-publishing-a-private-notebook-with-redaction-at-sync]]：复制时脱敏，先合并命中范围再遮盖，拿输出的 10 种视图兜底检查，词级和叙事级敏感内容分开处理。
 - [[zh/Cases/Design/2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits|2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits]]：把 368 ms 建连底噪从应用耗时里拆出来，对跑新旧代码核对 4,880 组接口与搜索输出，靠改写的测试断言揪出借修 bug 改规则的提交。
 - [[zh/Agents/sqlite-migrations-must-survive-rollback-and-index-drift|sqlite-migrations-must-survive-rollback-and-index-drift]]：SQLite 派生迁移标志每次开库都刷新，带 `INDEXED BY` 的索引对照 `sqlite_schema` 自动删建。
+
+## 收敛的审查
+
+改写过的代码交给开放式审查，每轮都有新问题；固定的条件清单才能收尾。
+
+- [[zh/Techniques/triage-review-findings-then-recheck-a-closed-list|triage-review-findings-then-recheck-a-closed-list]]：分成现在修、后续修、写明风险后接受，复查只看清单上的条目。
+- [[zh/Agents/test-fixture-must-not-suppress-the-path-under-test|test-fixture-must-not-suppress-the-path-under-test]]：让后台工作安静的夹具，也把藏在里面的竞态一起藏了。
+- [[zh/Agents/look-up-prior-art-before-designing-job-recovery|look-up-prior-art-before-designing-job-recovery]]：同一机制反复冒竞态时，先查成熟设计再修下一轮。
+- [[zh/Cases/Design/2026-12-03-one-job-orbstack-clone-ci-and-the-dropped-rescue|2026-12-03-one-job-orbstack-clone-ci-and-the-dropped-rescue]]：上面三条的来源案例。
 
 ## 多步流程恢复
 

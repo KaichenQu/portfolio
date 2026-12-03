@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="540" viewBox="0 0 720 540" role="img" xml:lang="en">
+  <title>In rounds 2 to 4 the service inferred a lost job from lagging lists and cancelled and re-ran the run itself; the shipped service only deletes the machine, GitHub fails the job, and a person's re-run lands on Ubicloud.</title>
+  <rect width="720" height="540" fill="#FFFFFF"/>
+  <style>
+text{font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;font-size:14px;fill:#202832;font-variant-numeric:tabular-nums}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.title{font-size:18px;font-weight:700}
+.label{font-size:15px;font-weight:650}
+.small{font-size:13px}
+.strong{font-weight:650}
+.muted{fill:#52616F}
+.focus{fill:#2159A6}
+.fail{fill:#A13834}
+.pass{fill:#246849}
+  </style>
+  <defs>
+    <marker id="arrow-muted" viewBox="0 0 10 10" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" refX="8.5" refY="5" orient="auto"><path d="M2.5 1.5L8.5 5 2.5 8.5" fill="none" stroke="#52616F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+  <text class="title" data-bounds="24 14 696 50"><tspan x="24" y="38">Who decides a lost job</tspan></text>
+  <text class="label fail" data-bounds="24 58 348 86"><tspan x="24" y="78">Rounds 2-4: the service decides</tspan></text>
+  <text class="label pass" data-bounds="372 58 696 86"><tspan x="372" y="78">Shipped: GitHub decides</tspan></text>
+
+  <rect x="24" y="92" width="324" height="54" rx="3" fill="#F4F7FA" stroke="#C5CDD5" stroke-width="1"/>
+  <text class="strong" data-bounds="24 92 348 146"><tspan x="38" y="115">Clone dies mid-job</tspan><tspan x="38" y="135" class="small muted">stopped, deleted or crashed</tspan></text>
+  <path d="M186 149L186 163" fill="none" stroke="#52616F" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+  <rect x="24" y="166" width="324" height="54" rx="3" fill="#F4F7FA" stroke="#C5CDD5" stroke-width="1"/>
+  <text data-bounds="24 166 348 220"><tspan x="38" y="189">Service infers the job is lost</tspan><tspan x="38" y="209">from lagging runner and machine lists</tspan></text>
+  <path d="M186 223L186 237" fill="none" stroke="#52616F" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+  <rect x="24" y="240" width="324" height="54" rx="3" fill="#F4F7FA" stroke="#C5CDD5" stroke-width="1"/>
+  <text data-bounds="24 240 348 294"><tspan x="38" y="263">Service cancels the run,</tspan><tspan x="38" y="283">force-cancels after 60 s</tspan></text>
+  <path d="M186 297L186 311" fill="none" stroke="#52616F" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+  <rect x="24" y="314" width="324" height="54" rx="3" fill="#F4F7FA" stroke="#C5CDD5" stroke-width="1"/>
+  <text data-bounds="24 314 348 368"><tspan x="38" y="337">Service calls</tspan><tspan x="38" y="357">from several threads</tspan></text>
+  <text class="mono focus" data-bounds="24 314 348 368"><tspan x="130" y="337">rerun-failed-jobs</tspan></text>
+  <path d="M186 371L186 385" fill="none" stroke="#A13834" stroke-width="1.4" stroke-dasharray="4 4"/>
+  <rect x="24" y="388" width="324" height="96" rx="3" fill="#FFFFFF" stroke="#A13834" stroke-width="1.2"/>
+  <text class="small" data-bounds="24 388 348 484"><tspan x="38" y="410" class="fail strong">Each review round found new races:</tspan><tspan x="38" y="430">a normal finish read as lost,</tspan><tspan x="38" y="450">a restart cancelling the Ubicloud re-run,</tspan><tspan x="38" y="470">17 blocking races in the last audit</tspan></text>
+
+  <rect x="372" y="92" width="324" height="54" rx="3" fill="#F4F7FA" stroke="#C5CDD5" stroke-width="1"/>
+  <text class="strong" data-bounds="372 92 696 146"><tspan x="386" y="115">Clone dies mid-job</tspan><tspan x="386" y="135" class="small muted">stopped, deleted or crashed</tspan></text>
+  <path d="M534 149L534 163" fill="none" stroke="#52616F" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+  <rect x="372" y="166" width="324" height="54" rx="3" fill="#F4F7FA" stroke="#C5CDD5" stroke-width="1"/>
+  <text data-bounds="372 166 696 220"><tspan x="386" y="189">Service logs the lost job, deletes</tspan><tspan x="386" y="209">the machine; tombstone holds the slot</tspan></text>
+  <path d="M534 223L534 237" fill="none" stroke="#52616F" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+  <rect x="372" y="240" width="324" height="54" rx="3" fill="#F4F7FA" stroke="#C5CDD5" stroke-width="1"/>
+  <text data-bounds="372 240 696 294"><tspan x="386" y="263">GitHub fails the job on its own</tspan><tspan x="386" y="283" class="small muted">9 min 41 s measured, no published guarantee</tspan></text>
+  <path d="M534 297L534 311" fill="none" stroke="#52616F" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+  <rect x="372" y="314" width="324" height="54" rx="3" fill="#F4F7FA" stroke="#C5CDD5" stroke-width="1"/>
+  <text data-bounds="372 314 696 368"><tspan x="386" y="337">A person clicks</tspan><tspan x="386" y="357" class="strong">Re-run failed jobs</tspan></text>
+  <path d="M534 371L534 385" fill="none" stroke="#52616F" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+  <rect x="372" y="388" width="324" height="54" rx="3" fill="#F4F7FA" stroke="#C5CDD5" stroke-width="1"/>
+  <text data-bounds="372 388 696 442"><tspan x="386" y="411">Attempt 2 fails the runs-on guard</tspan></text>
+  <text class="mono pass" data-bounds="372 388 696 442"><tspan x="386" y="431">→ ubicloud-standard-4</tspan></text>
+  <rect x="372" y="462" width="324" height="54" rx="3" fill="#FFFFFF" stroke="#246849" stroke-width="1.2"/>
+  <text class="small" data-bounds="372 462 696 516"><tspan x="386" y="484" class="pass strong">The service writes only runner</tspan><tspan x="386" y="504">registrations and CI_MINI_SLOTS</tspan></text>
+</svg>

@@ -4,7 +4,7 @@ tags: [moc, claude-code, multi-agent, context-engineering, hooks, mcp, llm]
 ---
 # Agent 工程
 
-28 篇笔记，横跨 `Cases/`、`Techniques/`、`Agents/`、`Glossary/`。
+31 篇笔记，横跨 `Cases/`、`Techniques/`、`Agents/`、`Glossary/`。
 
 ![检查实际配置、钩子日志和跨面板依赖，可以识别三类不同的代理故障。](../Diagrams/agentic-engineering.control-surfaces.svg)
 
@@ -43,6 +43,9 @@ guard 拦得太宽，和悄悄什么都不做，从外面看一样难分辨。
 - [[zh/Agents/review-delegated-visual-work-by-opening-the-screenshots|review-delegated-visual-work-by-opening-the-screenshots]]：合并前先打开 `after` 文件看，再做一轮边界明确的返工。
 - [[zh/Cases/Design/2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits|2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits]]：四个 Codex 工作树并行提速并审规则，四份独立审查撤回 3 个提交、重做 2 个，线性 cherry-pick 合入 95 个提交；`-c service_tier=ultrafast` 静默退回普通速度。
 - [[zh/Agents/watch-worker-idle-and-marker-not-file-size|watch-worker-idle-and-marker-not-file-size]]：教训：守候子代理报告看终端空闲加结尾标记，别只看 `[ -s <report> ]`。
+- [[zh/Cases/Design/2026-12-03-one-job-orbstack-clone-ci-and-the-dropped-rescue|2026-12-03-one-job-orbstack-clone-ci-and-the-dropped-rescue]]：claude2 实现，Gemini、Claude Opus 和 Codex 审查；自研补救连出三轮竞态，查过成熟做法后删掉，28 + 10 条意见分流后按封闭清单复查。
+- [[zh/Agents/look-up-prior-art-before-designing-job-recovery|look-up-prior-art-before-designing-job-recovery]]：教训：自己发明恢复机制之前，先查成熟项目怎么处理这类故障。
+- [[zh/Techniques/triage-review-findings-then-recheck-a-closed-list|triage-review-findings-then-recheck-a-closed-list]]：让审查收敛的方法。
 
 ## 落在服务端而不是提示词里的约束
 

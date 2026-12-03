@@ -4,7 +4,7 @@ tags: [moc, infra, chezmoi, config, shell, cron, macos, security]
 ---
 # Dotfiles 与基础设施
 
-共 43 篇，是最大的专题，横跨 `Cases/`、`Techniques/`、`Agents/`、`Glossary/`。
+共 46 篇，是最大的专题，横跨 `Cases/`、`Techniques/`、`Agents/`、`Glossary/`。
 
 ![解释基础设施故障要分别核对生成配置、进程退出或网络证据，以及实际交付路径。](../Diagrams/dotfiles-and-infra.mechanism-groups.svg)
 
@@ -68,6 +68,8 @@ tags: [moc, infra, chezmoi, config, shell, cron, macos, security]
 
 - [[zh/Cases/Design/2026-10-13-mac-mini-ci-runners-in-an-isolated-orbstack-vm|2026-10-13-mac-mini-ci-runners-in-an-isolated-orbstack-vm]]：隔离的 OrbStack VM 跑 6 个自托管 GitHub Actions runner，靠每分钟一次心跳决定路由，异常时退回云 runner。
 - [[zh/Cases/Design/2026-10-26-self-hosted-ci-on-shared-mac-mini|2026-10-26-self-hosted-ci-on-shared-mac-mini]]：计费锁定后，测试迁到共享 Mac mini 的专用 VM；部署和凭据仍留在 GitHub 托管的 runner 上。
+- [[zh/Cases/Design/2026-12-03-one-job-orbstack-clone-ci-and-the-dropped-rescue|2026-12-03-one-job-orbstack-clone-ci-and-the-dropped-rescue]]：常驻 runner 换成三个一次一 job 的 OrbStack 克隆机，空闲槽位经仓库变量通告；自研的取消重跑补救删掉，丢失的 job 交给 GitHub 判失败；launchd 在 SIGTERM 后 60 s 杀掉服务。
+- [[zh/Glossary/JIT|JIT]] · [[zh/Glossary/CI-CD|CI-CD]]
 
 ## 发布包与交付
 

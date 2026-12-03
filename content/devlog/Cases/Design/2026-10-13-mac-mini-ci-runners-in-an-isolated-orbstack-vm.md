@@ -292,4 +292,5 @@ First run, 2026-10-13 21:03Z:
 - [[2026-07-07-cron-job-appears-untriggered-script-died-silently]]
 - [[2026-11-04-structure-assistant-submit-recovery-and-abandon]]
 - [[2026-10-26-self-hosted-ci-on-shared-mac-mini]]
+- [[2026-12-03-one-job-orbstack-clone-ci-and-the-dropped-rescue]] (what replaced this setup: one-job clones instead of persistent runners)
 - [[CI-CD]] · [[PR]] · [[Playwright]] · [[pipefail]]

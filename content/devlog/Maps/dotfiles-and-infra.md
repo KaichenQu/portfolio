@@ -4,7 +4,7 @@ tags: [moc, infra, chezmoi, config, shell, cron, macos, security]
 ---
 # Dotfiles and infrastructure
 
-43 notes, the largest cluster. Cross-cuts `Cases/`, `Techniques/`, `Agents/`, `Glossary/`.
+46 notes, the largest cluster. Cross-cuts `Cases/`, `Techniques/`, `Agents/`, `Glossary/`.
 
 ![A generated config, the process’s exit or network evidence, and the delivery path need separate checks to explain infrastructure failures.](../Diagrams/dotfiles-and-infra.mechanism-groups.svg)
 
@@ -70,6 +70,8 @@ closed by the accepted-login list; the capacity question is `MaxStartups` agains
 
 - [[2026-10-13-mac-mini-ci-runners-in-an-isolated-orbstack-vm]] — six self-hosted GitHub Actions runners in an isolated OrbStack VM, routed by a per-minute heartbeat that falls back to cloud runners
 - [[2026-10-26-self-hosted-ci-on-shared-mac-mini]] — a billing lock moved tests to a dedicated VM on the shared Mac mini; deploys and their credentials stayed on GitHub-hosted runners
+- [[2026-12-03-one-job-orbstack-clone-ci-and-the-dropped-rescue]] — the persistent runners replaced by three one-job OrbStack clones advertised through a repository variable; a self-made cancel-and-re-run rescue removed in favour of GitHub failing lost jobs; launchd kills the agent 60 s after SIGTERM
+- [[JIT]] · [[CI-CD]]
 
 ## Release packaging and delivery
 
