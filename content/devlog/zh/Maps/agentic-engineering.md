@@ -4,7 +4,7 @@ tags: [moc, claude-code, multi-agent, context-engineering, hooks, mcp, llm]
 ---
 # Agent 工程
 
-31 篇笔记，横跨 `Cases/`、`Techniques/`、`Agents/`、`Glossary/`。
+34 篇笔记，横跨 `Cases/`、`Techniques/`、`Agents/`、`Glossary/`。
 
 ![检查实际配置、钩子日志和跨面板依赖，可以识别三类不同的代理故障。](../Diagrams/agentic-engineering.control-surfaces.svg)
 
@@ -26,10 +26,13 @@ guard 拦得太宽，和悄悄什么都不做，从外面看一样难分辨。
 - [[zh/Agents/env-file-protection-patterns-fire-on-non-secret-operations|env-file-protection-patterns-fire-on-non-secret-operations]]：按文件名匹配，不看访问意图。
 - [[zh/Techniques/check-hook-logs-when-an-agent-claims-no-permission|check-hook-logs-when-an-agent-claims-no-permission]]：看 guard 日志，别信 agent 的转述。
 - [[zh/Agents/npm-ci-eperm-inside-the-command-sandbox|npm-ci-eperm-inside-the-command-sandbox]]：沙箱拦的是写入，npm 却报文件归 root 所有；把缓存指到 `$TMPDIR` 下。
+- [[zh/Agents/rule-and-guard-changes-recheck-callers|rule-and-guard-changes-recheck-callers]]：改主控模型档位会让旧规则里的子代理写法撞上阶梯 guard；新增 guard 前置要求要和调用方一起上线。
+- [[zh/Agents/print-result-before-writing-sandboxed-state|print-result-before-writing-sandboxed-state]]：先打印并 flush 结论再写 `$HOME` 下的状态文件，避免沙箱 `PermissionError` 吞掉 stdout。
 
 ## 上下文工程
 
 - [[zh/Cases/Design/2026-07-25-trimming-claude-md-and-splitting-agents-index|2026-07-25-trimming-claude-md-and-splitting-agents-index]]：把常驻文件拆成入口和索引。
+- [[zh/Cases/Design/2026-12-20-agent-stages-bound-to-tracker-status-and-a-fable-advisor|2026-12-20-agent-stages-bound-to-tracker-status-and-a-fable-advisor]]：阶段规则绑到 Multica 看板状态，42.8 KB skill 拆为按阶段单文件，非 Fable 主控经受 guard 约束的只读 advisor 请教 Fable。
 - [[zh/Agents/trimming-config-files-needs-a-sole-copy-check|trimming-config-files-needs-a-sole-copy-check]]：删文字和去掉 `@import`，在 diff 里长得一样。
 - [[zh/Cases/Design/2026-07-07-unifying-dual-account-claude-config|2026-07-07-unifying-dual-account-claude-config]]：两个账号共用一棵配置树，清掉失效 hook。
 

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="430" viewBox="0 0 760 430" role="img" xml:lang="zh-CN">
+  <title>一个 issue 跨五个看板状态仍留在同一个会话里；每个阶段只读对应规则文件，小改动跳过调研，非 Fable 主控带 Question、Files、Evidence 三段去问只读的 Fable advisor。</title>
+  <rect width="760" height="430" fill="#FFFFFF"/>
+  <style>
+text{font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;font-size:14px;fill:#202832;font-variant-numeric:tabular-nums}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.title{font-size:18px;font-weight:700}
+.label{font-size:15px;font-weight:650}
+.small{font-size:13px}
+.strong{font-weight:650}
+.muted{fill:#52616F}
+.focus{fill:#2159A6}
+.pass{fill:#246849}
+  </style>
+  <defs>
+    <marker id="arrow-muted" viewBox="0 0 10 10" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" refX="8.5" refY="5" orient="auto"><path d="M2.5 1.5L8.5 5 2.5 8.5" fill="none" stroke="#52616F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="arrow-focus" viewBox="0 0 10 10" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" refX="8.5" refY="5" orient="auto"><path d="M2.5 1.5L8.5 5 2.5 8.5" fill="none" stroke="#2159A6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+
+  <text class="title" data-bounds="20 12 740 44"><tspan x="20" y="34">一个会话走完五个看板状态</tspan></text>
+  <text class="small muted" data-bounds="20 44 740 68"><tspan x="20" y="60">delegation-details/SKILL.md：整篇 42,847 B -> 2,580 B 索引 + 按阶段单文件</tspan></text>
+
+  
+  <path d="M84 114 L84 88 L380 88 L380 112" fill="none" stroke="#52616F" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow-muted)"/>
+  <text class="small muted" text-anchor="middle" data-bounds="84 66 380 86"><tspan x="232" y="82">小改动跳过调研（sonnet）</tspan></text>
+
+  
+  <rect x="20" y="114" width="128" height="154" rx="3" fill="#F4F7FA" stroke="#C5CDD5" stroke-width="1"/>
+  <text class="strong" data-bounds="20 114 148 150"><tspan x="30" y="136">定规模与启动</tspan></text>
+  <rect x="30" y="146" width="52" height="22" rx="3" fill="#EDF2F6" stroke="#C5CDD5" stroke-width="0.8"/>
+  <text class="mono small focus" data-bounds="30 146 82 168"><tspan x="38" y="161">todo</tspan></text>
+  <text class="small muted" data-bounds="20 172 148 268"><tspan x="30" y="192">bot 选主控模型</tspan><tspan x="30" y="216" class="mono">advisor.md</tspan><tspan x="30" y="236">4,448 B</tspan></text>
+
+  <path d="M150 191 L166 191" fill="none" stroke="#52616F" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+
+  
+  <rect x="168" y="114" width="128" height="154" rx="3" fill="#F4F7FA" stroke="#C5CDD5" stroke-width="1"/>
+  <text class="strong" data-bounds="168 114 296 150"><tspan x="178" y="136">调研</tspan></text>
+  <rect x="178" y="146" width="84" height="22" rx="3" fill="#EDF2F6" stroke="#C5CDD5" stroke-width="0.8"/>
+  <text class="mono small focus" data-bounds="178 146 262 168"><tspan x="186" y="161">research</tspan></text>
+  <text class="small muted" data-bounds="168 172 296 268"><tspan x="178" y="192">Sonnet 读代码</tspan><tspan x="178" y="216" class="mono">research.md</tspan><tspan x="178" y="236">2,300 B</tspan></text>
+
+  <path d="M298 191 L314 191" fill="none" stroke="#52616F" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+
+  
+  <rect x="316" y="114" width="128" height="154" rx="3" fill="#F4F7FA" stroke="#C5CDD5" stroke-width="1"/>
+  <text class="strong" data-bounds="316 114 444 150"><tspan x="326" y="136">实现</tspan></text>
+  <rect x="326" y="146" width="104" height="22" rx="3" fill="#EDF2F6" stroke="#C5CDD5" stroke-width="0.8"/>
+  <text class="mono small focus" data-bounds="326 146 430 168"><tspan x="334" y="161">in_progress</tspan></text>
+  <text class="small muted" data-bounds="316 172 444 268"><tspan x="326" y="192" class="mono">seats.md</tspan><tspan x="326" y="212">13,039 B</tspan><tspan x="326" y="234" class="mono">launch.md</tspan><tspan x="326" y="254">15,547 B</tspan></text>
+
+  <path d="M446 191 L462 191" fill="none" stroke="#52616F" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+
+  
+  <rect x="464" y="114" width="128" height="154" rx="3" fill="#F4F7FA" stroke="#C5CDD5" stroke-width="1"/>
+  <text class="strong" data-bounds="464 114 592 150"><tspan x="474" y="136">审查</tspan></text>
+  <rect x="474" y="146" width="88" height="22" rx="3" fill="#EDF2F6" stroke="#C5CDD5" stroke-width="0.8"/>
+  <text class="mono small focus" data-bounds="474 146 562 168"><tspan x="482" y="161">in_review</tspan></text>
+  <text class="small muted" data-bounds="464 172 592 268"><tspan x="474" y="192">换席位新上下文</tspan><tspan x="474" y="214" class="mono">orca-</tspan><tspan x="474" y="234" class="mono">controller.md</tspan><tspan x="474" y="254">4,302 B</tspan></text>
+
+  <path d="M594 191 L610 191" fill="none" stroke="#52616F" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+
+  
+  <rect x="612" y="114" width="128" height="154" rx="3" fill="#F4F7FA" stroke="#C5CDD5" stroke-width="1"/>
+  <text class="strong" data-bounds="612 114 740 150"><tspan x="622" y="136">合并与清理</tspan></text>
+  <rect x="622" y="146" width="52" height="22" rx="3" fill="#EDF2F6" stroke="#C5CDD5" stroke-width="0.8"/>
+  <text class="mono small pass" data-bounds="622 146 674 168"><tspan x="630" y="161">done</tspan></text>
+  <text class="small muted" data-bounds="612 172 740 268"><tspan x="622" y="192">会话 + bot</tspan><tspan x="622" y="216" class="mono">cleanup.md</tspan><tspan x="622" y="236">2,699 B</tspan></text>
+
+  
+  <path d="M232 270 L232 294 L306 294 L306 318" fill="none" stroke="#2159A6" stroke-width="1.5" marker-end="url(#arrow-focus)"/>
+  <path d="M380 270 L380 294 L306 294" fill="none" stroke="#2159A6" stroke-width="1.5"/>
+  <text class="small focus" data-bounds="392 278 740 308"><tspan x="394" y="298">Sonnet / Opus 主控在决策点或卡住时请教</tspan></text>
+
+  
+  <rect x="20" y="322" width="720" height="86" rx="3" fill="#FFFFFF" stroke="#2159A6" stroke-width="1.2"/>
+  <text data-bounds="20 322 740 408"><tspan x="34" y="346" class="strong focus">Fable advisor 子代理（只读：Read、Grep、Glob；maxTurns 20；omitClaudeMd: true）</tspan><tspan x="34" y="370" class="small">不看对话记录；guard 要求带齐 Question:、Files:、Evidence:（原话行）</tspan><tspan x="34" y="392" class="small muted">一问一次 Agent 调用；第 4 次起 guard 提醒（说明该 issue 本应判为大任务）</tspan></text>
+</svg>

@@ -4,7 +4,7 @@ tags: [moc, claude-code, multi-agent, context-engineering, hooks, mcp, llm]
 ---
 # Agentic engineering
 
-31 notes. Cross-cuts `Cases/`, `Techniques/`, `Agents/`, `Glossary/`.
+34 notes. Cross-cuts `Cases/`, `Techniques/`, `Agents/`, `Glossary/`.
 
 ![Effective config, hook logs and cross-pane ownership checks expose three different sources of agent failures.](../Diagrams/agentic-engineering.control-surfaces.svg)
 
@@ -26,10 +26,13 @@ A guard that is too broad and a guard that silently does nothing fail identicall
 - [[env-file-protection-patterns-fire-on-non-secret-operations]] — name matching, not access intent
 - [[check-hook-logs-when-an-agent-claims-no-permission]] — read the guard's log, not the agent's paraphrase
 - [[npm-ci-eperm-inside-the-command-sandbox]] — npm blames root-owned files for a sandbox write denial; give it a cache under `$TMPDIR`
+- [[rule-and-guard-changes-recheck-callers]] — changing session model tiers can make old subagent rules illegal under tier guards; ship new guard checks with their callers
+- [[print-result-before-writing-sandboxed-state]] — print and flush a CLI's decision before writing state under `$HOME`, so a sandbox `PermissionError` does not drop stdout
 
 ## Context engineering
 
 - [[2026-07-25-trimming-claude-md-and-splitting-agents-index]] — splitting an always-loaded file into entry point and index
+- [[2026-12-20-agent-stages-bound-to-tracker-status-and-a-fable-advisor]] — binding stage rules to Multica statuses, splitting a 42.8 KB skill into per-step files, and routing Fable consults through a guarded read-only advisor subagent
 - [[trimming-config-files-needs-a-sole-copy-check]] — deleting text and dropping an `@import` look identical in a diff
 - [[2026-07-07-unifying-dual-account-claude-config]] — two accounts, one config tree, dead hooks removed
 

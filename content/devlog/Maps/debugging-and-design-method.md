@@ -4,7 +4,7 @@ tags: [moc, debug, design, method]
 ---
 # Debugging and design method
 
-35 notes. The reusable procedure notes that no single incident owns; the case-specific maps
+36 notes. The reusable procedure notes that no single incident owns; the case-specific maps
 link to the cases, this one links to the method.
 
 ![Debugging narrows the suspect range, verification compares the same evidence, and design puts rules at the boundaries that own them.](../Diagrams/debugging-and-design-method.mechanism-groups.svg)
@@ -42,6 +42,7 @@ link to the cases, this one links to the method.
 - [[2026-11-09-publishing-a-private-notebook-with-redaction-at-sync]] — redaction at the copy step, merged-range masking, a backstop over ten views of the output, and a split between term-level and narrative sensitivity
 - [[2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits]] — separating the 368 ms network setup floor from app latency, differential checking 4,880 API/search outputs, and catching policy changes via rewritten test assertions
 - [[sqlite-migrations-must-survive-rollback-and-index-drift]] — refresh derived migration flags on every open and repair stale `sqlite_schema` index SQL before pinned `INDEXED BY` queries run
+- [[2026-12-20-agent-stages-bound-to-tracker-status-and-a-fable-advisor]] — keeping one session per issue across tracker statuses, splitting on-demand rules by stage, and replacing a deprecated built-in advisor with a guarded read-only subagent
 
 ## Review that converges
 
