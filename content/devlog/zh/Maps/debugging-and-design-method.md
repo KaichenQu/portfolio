@@ -4,7 +4,7 @@ tags: [moc, debug, design, method]
 ---
 # 调试与设计方法
 
-共 29 篇，收的都是能复用、不绑在某次事故上的做法。其他索引按专题串案例，这里只串方法。
+共 35 篇，收的都是能复用、不绑在某次事故上的做法。其他索引按专题串案例，这里只串方法。
 
 ![调试缩小可疑范围，验证对照相同证据，设计将规则放到负责它的边界。](../Diagrams/debugging-and-design-method.mechanism-groups.svg)
 
@@ -21,12 +21,16 @@ tags: [moc, debug, design, method]
 - [[zh/Techniques/reproduce-before-fixing-verify-after|reproduce-before-fixing-verify-after]]：复现不出来，修复就全靠猜。
 - [[zh/Techniques/baseline-diff-verification-on-a-red-baseline|baseline-diff-verification-on-a-red-baseline]]：基线本来就有失败时，每个 commit 后都对照退出状态和失败清单。
 - [[zh/Techniques/read-the-last-stack-trace-line-first|read-the-last-stack-trace-line-first]]：先看离故障最近的栈帧，不是最顶上的那帧。
+- [[zh/Techniques/widen-the-race-window-to-reproduce-a-timing-bug|widen-the-race-window-to-reproduce-a-timing-bug]]：在两次加锁之间 sleep，导出 `pg_locks`，强制测试在基线分支上也跑一遍。
+- [[zh/Agents/pick-pre-push-tests-by-what-reads-the-changed-rule|pick-pre-push-tests-by-what-reads-the-changed-rule]]：在测试里搜改动规则匹配的登记表、id 和 fixture 文件；按文件名挑，失败的两个文件都漏了。
 - [[zh/Glossary/repro|repro]] · [[zh/Glossary/RCA|RCA]]
 
 ## 显性失败
 
 - [[zh/Techniques/log-placement|log-placement]]：日志打在边界和分支判断处，不用逐行都记。
 - [[zh/Cases/Debug/2026-10-16-requested-values-empty-after-pair-translation|2026-10-16-requested-values-empty-after-pair-translation]]：两条平移指令一模一样，只取单条匹配的解析返回 `requested = null`，偏差检查直接跳过。
+- [[zh/Cases/Debug/2026-12-20-shared-inventory-skips-new-tasks-after-sample-bytes-changed|2026-12-20-shared-inventory-skips-new-tasks-after-sample-bytes-changed]]：共享规则按抄进另一张表的 digest 认文件，每个新任务绑定的文件都被判成「私有」，不报错。
+- [[zh/Agents/digest-keyed-rules-go-stale-when-the-file-bytes-change|digest-keyed-rules-go-stale-when-the-file-bytes-change]]：digest 查找只会查不到；要用入口实际发出的身份来测。
 
 ## 设计取舍
 
@@ -56,3 +60,8 @@ tags: [moc, debug, design, method]
 ## 资源池死锁
 
 - [[zh/Cases/Debug/2026-11-05-requests-hang-then-fail-in-500-batches|2026-11-05-requests-hang-then-fail-in-500-batches]]：同步路由在 teardown 里归还连接，teardown 又需要 worker 线程；突发请求把线程池和连接池一起锁死，直到 `pool_timeout`。
+
+## 相反的加锁顺序
+
+- [[zh/Cases/Debug/2026-12-20-migration-round-trip-test-deadlocks-only-on-slow-ci|2026-12-20-migration-round-trip-test-deadlocks-only-on-slow-ci]]：downgrade 和 dispatcher 2.0 s 的 tick 以相反顺序锁两张表；只有在慢 CI 上，测试才活得过第一轮 tick。
+- [[zh/Agents/stop-background-loops-before-migrating-under-a-live-test-app|stop-background-loops-before-migrating-under-a-live-test-app]]：测试跑 DDL 前先停掉应用的循环；在 CI 里怪改动之前，先把 relation OID 对上表名。

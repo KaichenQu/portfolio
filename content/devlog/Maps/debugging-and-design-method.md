@@ -4,7 +4,7 @@ tags: [moc, debug, design, method]
 ---
 # Debugging and design method
 
-29 notes. The reusable procedure notes that no single incident owns; the case-specific maps
+35 notes. The reusable procedure notes that no single incident owns; the case-specific maps
 link to the cases, this one links to the method.
 
 ![Debugging narrows the suspect range, verification compares the same evidence, and design puts rules at the boundaries that own them.](../Diagrams/debugging-and-design-method.mechanism-groups.svg)
@@ -22,12 +22,16 @@ link to the cases, this one links to the method.
 - [[reproduce-before-fixing-verify-after]] — a fix without a repro is a guess
 - [[baseline-diff-verification-on-a-red-baseline]] — when the baseline already fails, verify by matching its exit statuses and failure lists after every commit
 - [[read-the-last-stack-trace-line-first]] — the frame nearest the fault, not the frame nearest the top
+- [[widen-the-race-window-to-reproduce-a-timing-bug]] — sleep between the two lock acquisitions, dump `pg_locks`, and run the forced test on the base branch too
+- [[pick-pre-push-tests-by-what-reads-the-changed-rule]] — search the tests for the registry, ids and fixture files a changed rule matches; file names missed both files that failed
 - [[repro]] · [[RCA]]
 
 ## Making failures visible
 
 - [[log-placement]] — log at boundaries and decisions, not at every line
 - [[2026-10-16-requested-values-empty-after-pair-translation]] — two identical translation sentences made a single-match parse return `requested = null`, so the deviation check was skipped
+- [[2026-12-20-shared-inventory-skips-new-tasks-after-sample-bytes-changed]] — a sharing rule keyed on a digest copied into a second table answered "private" for the file every new task binds, with no error
+- [[digest-keyed-rules-go-stale-when-the-file-bytes-change]] — a digest lookup can only miss; test with the identity the entry point hands out
 
 ## Design judgement
 
@@ -57,3 +61,8 @@ Open review rounds on rewritten code find new problems every time; a fixed list 
 ## Pools that wait on each other
 
 - [[2026-11-05-requests-hang-then-fail-in-500-batches]] — sync routes return their connection in a teardown that needs a worker thread; a burst deadlocks the thread pool and the connection pool until `pool_timeout`
+
+## Opposite lock order
+
+- [[2026-12-20-migration-round-trip-test-deadlocks-only-on-slow-ci]] — a downgrade and a 2.0 s dispatcher tick lock two tables in opposite orders; the test outlives the first tick only on slow CI
+- [[stop-background-loops-before-migrating-under-a-live-test-app]] — stop the app's loops before DDL in a test, and map the relation OIDs before blaming the change in CI
