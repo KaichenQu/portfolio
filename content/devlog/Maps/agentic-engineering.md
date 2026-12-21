@@ -4,7 +4,7 @@ tags: [moc, claude-code, multi-agent, context-engineering, hooks, mcp, llm]
 ---
 # Agentic engineering
 
-34 notes. Cross-cuts `Cases/`, `Techniques/`, `Agents/`, `Glossary/`.
+36 notes. Cross-cuts `Cases/`, `Techniques/`, `Agents/`, `Glossary/`.
 
 ![Effective config, hook logs and cross-pane ownership checks expose three different sources of agent failures.](../Diagrams/agentic-engineering.control-surfaces.svg)
 
@@ -28,6 +28,8 @@ A guard that is too broad and a guard that silently does nothing fail identicall
 - [[npm-ci-eperm-inside-the-command-sandbox]] — npm blames root-owned files for a sandbox write denial; give it a cache under `$TMPDIR`
 - [[rule-and-guard-changes-recheck-callers]] — changing session model tiers can make old subagent rules illegal under tier guards; ship new guard checks with their callers
 - [[print-result-before-writing-sandboxed-state]] — print and flush a CLI's decision before writing state under `$HOME`, so a sandbox `PermissionError` does not drop stdout
+- [[2026-12-21-local-pre-push-gate-fails-under-load-on-two-frontend-tests]] — a new pre-push hook blocked two pushes under load; both failures were test bugs with a load dependency, not gate bugs
+- [[root-cause-a-gate-flake-instead-of-bypassing-the-gate]] — reproduce under load and fix the test; never `--no-verify`, raise the timeout or add reruns
 
 ## Context engineering
 

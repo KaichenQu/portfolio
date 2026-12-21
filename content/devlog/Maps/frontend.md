@@ -4,7 +4,7 @@ tags: [moc, frontend, react, css, three]
 ---
 # Frontend
 
-23 notes. The smallest cluster, and its threads are about state that outlives the render.
+25 notes. The smallest cluster, and its threads are about state that outlives the render.
 
 ![Resetting React state leaves a useLoader error cached, so the retry needs to evict that entry to reach the loader again.](../Diagrams/frontend.state-boundaries.svg)
 
@@ -39,6 +39,13 @@ Hover and pointer media are reported by the platform, so a test that toggles the
 
 - [[2026-11-21-acceptance-gates-for-a-delegated-ui-redesign]] — the case: two motion tests green on macOS, red on the Linux runner, found only by the full tier on the integration branch
 - [[pointer-media-after-touch-emulation-differs-on-linux-headless]] — after touch emulation ends, Linux headless Chromium reports `pointer: none`; emulate a media feature instead
+
+## Frontend tests that fail under load
+
+Both failures below pass on an idle machine and reproduce only with CPU spinners running.
+
+- [[2026-12-21-local-pre-push-gate-fails-under-load-on-two-frontend-tests]] — the case: a 451-module lazy preload inside `beforeAll` blows the 15 s `hookTimeout` under load, and an un-stubbed real `fetch` settles after the test environment is torn down
+- [[vitest-flakes-under-cpu-load]] — busy loops to reproduce, `performance.now()` and the module-evaluation count to instrument, and the sibling that does not fail to name the mechanism
 
 ## Initial load and render deferral
 

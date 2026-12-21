@@ -4,7 +4,7 @@ tags: [moc, claude-code, multi-agent, context-engineering, hooks, mcp, llm]
 ---
 # Agent 工程
 
-34 篇笔记，横跨 `Cases/`、`Techniques/`、`Agents/`、`Glossary/`。
+36 篇笔记，横跨 `Cases/`、`Techniques/`、`Agents/`、`Glossary/`。
 
 ![检查实际配置、钩子日志和跨面板依赖，可以识别三类不同的代理故障。](../Diagrams/agentic-engineering.control-surfaces.svg)
 
@@ -28,6 +28,8 @@ guard 拦得太宽，和悄悄什么都不做，从外面看一样难分辨。
 - [[zh/Agents/npm-ci-eperm-inside-the-command-sandbox|npm-ci-eperm-inside-the-command-sandbox]]：沙箱拦的是写入，npm 却报文件归 root 所有；把缓存指到 `$TMPDIR` 下。
 - [[zh/Agents/rule-and-guard-changes-recheck-callers|rule-and-guard-changes-recheck-callers]]：改主控模型档位会让旧规则里的子代理写法撞上阶梯 guard；新增 guard 前置要求要和调用方一起上线。
 - [[zh/Agents/print-result-before-writing-sandboxed-state|print-result-before-writing-sandboxed-state]]：先打印并 flush 结论再写 `$HOME` 下的状态文件，避免沙箱 `PermissionError` 吞掉 stdout。
+- [[zh/Cases/Debug/2026-12-21-local-pre-push-gate-fails-under-load-on-two-frontend-tests|2026-12-21-local-pre-push-gate-fails-under-load-on-two-frontend-tests]]：新 pre-push 钩子在机器忙时挡住两次 push，两个失败都是带负载依赖的测试 bug，不是关卡的问题
+- [[zh/Agents/root-cause-a-gate-flake-instead-of-bypassing-the-gate|root-cause-a-gate-flake-instead-of-bypassing-the-gate]]：在负载下复现并修测试；不 `--no-verify`、不调大超时、不加重跑
 
 ## 上下文工程
 

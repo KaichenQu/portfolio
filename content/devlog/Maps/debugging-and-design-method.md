@@ -4,7 +4,7 @@ tags: [moc, debug, design, method]
 ---
 # Debugging and design method
 
-36 notes. The reusable procedure notes that no single incident owns; the case-specific maps
+38 notes. The reusable procedure notes that no single incident owns; the case-specific maps
 link to the cases, this one links to the method.
 
 ![Debugging narrows the suspect range, verification compares the same evidence, and design puts rules at the boundaries that own them.](../Diagrams/debugging-and-design-method.mechanism-groups.svg)
@@ -24,6 +24,8 @@ link to the cases, this one links to the method.
 - [[read-the-last-stack-trace-line-first]] — the frame nearest the fault, not the frame nearest the top
 - [[widen-the-race-window-to-reproduce-a-timing-bug]] — sleep between the two lock acquisitions, dump `pg_locks`, and run the forced test on the base branch too
 - [[pick-pre-push-tests-by-what-reads-the-changed-rule]] — search the tests for the registry, ids and fixture files a changed rule matches; file names missed both files that failed
+- [[2026-12-21-local-pre-push-gate-fails-under-load-on-two-frontend-tests]] — a pre-push gate fails only under CPU load: a lazy preload inside `beforeAll` counts against `hookTimeout`, and a real request settles after teardown
+- [[vitest-flakes-under-cpu-load]] — busy loops to reproduce the flake, then instrument the suspect phase instead of raising the timeout
 - [[repro]] · [[RCA]]
 
 ## Making failures visible

@@ -4,7 +4,7 @@ tags: [moc, debug, design, method]
 ---
 # 调试与设计方法
 
-共 36 篇，收的都是能复用、不绑在某次事故上的做法。其他索引按专题串案例，这里只串方法。
+共 38 篇，收的都是能复用、不绑在某次事故上的做法。其他索引按专题串案例，这里只串方法。
 
 ![调试缩小可疑范围，验证对照相同证据，设计将规则放到负责它的边界。](../Diagrams/debugging-and-design-method.mechanism-groups.svg)
 
@@ -23,6 +23,8 @@ tags: [moc, debug, design, method]
 - [[zh/Techniques/read-the-last-stack-trace-line-first|read-the-last-stack-trace-line-first]]：先看离故障最近的栈帧，不是最顶上的那帧。
 - [[zh/Techniques/widen-the-race-window-to-reproduce-a-timing-bug|widen-the-race-window-to-reproduce-a-timing-bug]]：在两次加锁之间 sleep，导出 `pg_locks`，强制测试在基线分支上也跑一遍。
 - [[zh/Agents/pick-pre-push-tests-by-what-reads-the-changed-rule|pick-pre-push-tests-by-what-reads-the-changed-rule]]：在测试里搜改动规则匹配的登记表、id 和 fixture 文件；按文件名挑，失败的两个文件都漏了。
+- [[zh/Cases/Debug/2026-12-21-local-pre-push-gate-fails-under-load-on-two-frontend-tests|2026-12-21-local-pre-push-gate-fails-under-load-on-two-frontend-tests]]：pre-push 关卡只在 CPU 有负载时失败：`beforeAll` 里的懒加载预取算进 `hookTimeout`，真实请求在 teardown 后才落地
+- [[zh/Techniques/vitest-flakes-under-cpu-load|vitest-flakes-under-cpu-load]]：用 busy loop 复现，再给可疑阶段加仪表，而不是调大超时
 - [[zh/Glossary/repro|repro]] · [[zh/Glossary/RCA|RCA]]
 
 ## 显性失败

@@ -4,7 +4,7 @@ tags: [moc, frontend, react, css, three]
 ---
 # 前端
 
-共 23 篇，是最小的专题，几条线索都围绕比单次渲染活得更久的状态。
+共 25 篇，是最小的专题，几条线索都围绕比单次渲染活得更久的状态。
 
 ![重置 React 状态后，useLoader 的错误仍留在缓存里，重试要先清除该条目才能重新加载。](../Diagrams/frontend.state-boundaries.svg)
 
@@ -52,6 +52,11 @@ hover 和 pointer 媒体特性由平台报告，切换它们的测试会绑在�
 
 - [[zh/Cases/Design/2026-11-09-publishing-a-private-notebook-with-redaction-at-sync|2026-11-09-publishing-a-private-notebook-with-redaction-at-sync]]：案例：把私有 vault 发布到公开 Next.js 仓库，同步时脱敏，检查不过就拒绝发布，10 篇笔记留在私有侧。
 - [[zh/Agents/site-url-constant-is-not-proof-the-host-resolves|site-url-constant-is-not-proof-the-host-resolves]]：canonical、`og:image` 和 sitemap URL 全用了没有 DNS 记录的主机名。
+
+## 负载下才失败的前端测试
+
+- [[zh/Cases/Debug/2026-12-21-local-pre-push-gate-fails-under-load-on-two-frontend-tests|2026-12-21-local-pre-push-gate-fails-under-load-on-two-frontend-tests]]：案例：`beforeAll` 里 451 个模块的懒加载预取在负载下撑爆 15 s 的 `hookTimeout`；没 stub 的真实 `fetch` 在测试环境拆掉后才落地
+- [[zh/Techniques/vitest-flakes-under-cpu-load|vitest-flakes-under-cpu-load]]：busy loop 复现，用 `performance.now()` 和模块求值计数加仪表，靠不失败的兄弟测试点出机制
 
 ## 术语
 
