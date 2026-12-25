@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
@@ -13,6 +13,7 @@ export type ExplorerGroup = {
   notes: { slug: string; title: string; tags: string[] }[];
 };
 
+/** Every note behind one top-bar button: a title and tag filter over the sections. */
 export default function Explorer({
   groups,
   locale = "en",
@@ -22,12 +23,36 @@ export default function Explorer({
 }) {
   const pathname = usePathname() ?? "";
   const prefix = blogPath(locale, "/");
-  const current = pathname.startsWith(prefix) ? pathname.slice(prefix.length) : "";
+  const current = pathname.startsWith(prefix)
+    ? pathname.slice(prefix.length)
+    : "";
   const zh = locale === "zh-Hans";
   const [query, setQuery] = useState("");
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
   // Sections the reader toggled; untouched ones open only when they hold the current note.
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const nav = useRef<HTMLElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!panelOpen) return;
+    input.current?.focus();
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setPanelOpen(false);
+      toggle.current?.focus({ preventScroll: true });
+    }
+    function onPointerDown(event: PointerEvent) {
+      if (!nav.current?.contains(event.target as Node)) setPanelOpen(false);
+    }
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [panelOpen]);
 
   const q = query.trim().toLowerCase();
   const filtered = groups
@@ -44,42 +69,55 @@ export default function Explorer({
     .filter((g) => !q || g.notes.length > 0);
 
   return (
-    <nav aria-label={zh ? "工程笔记" : "DevLog notes"} className="text-[13px]">
+    <nav
+      ref={nav}
+      aria-label={zh ? "工程笔记" : "DevLog notes"}
+      data-explorer
+      onBlur={(event) => {
+        // No relatedTarget: the window lost focus, or a click that onPointerDown handles.
+        const next = event.relatedTarget;
+        if (next && !event.currentTarget.contains(next)) setPanelOpen(false);
+      }}
+    >
       <button
+        ref={toggle}
         type="button"
-        className="lg:hidden flex w-full items-center justify-between rounded-xl border border-gray-200/70 bg-white/70 px-4 py-2.5 font-medium text-gray-700 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-white/80"
-        aria-expanded={mobileOpen}
-        onClick={() => setMobileOpen((o) => !o)}
+        className="blog-icon-button md:px-3"
+        aria-expanded={panelOpen}
+        aria-controls="explorer-panel"
+        onClick={() => setPanelOpen((o) => !o)}
       >
-        {zh ? "浏览笔记" : "Browse notes"}
-        <ChevronRight
-          className={clsx(
-            "h-4 w-4 transition-transform",
-            mobileOpen && "rotate-90",
-          )}
-        />
+        <Search aria-hidden />
+        <span className="sr-only md:not-sr-only">
+          {zh ? "浏览笔记" : "Browse notes"}
+        </span>
       </button>
 
-      <div className={clsx("mt-3 lg:mt-0 lg:block", !mobileOpen && "hidden")}>
+      <div
+        id="explorer-panel"
+        className={clsx("blog-explorer-panel", !panelOpen && "hidden")}
+      >
         <label className="relative block">
-          <span className="sr-only">{zh ? "按标题或标签筛选笔记" : "Filter notes by title or tag"}</span>
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-600 dark:text-neutral-300" />
+          <span className="sr-only">
+            {zh ? "按标题或标签筛选笔记" : "Filter notes by title or tag"}
+          </span>
+          <Search aria-hidden />
           <input
+            ref={input}
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={zh ? "按标题或标签筛选" : "Filter by title or tag"}
-            className="w-full min-h-8 py-1.5 pl-8 pr-2 rounded-[10px] border-0 bg-[rgb(118_118_128_/_0.12)] dark:bg-[rgb(118_118_128_/_0.24)] text-[13px] text-gray-800 dark:text-white/85 caret-current placeholder:text-neutral-600 dark:placeholder:text-neutral-300 focus:bg-[rgb(118_118_128_/_0.27)] dark:focus:bg-[rgb(118_118_128_/_0.44)] focus:outline-none transition-none [&::-webkit-search-cancel-button]:grayscale"
           />
         </label>
 
         {filtered.length === 0 && (
-          <p className="mt-4 px-1 text-gray-500 dark:text-white/45">
+          <p className="mt-4 px-1">
             {zh ? "没有匹配的笔记。" : "No matching notes."}
           </p>
         )}
 
-        <ul className="mt-3 space-y-1">
+        <ul className="mt-3">
           {filtered.map((g) => {
             const expanded =
               !!q ||
@@ -94,33 +132,25 @@ export default function Explorer({
                   onClick={() =>
                     setOpen((s) => ({ ...s, [g.section]: !expanded }))
                   }
-                  className="flex w-full items-center gap-1.5 rounded-md px-1 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-gray-500 hover:text-gray-900 dark:text-white/45 dark:hover:text-white/85"
                 >
                   <ChevronRight
+                    aria-hidden
                     className={clsx(
-                      "h-3.5 w-3.5 transition-transform",
+                      "transition-transform",
                       expanded && "rotate-90",
                     )}
                   />
-                  <span className="flex-1 text-left">{g.section}</span>
+                  <span>{g.section}</span>
                   <span className="tabular-nums">{g.notes.length}</span>
                 </button>
                 {expanded && (
-                  <ul
-                    id={id}
-                    className="mb-2 ml-[0.55rem] border-l border-gray-200 dark:border-white/[0.08]"
-                  >
+                  <ul id={id} className="mb-2">
                     {g.notes.map((n) => (
                       <li key={n.slug}>
                         <NextLink
                           href={blogPath(locale, `/${n.slug}`)}
                           aria-current={n.slug === current ? "page" : undefined}
-                          className={clsx(
-                            "-ml-px block border-l py-1 pl-3 pr-1 leading-snug transition-colors",
-                            n.slug === current
-                              ? "border-sky-500 font-medium text-sky-700 dark:border-sky-400 dark:text-sky-300"
-                              : "border-transparent text-gray-600 hover:text-gray-900 dark:text-white/60 dark:hover:text-white/90",
-                          )}
+                          onClick={() => setPanelOpen(false)}
                         >
                           {mosaic(n.title, locale)}
                         </NextLink>

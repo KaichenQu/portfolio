@@ -1,0 +1,629 @@
+/* The article page: note-page.tsx and the HTML src/lib/devlog.ts renders into #note-body. */
+
+/* Breadcrumb bar. */
+.blog-root .note-crumb {
+  border-bottom: 1px solid var(--blog-border);
+  color: var(--blog-muted);
+  font-size: 14px;
+}
+.blog-root .note-crumb > .blog-wrap {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 46px;
+  white-space: nowrap;
+}
+.blog-root .note-crumb a:hover {
+  text-decoration: underline;
+}
+.blog-root .note-crumb [aria-current] {
+  overflow: hidden;
+  color: var(--blog-text);
+  text-overflow: ellipsis;
+}
+
+/* Columns: contents, text, facts from 1180px; one column below it. */
+.blog-root .note-main {
+  padding-top: 36px;
+}
+.blog-root :is(.note-head, .note-toc, .note-text, .note-turn) {
+  width: 100%;
+  min-width: 0;
+  max-width: var(--blog-measure);
+  margin-inline: auto;
+}
+.blog-root .note-tile {
+  --art-patch: var(--blog-bg);
+  display: grid;
+  place-items: center;
+  width: 144px;
+  height: 144px;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--tile) 55%, var(--blog-bg));
+}
+.blog-root .note-tile svg {
+  width: 78%;
+  height: 78%;
+}
+.blog-root .note-head h1 {
+  margin: 30px 0 18px;
+  font-size: 35px;
+  line-height: 42px;
+  letter-spacing: -0.018em;
+  overflow-wrap: break-word;
+}
+.blog-root .note-dek {
+  font: italic 400 20px/31px var(--blog-serif);
+  overflow-wrap: break-word;
+}
+.blog-root .note-dek:lang(zh) {
+  font-style: normal;
+}
+.blog-root .note-dek code {
+  font-style: normal;
+}
+
+/* Facts. */
+.blog-root .note-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 20px;
+  margin-top: 30px;
+  padding: 20px 0;
+  border-block: 1px solid var(--blog-border-strong);
+}
+.blog-root .note-facts > div {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  column-gap: 11px;
+}
+.blog-root .note-facts svg {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  color: var(--blog-muted);
+}
+.blog-root .note-facts [data-status="solved"] svg {
+  color: var(--blog-sage-ink);
+}
+.blog-root .note-facts dt {
+  color: var(--blog-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+.blog-root .note-facts dd {
+  grid-column: 2;
+  font-size: 15px;
+  line-height: 24px;
+}
+.blog-root .note-facts .note-tags {
+  grid-column: 1 / -1;
+}
+.blog-root .note-facts .blog-tags {
+  gap: 0 12px;
+  color: inherit;
+}
+
+/* Contents. */
+.blog-root .note-toc {
+  margin-top: 28px;
+  font-size: 15px;
+  line-height: 22px;
+}
+.blog-root .note-toc h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--blog-muted);
+  font: 400 14px/20px var(--blog-sans);
+  letter-spacing: 0;
+}
+.blog-root .note-toc svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+.blog-root .note-toc li {
+  break-inside: avoid;
+}
+.blog-root .note-toc a {
+  display: flex;
+  gap: 10px;
+  padding: 6px 0;
+  color: var(--blog-muted);
+  overflow-wrap: anywhere;
+}
+.blog-root .note-toc a svg {
+  margin-top: 2px;
+}
+.blog-root .note-toc [data-depth="3"] a {
+  padding: 3px 0 3px 27px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.blog-root .note-toc a:is(:hover, [aria-current]) {
+  color: var(--blog-text);
+}
+.blog-root .note-toc a[aria-current] svg {
+  color: var(--blog-accent);
+}
+
+/* Text. */
+.blog-root .note-text {
+  margin-top: 36px;
+  overflow-wrap: break-word;
+}
+.blog-root #note-body :is(p, ul, ol) {
+  margin-bottom: 22px;
+}
+.blog-root #note-body :is(li, blockquote) > :last-child {
+  margin-bottom: 0;
+}
+.blog-root .note-text :is(h2, h3) {
+  scroll-margin-top: 32px;
+}
+.blog-root .note-text h2 {
+  position: relative;
+  display: flow-root;
+  margin: 56px 0 18px;
+  padding-left: 36px;
+  font-size: 28px;
+  line-height: 34px;
+}
+.blog-root .note-text h2 > svg {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  width: 24px;
+  height: 24px;
+  color: var(--blog-accent);
+}
+.blog-root #note-body > h2:first-child {
+  margin-top: 0;
+}
+.blog-root #note-body h3 {
+  margin: 34px 0 12px;
+  font-size: 21px;
+  line-height: 28px;
+}
+.blog-root #note-body h2 + h3 {
+  margin-top: 0;
+}
+.blog-root #note-body strong {
+  font-weight: 600;
+}
+.blog-root :is(#note-body, .note-dek) a {
+  text-decoration: underline;
+  text-decoration-color: var(--blog-accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.blog-root :is(#note-body, .note-dek) a:hover {
+  text-decoration-thickness: 2px;
+}
+.blog-root :is(#note-body, .note-dek) code {
+  padding: 0.14em 0.24em;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--blog-border) 65%, var(--blog-bg));
+  font: 0.86em/1 var(--font-mono), ui-monospace, Menlo, monospace;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.blog-root :is(#note-body, .note-dek) mark {
+  padding: 0.12em 0.1em;
+  background: var(--blog-accent-soft);
+  color: inherit;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.blog-root :is(#note-body, .note-dek) mark code {
+  padding: 0;
+  background: none;
+}
+.blog-root .note-icon {
+  fill: none;
+}
+
+/* Lists: a clay dot per item, a numbered circle per step. */
+.blog-root #note-body ul {
+  padding-left: 22px;
+  list-style: disc;
+}
+.blog-root #note-body ul > li {
+  margin-bottom: 10px;
+}
+.blog-root #note-body li::marker {
+  color: var(--blog-accent);
+}
+.blog-root #note-body li > :is(ul, ol) {
+  margin-top: 10px;
+}
+.blog-root #note-body ol {
+  padding-left: 24px;
+  list-style: decimal;
+}
+.blog-root #note-body > ol {
+  padding: 0;
+  list-style: none;
+}
+.blog-root #note-body > ol > li {
+  position: relative;
+  padding: 0 0 24px 48px;
+}
+.blog-root #note-body > ol > li:last-child {
+  padding-bottom: 0;
+}
+.blog-root #note-body > ol > li::before {
+  content: counter(list-item);
+  position: absolute;
+  z-index: 1;
+  top: -1px;
+  left: 0;
+  width: 29px;
+  height: 29px;
+  border: 1.5px solid var(--blog-ink);
+  border-radius: 52% 48% 50% 50% / 48% 52% 48% 52%;
+  background: var(--blog-bg);
+  font: 500 15px/26px var(--blog-serif);
+  text-align: center;
+}
+.blog-root #note-body > ol > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 28px;
+  bottom: 0;
+  left: 14px;
+  border-left: 1.5px solid var(--blog-border-strong);
+}
+
+/* Linked notes: "Related" in the body, and the backlinks. */
+.blog-root :is(#note-body, nav) > .note-rows {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--blog-border-strong);
+  list-style: none;
+}
+.blog-root :is(#note-body, nav) > .note-rows > li {
+  position: relative;
+  margin: 0;
+  padding: 13px 0 13px 33px;
+  border-bottom: 1px solid var(--blog-border-strong);
+}
+.blog-root .note-rows > li > svg {
+  position: absolute;
+  top: 16px;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--blog-muted);
+}
+.blog-root :is(#note-body, nav) > .note-rows > li > a {
+  font: 500 18px/25px var(--blog-serif);
+  text-decoration: none;
+}
+.blog-root :is(#note-body, nav) > .note-rows > li > a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+.blog-root .note-rows small {
+  display: block;
+  color: var(--blog-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Callout. */
+.blog-root #note-body blockquote {
+  position: relative;
+  margin: 28px 0;
+  padding: 18px 20px 18px 55px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--blog-accent-soft) 70%, var(--blog-bg));
+}
+.blog-root #note-body blockquote > svg {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  width: 22px;
+  height: 22px;
+  color: var(--blog-accent-ink);
+}
+.blog-root #note-body blockquote code {
+  background: color-mix(in srgb, var(--blog-accent) 18%, transparent);
+}
+
+/* Code blocks. */
+.blog-root .code-block {
+  margin: 26px 0;
+  overflow: hidden;
+  border: 1px solid var(--blog-border-strong);
+  border-radius: 14px;
+  background: var(--blog-surface);
+}
+.blog-root .code-block figcaption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--blog-border-strong);
+  color: var(--blog-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+.blog-root .code-block figcaption svg {
+  width: 18px;
+  height: 18px;
+}
+.blog-root .code-block pre {
+  padding: 16px;
+  overflow-x: auto;
+  font: 13px/21px var(--font-mono), ui-monospace, Menlo, monospace;
+}
+.blog-root .code-block pre:focus-visible {
+  outline-offset: -3px;
+}
+.blog-root #note-body pre code {
+  padding: 0;
+  background: none;
+  font: inherit;
+  overflow-wrap: normal;
+}
+.blog-root :is(.shiki, .shiki span) {
+  color: var(--shiki-light);
+}
+.dark .blog-root :is(.shiki, .shiki span) {
+  color: var(--shiki-dark);
+}
+
+/* Tables scroll inside their own box when their columns do not fit. */
+.blog-root .table-wrap {
+  margin: 26px 0;
+  overflow-x: auto;
+  border: solid var(--blog-ink);
+  border-width: 1.5px 0 1px;
+}
+.blog-root .table-wrap table {
+  width: 100%;
+  font-size: 15px;
+  line-height: 23px;
+}
+.blog-root .table-wrap:has(th:nth-child(3)) table {
+  min-width: 560px;
+}
+.blog-root .table-wrap:has(th:nth-child(4)) table {
+  min-width: 720px;
+}
+.blog-root .table-wrap :is(th, td) {
+  padding: 11px 18px 11px 0;
+  border-bottom: 1px solid var(--blog-border-strong);
+  text-align: left;
+  vertical-align: top;
+}
+.blog-root .table-wrap th {
+  color: var(--blog-muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+/* A path or an identifier keeps its line; the table scrolls instead. */
+.blog-root #note-body .table-wrap code {
+  overflow-wrap: normal;
+}
+.blog-root .table-wrap tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Figures. The diagrams are drawn on white. */
+.blog-root #note-body > figure:not(.code-block) {
+  margin: 30px 0;
+}
+.blog-root :is(.figure-box, #note-body .mermaid) {
+  padding: 18px;
+  overflow-x: auto;
+  border: 1px solid var(--blog-border-strong);
+  border-radius: 16px;
+}
+.blog-root .figure-box {
+  background: #fff;
+}
+.blog-root .figure-box img {
+  height: auto;
+  max-width: 100%;
+  margin-inline: auto;
+}
+/* On a phone a diagram scrolls in its box, so its labels stay readable. */
+@media (max-width: 619px) {
+  .blog-root .figure-box img[src$=".svg"] {
+    min-width: 560px;
+  }
+}
+.blog-root #note-body > figure:not(.code-block) > figcaption {
+  margin-top: 12px;
+  color: var(--blog-muted);
+  font-size: 14px;
+  line-height: 21px;
+}
+.blog-root #note-body .mermaid {
+  margin: 30px 0;
+  background: var(--blog-surface);
+  font: 13px/21px var(--font-mono), ui-monospace, Menlo, monospace;
+  white-space: pre;
+}
+.blog-root #note-body .mermaid[data-rendered] {
+  white-space: normal;
+}
+/* Preflight makes svg a block: auto margins centre a narrow one, and resolve to 0 when it overflows. */
+.blog-root #note-body .mermaid svg {
+  margin-inline: auto;
+}
+
+/* Previous and next. */
+.blog-root .note-turn {
+  display: grid;
+  gap: 18px;
+  margin-top: 64px;
+}
+.blog-root .note-turn a {
+  display: grid;
+  grid-template-columns: 1fr 104px;
+  gap: 6px 14px;
+  height: 100%;
+  padding: 18px 18px 16px;
+  border: 1px solid var(--blog-border-strong);
+  border-radius: 16px;
+  font: 500 20px/26px var(--blog-serif);
+}
+.blog-root .note-turn a:hover {
+  border-color: var(--blog-text);
+}
+.blog-root .note-turn .note-turn-label {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 8px;
+  color: var(--blog-muted);
+  font: 400 14px/20px var(--blog-sans);
+}
+.blog-root .note-turn .note-turn-label svg {
+  width: 18px;
+  height: 18px;
+}
+.blog-root .note-turn .note-turn-title {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.blog-root .note-turn [data-art] {
+  align-self: end;
+  width: 100%;
+  height: auto;
+}
+
+@media (min-width: 620px) {
+  .blog-root .note-main {
+    padding-top: 56px;
+  }
+  .blog-root .note-tile {
+    width: 176px;
+    height: 176px;
+  }
+  .blog-root .note-head h1 {
+    font-size: 46px;
+    line-height: 54px;
+  }
+  .blog-root .note-dek {
+    font-size: 22px;
+    line-height: 34px;
+  }
+  .blog-root .note-facts {
+    grid-template-columns: repeat(4, auto);
+  }
+  .blog-root .note-toc ul {
+    columns: 2;
+  }
+  .blog-root .note-text h2 {
+    padding-left: 38px;
+    font-size: 32px;
+    line-height: 38px;
+  }
+  .blog-root .note-text h2 > svg {
+    top: 7px;
+    width: 26px;
+    height: 26px;
+  }
+  .blog-root .note-turn {
+    grid-template-columns: 1fr 1fr;
+  }
+  .blog-root :is(.figure-box, #note-body .mermaid) {
+    padding: 24px;
+  }
+}
+@media (min-width: 900px) {
+  .blog-root .note-text {
+    font-size: 17px;
+    line-height: 28px;
+  }
+  .blog-root
+    #note-body
+    > :is(
+      figure:not(.code-block),
+      .mermaid,
+      .table-wrap:has(th:nth-child(4))
+    ) {
+    margin-inline: -60px;
+  }
+}
+@media (min-width: 1180px) {
+  .blog-root .note-main {
+    padding-top: 88px;
+  }
+  .blog-root .note-main > article {
+    display: grid;
+    grid-template-columns: 200px var(--blog-measure) 184px;
+    justify-content: space-between;
+  }
+  .blog-root .note-head {
+    display: contents;
+  }
+  .blog-root .note-title {
+    grid-area: 1 / 2;
+  }
+  .blog-root .note-head h1 {
+    margin: 44px 0 22px;
+    font-size: 52px;
+    line-height: 60px;
+  }
+  .blog-root .note-dek {
+    font-size: 23px;
+    line-height: 34.5px;
+  }
+  .blog-root .note-facts {
+    display: flex;
+    flex-direction: column;
+    grid-area: 1 / 3;
+    align-self: end;
+    gap: 20px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .blog-root .note-toc {
+    position: sticky;
+    top: 0;
+    grid-area: 2 / 1;
+    align-self: start;
+    max-height: 100vh;
+    margin-top: 32px;
+    padding-block: 32px;
+    overflow-y: auto;
+  }
+  .blog-root .note-toc ul {
+    columns: 1;
+  }
+  .blog-root .note-text {
+    grid-area: 2 / 2;
+    margin-top: 64px;
+  }
+  .blog-root .note-text h2 {
+    margin-top: 68px;
+    padding-left: 0;
+    font-size: 36px;
+    line-height: 43px;
+  }
+  .blog-root .note-text h2 > svg {
+    top: 8px;
+    left: -44px;
+    width: 28px;
+    height: 28px;
+  }
+  .blog-root .note-turn {
+    max-width: none;
+    margin-top: 88px;
+  }
+  .blog-root .note-turn a {
+    grid-template-columns: 1fr 150px;
+    padding: 22px 24px;
+    font-size: 24px;
+    line-height: 30px;
+  }
+}

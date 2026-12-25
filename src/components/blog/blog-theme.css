@@ -1,0 +1,394 @@
+/* Tokens and chrome of every /blog page. Everything is scoped to .blog-root so the
+   rest of the portfolio keeps its own look. */
+.blog-root {
+  --blog-bg: #faf9f5;
+  --blog-surface: #f5f4ed;
+  --blog-text: #141413;
+  --blog-muted: #5e5d59;
+  /* Below 4.5:1 on --blog-bg: rules and icons only, never text. */
+  --blog-faint: #87867f;
+  --blog-border: #e8e6dc;
+  --blog-border-strong: #d6d3c6;
+  --blog-accent: #c46849;
+  --blog-accent-soft: #f3d9cd;
+  /* Accent and sage dark enough for text. */
+  --blog-accent-ink: #a84a2c;
+  --blog-sage-soft: #a9c7bb;
+  --blog-sage-ink: #3c6e5d;
+  --blog-ink: #141413;
+  --blog-measure: 640px;
+  --blog-serif:
+    var(--font-blog-serif), "Iowan Old Style", Charter, Georgia, "Songti SC",
+    "Noto Serif CJK SC", serif;
+  --blog-sans:
+    var(--font-blog-sans), system-ui, -apple-system, "PingFang SC",
+    "Noto Sans CJK SC", sans-serif;
+
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--blog-bg);
+  color: var(--blog-text);
+  font-family: var(--blog-sans);
+  font-size: 16px;
+  line-height: 26px;
+}
+
+.dark .blog-root {
+  --blog-bg: #141413;
+  --blog-surface: #1a1918;
+  --blog-text: #faf9f5;
+  --blog-muted: #b0aea5;
+  --blog-faint: #87867f;
+  --blog-border: #30302e;
+  --blog-border-strong: #45443f;
+  --blog-accent: #d97757;
+  --blog-accent-soft: #4a2c20;
+  --blog-accent-ink: #e39478;
+  --blog-sage-soft: #2b4a40;
+  --blog-sage-ink: #8fc0b0;
+  --blog-ink: #faf9f5;
+}
+
+.blog-root :is(h1, h2, h3) {
+  font-family: var(--blog-serif);
+  font-weight: 530;
+  font-variation-settings: "opsz" 22;
+  letter-spacing: -0.014em;
+  text-wrap: balance;
+}
+.blog-root :focus-visible {
+  outline: 2px solid var(--blog-accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* The page column shared by the top bar, the pages and the footer. */
+.blog-root .blog-wrap {
+  width: 100%;
+  max-width: 1360px;
+  margin-inline: auto;
+  padding-inline: 20px;
+}
+@media (min-width: 481px) {
+  .blog-root .blog-wrap {
+    padding-inline: 24px;
+  }
+}
+@media (min-width: 1180px) {
+  .blog-root .blog-wrap {
+    padding-inline: 40px;
+  }
+}
+
+/* The root layout draws the portfolio's menu, theme switch, footer and stars on every
+   page; the blog has its own bar and footer. */
+body:has(.blog-root) {
+  background: #faf9f5;
+}
+.dark body:has(.blog-root) {
+  background: #141413;
+}
+body:has(.blog-root) > :is(nav, footer, canvas, svg, div.fixed) {
+  display: none;
+}
+
+/* Skip link: only on pages that have the case list. */
+.blog-index-skip {
+  display: none;
+}
+.blog-root:has(#index-cases-title) > .blog-index-skip {
+  display: block;
+  position: absolute;
+  z-index: 30;
+  top: 8px;
+  left: 20px;
+  padding: 8px 12px;
+  background: var(--blog-text);
+  color: var(--blog-bg);
+  clip-path: inset(50%);
+}
+.blog-root:has(#index-cases-title) > .blog-index-skip:focus-visible {
+  clip-path: none;
+}
+
+/* Top bar. */
+.blog-top {
+  border-bottom: 1px solid var(--blog-border);
+}
+.blog-top > .blog-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 68px;
+}
+.blog-top svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.75;
+}
+.blog-name {
+  font: 500 22px/1 var(--blog-serif);
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+.blog-top-links,
+.blog-site-nav,
+.blog-site-nav a {
+  display: flex;
+  align-items: center;
+}
+.blog-top-links {
+  gap: 10px;
+}
+.blog-site-nav {
+  gap: 18px;
+  margin-right: 8px;
+  color: var(--blog-muted);
+  font-size: 15px;
+  white-space: nowrap;
+}
+.blog-site-nav a {
+  gap: 7px;
+  min-height: 40px;
+}
+.blog-site-nav a:is(:hover, [aria-current]) {
+  color: var(--blog-text);
+}
+.blog-icon-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 40px;
+  height: 40px;
+  border: 1px solid var(--blog-border-strong);
+  border-radius: 10px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.blog-icon-button:hover {
+  border-color: var(--blog-text);
+}
+@media (max-width: 480px) {
+  .blog-top-links {
+    gap: 8px;
+  }
+  .blog-site-nav {
+    gap: 14px;
+    margin-right: 4px;
+    font-size: 14px;
+  }
+  .blog-site-nav :is(.blog-home, svg) {
+    display: none;
+  }
+}
+
+/* All-notes panel; fixed, so opening it halfway down a page does not scroll. */
+.blog-explorer-panel {
+  position: fixed;
+  z-index: 20;
+  top: 76px;
+  right: max(20px, calc((100vw - 1360px) / 2 + 40px));
+  width: min(440px, calc(100vw - 40px));
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+  padding: 16px;
+  border: 1px solid var(--blog-border-strong);
+  border-radius: 16px;
+  background: var(--blog-bg);
+  box-shadow: 0 16px 40px rgb(20 20 19 / 0.14);
+  font-size: 15px;
+  line-height: 22px;
+}
+.blog-explorer-panel input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px 0 38px;
+  border: 1px solid var(--blog-border-strong);
+  border-radius: 10px;
+  background: var(--blog-surface);
+}
+.blog-explorer-panel input::placeholder {
+  color: var(--blog-muted);
+  opacity: 1;
+}
+.blog-explorer-panel svg {
+  width: 16px;
+  height: 16px;
+  color: var(--blog-muted);
+}
+.blog-explorer-panel label svg {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+}
+.blog-explorer-panel li > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 4px;
+  font: 500 17px/24px var(--blog-serif);
+  text-align: left;
+}
+.blog-explorer-panel li > button > :last-child {
+  margin-left: auto;
+  color: var(--blog-muted);
+  font: 400 14px/24px var(--blog-sans);
+}
+.blog-explorer-panel li li a {
+  display: block;
+  padding: 6px 4px 6px 30px;
+  color: var(--blog-muted);
+  overflow-wrap: anywhere;
+}
+.blog-explorer-panel li li a:hover {
+  color: var(--blog-text);
+}
+.blog-explorer-panel li li a[aria-current] {
+  color: var(--blog-accent-ink);
+}
+
+/* Footer. */
+.blog-foot {
+  margin-top: auto;
+  padding-top: 96px;
+  color: var(--blog-muted);
+  font-size: 14px;
+}
+.blog-foot::before {
+  content: "";
+  display: block;
+  border-top: 1px solid var(--blog-border);
+}
+.blog-foot > .blog-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding-block: 28px 40px;
+}
+.blog-foot .blog-wrap > div {
+  display: flex;
+  gap: 20px;
+}
+.blog-foot svg {
+  display: none;
+}
+.blog-foot a:hover {
+  color: var(--blog-text);
+}
+
+/* Facts about a note: kind, date, status, reading time. */
+.blog-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  color: var(--blog-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.blog-meta > *,
+.blog-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+.blog-meta svg,
+.blog-status svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.75;
+}
+.blog-status[data-status="solved"] svg {
+  color: var(--blog-sage-ink);
+}
+.blog-status[data-status="open"] svg {
+  color: var(--blog-accent-ink);
+}
+.blog-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--blog-muted);
+  font-size: 15px;
+}
+.blog-tags a:hover {
+  color: var(--blog-text);
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+/* Notes as rows: a small drawing and the title. */
+.blog-rows > li {
+  min-width: 0;
+  border-top: 1px solid var(--blog-border);
+}
+.blog-rows > li > a {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+}
+.blog-rows > li > a > svg {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+.blog-row-title {
+  display: block;
+  min-width: 0;
+  font: 500 17px/23px var(--blog-serif);
+  overflow-wrap: anywhere;
+}
+.blog-rows a:hover .blog-row-title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
+}
+
+/* Tag page. */
+.blog-tag-page {
+  padding-top: 44px;
+}
+.blog-tag-page h1 {
+  font-size: 40px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.blog-tag-page > p {
+  margin: 10px 0 28px;
+  color: var(--blog-muted);
+}
+.blog-tag-page .blog-rows > li > a {
+  align-items: flex-start;
+  gap: 20px;
+  padding: 18px 0;
+}
+.blog-tag-page .blog-rows > li > a > svg {
+  width: 72px;
+  height: 72px;
+}
+.blog-tag-page .blog-row-title {
+  font-size: 20px;
+  line-height: 26px;
+}
+.blog-row-summary {
+  margin: 4px 0 8px;
+  color: var(--blog-muted);
+  font-size: 15px;
+  line-height: 23px;
+}
+@media (min-width: 620px) {
+  .blog-tag-page {
+    padding-top: 60px;
+  }
+  .blog-tag-page h1 {
+    font-size: 52px;
+  }
+}

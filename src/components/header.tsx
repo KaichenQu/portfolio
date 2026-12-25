@@ -16,7 +16,7 @@ export default function Header({ links }: HeaderProps) {
     useActiveSectionContext();
   const pathname = usePathname();
 
-  // The home page and the blog render the sidebar nav instead.
+  // The home page has its sidebar nav and the blog its own top bar.
   if (
     pathname === "/" ||
     pathname === "/blog" ||
