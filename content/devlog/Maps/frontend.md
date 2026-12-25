@@ -4,7 +4,7 @@ tags: [moc, frontend, react, css, three]
 ---
 # Frontend
 
-27 notes. The smallest cluster, and its threads are about state that outlives the render.
+29 notes. The smallest cluster, and its threads are about state that outlives the render.
 
 ![Resetting React state leaves a useLoader error cached, so the retry needs to evict that entry to reach the loader again.](../Diagrams/frontend.state-boundaries.svg)
 
@@ -60,6 +60,10 @@ The browser can hide text but cannot remove it; redaction belongs where the text
 
 - [[2026-11-09-publishing-a-private-notebook-with-redaction-at-sync]] — the case: a private vault published to a public Next.js repo, masked at sync time with fail-closed checks, ten notes held back
 - [[site-url-constant-is-not-proof-the-host-resolves]] — canonical, `og:image` and sitemap URLs built from a host with no DNS record
+
+## State shared between tabs
+
+- [[check-then-delete-needs-the-writers-lock]] — hold the writer's lock across the HEAD and the DELETE
 
 ## Terms
 

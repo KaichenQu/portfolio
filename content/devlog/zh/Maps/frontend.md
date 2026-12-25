@@ -4,7 +4,7 @@ tags: [moc, frontend, react, css, three]
 ---
 # 前端
 
-共 26 篇，是最小的专题，几条线索都围绕比单次渲染活得更久的状态。
+共 28 篇，是最小的专题，几条线索都围绕比单次渲染活得更久的状态。
 
 ![重置 React 状态后，useLoader 的错误仍留在缓存里，重试要先清除该条目才能重新加载。](../Diagrams/frontend.state-boundaries.svg)
 
@@ -58,6 +58,10 @@ hover 和 pointer 媒体特性由平台报告，切换它们的测试会绑在�
 
 - [[zh/Cases/Debug/2026-12-21-local-pre-push-gate-fails-under-load-on-two-frontend-tests|2026-12-21-local-pre-push-gate-fails-under-load-on-two-frontend-tests]]：案例：`beforeAll` 里 451 个模块的懒加载预取在负载下撑爆 15 s 的 `hookTimeout`；没 stub 的真实 `fetch` 在测试环境拆掉后才落地
 - [[zh/Techniques/vitest-flakes-under-cpu-load|vitest-flakes-under-cpu-load]]：busy loop 复现，用 `performance.now()` 和模块求值计数加仪表，靠不失败的兄弟测试点出机制
+
+## 标签页之间的共享状态
+
+- [[zh/Agents/check-then-delete-needs-the-writers-lock|check-then-delete-needs-the-writers-lock]]：HEAD 和 DELETE 两个请求全程持有写入方的锁。
 
 ## 术语
 

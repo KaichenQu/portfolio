@@ -4,7 +4,7 @@ tags: [moc, infra, chezmoi, config, shell, cron, macos, security]
 ---
 # Dotfiles 与基础设施
 
-共 46 篇，是最大的专题，横跨 `Cases/`、`Techniques/`、`Agents/`、`Glossary/`。
+共 47 篇，是最大的专题，横跨 `Cases/`、`Techniques/`、`Agents/`、`Glossary/`。
 
 ![解释基础设施故障要分别核对生成配置、进程退出或网络证据，以及实际交付路径。](../Diagrams/dotfiles-and-infra.mechanism-groups.svg)
 

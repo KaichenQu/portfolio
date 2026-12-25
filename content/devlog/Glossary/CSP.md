@@ -1,0 +1,4 @@
+---
+type: glossary
+tags: [glossary]
+---
