@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" id="cover">
+<rect fill="var(--cv-g)" width="1200" height="800"/>
+<g transform="rotate(7 600 400)"><rect fill="var(--cv-d)" x="330" y="-200" width="800" height="1200" rx="36"/></g>
+<g transform="rotate(-9 600 400)"><rect fill="var(--cv-m)" x="150" y="90" width="800" height="1000" rx="36"/><rect fill="var(--cv-k)" x="240" y="180" width="400" height="60" rx="30"/><rect fill="var(--cv-k)" x="240" y="300" width="610" height="60" rx="30"/><rect fill="var(--cv-k)" x="240" y="445" width="90" height="60" rx="30"/><rect fill="var(--cv-o)" x="385" y="415" width="500" height="122" rx="22"/><rect fill="var(--cv-k)" x="240" y="592" width="610" height="60" rx="30"/><rect fill="var(--cv-k)" x="240" y="712" width="450" height="60" rx="30"/></g>
+</svg>

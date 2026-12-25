@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" id="cover">
+<rect fill="var(--cv-g)" width="1200" height="800"/>
+<path d="M600 690C760 640 860 740 1000 690S1180 660 1240 690V840H600Z" fill="var(--cv-m)"/>
+<path d="M-40 190C60 110 150 110 250 180S420 250 520 170V840H-40Z" fill="var(--cv-d)"/>
+<path d="M600 430C820 430 930 560 940 860" fill="none" stroke="var(--cv-o)" stroke-width="110" stroke-linecap="butt"/>
+<path d="M460 90H590C600 420 690 660 900 840H460Z" fill="var(--cv-k)"/>
+</svg>

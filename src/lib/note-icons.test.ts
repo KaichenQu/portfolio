@@ -24,8 +24,34 @@ describe("headingIcon", () => {
     expect(headingIcon(zh)).toBe(icon);
   });
 
-  it("falls back to the neutral icon for any other heading", () => {
-    expect(headingIcon("Before and after the fix")).toBe("section");
-    expect(headingIcon("暂存陷阱")).toBe("section");
+  it.each([
+    ["Independent review findings", "独立审查拦下的问题", "review"],
+    ["Integration and release", "集成与发布", "release"],
+    ["fd — finding files", "fd 文件搜索", "search"],
+    ["Wrong turn: one missing pathspec", "弯路：自动补救", "back"],
+    ["Recovery and undo", "恢复与撤销", "back"],
+  ])("reads the topic of %s and %s from its words", (en, zh, icon) => {
+    expect(headingIcon(en, "Cheatsheets")).toBe(icon);
+    expect(headingIcon(zh, "Cheatsheets")).toBe(icon);
+  });
+
+  it.each([
+    ["Self-hosted CI and fail-safe routing", "自托管 CI 与回退路由", "server"],
+    ["Hooks and guards", "Hook 与 guard", "guard"],
+    ["Declared config vs config in effect", "声明的配置与生效的配置", "config"],
+    ["Opposite lock order", "相反的加锁顺序", "lock"],
+    ["Durations before and after", "前后耗时", "speed"],
+    ["Before and after the fix", "修复前后验证", "verify"],
+    ["Art as code", "代码化配图", "image"],
+    ["Links to held-back notes", "指向扣住笔记的链接", "hidden"],
+  ])("reads a map's and a one-off heading: %s and %s", (en, zh, icon) => {
+    expect(headingIcon(en, "Maps")).toBe(icon);
+    expect(headingIcon(zh, "Maps")).toBe(icon);
+  });
+
+  it("gives any other heading no icon, and a cheatsheet's a terminal", () => {
+    expect(headingIcon("Who was in the room", "Maps")).toBeNull();
+    expect(headingIcon("其他")).toBeNull();
+    expect(headingIcon("其他", "Cheatsheets")).toBe("terminal");
   });
 });

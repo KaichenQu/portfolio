@@ -57,6 +57,10 @@
   letter-spacing: -0.014em;
   text-wrap: balance;
 }
+/* note-title.tsx marks where a Chinese title may break. */
+.blog-phrases {
+  word-break: keep-all;
+}
 .blog-root :focus-visible {
   outline: 2px solid var(--blog-accent);
   outline-offset: 3px;
@@ -318,13 +322,162 @@ body:has(.blog-root) > :is(nav, footer, canvas, svg, div.fixed) {
   color: var(--blog-muted);
   font-size: 15px;
 }
+.blog-tags a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
 .blog-tags a:hover {
   color: var(--blog-text);
   text-decoration: underline;
   text-underline-offset: 0.16em;
 }
 
-/* Notes as rows: a small drawing and the title. */
+/* Pictures. A kind sets the ground (g, and m behind the pieces); the pieces k, d and o are the
+   same for all. The four kinds without covers only tint an icon's tile. opengraph-image.tsx reads
+   the light values from here. */
+.blog-root [data-kind] {
+  --cv-k: #141413;
+  --cv-d: #2b4a40;
+  --cv-o: #c46849;
+}
+.blog-root [data-kind="debug"] {
+  --cv-g: #e6d8c0;
+  --cv-m: #d6c4a4;
+}
+.blog-root [data-kind="design"] {
+  --cv-g: #a9c7bb;
+  --cv-m: #93b5a8;
+}
+.blog-root [data-kind="map"] {
+  --cv-g: #b9c6d2;
+  --cv-m: #a3b3c2;
+}
+.blog-root [data-kind="technique"] {
+  --cv-g: #d0d8de;
+}
+.blog-root [data-kind="lesson"] {
+  --cv-g: #ecdfb9;
+}
+.blog-root [data-kind="cheatsheet"] {
+  --cv-g: #dcd3e0;
+}
+.blog-root [data-kind="term"] {
+  --cv-g: #d3dec9;
+}
+.dark .blog-root [data-kind] {
+  --cv-k: #ece7d8;
+  --cv-d: #8fc0b0;
+  --cv-o: #d97757;
+}
+.dark .blog-root [data-kind="debug"] {
+  --cv-g: #3a3129;
+  --cv-m: #4b4036;
+}
+.dark .blog-root [data-kind="design"] {
+  --cv-g: #2b4a40;
+  --cv-m: #386054;
+}
+.dark .blog-root [data-kind="map"] {
+  --cv-g: #2c3a47;
+  --cv-m: #3a4b5a;
+}
+.dark .blog-root [data-kind="technique"] {
+  --cv-g: #333c43;
+}
+.dark .blog-root [data-kind="lesson"] {
+  --cv-g: #453c22;
+}
+.dark .blog-root [data-kind="cheatsheet"] {
+  --cv-g: #40384a;
+}
+.dark .blog-root [data-kind="term"] {
+  --cv-g: #36422e;
+}
+.note-art {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--cv-g);
+  color: var(--cv-k);
+  object-fit: cover;
+}
+.note-art > .lucide {
+  position: absolute;
+  inset: 25%;
+  width: 50%;
+  height: 50%;
+  stroke-width: 1.25;
+}
+
+/* An article's head: a cover as a banner, or the note's icon beside the title. */
+.note-banner {
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  border-radius: 16px;
+}
+.blog-root .note-title:has(> .note-topic) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 16px;
+}
+.blog-root .note-topic {
+  width: 36px;
+  height: 36px;
+  margin-top: 3px;
+  stroke-width: 1.5;
+}
+.blog-root .note-title > .note-topic + h1 {
+  margin-top: 0;
+}
+.blog-root .note-topic ~ .note-dek {
+  grid-column: 1 / -1;
+}
+.blog-root .note-turn-art {
+  align-self: end;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 10px;
+}
+@media (min-width: 620px) {
+  .blog-root .note-topic {
+    width: 44px;
+    height: 44px;
+    margin-top: 5px;
+  }
+}
+/* The icon hangs in the margin, as the headings' icons do. */
+@media (min-width: 1180px) {
+  .blog-root .note-title:has(> .note-topic) {
+    position: relative;
+    display: block;
+  }
+  .blog-root .note-topic {
+    position: absolute;
+    top: 8px;
+    left: -64px;
+    margin: 0;
+  }
+}
+
+/* Notes as rows: the note's icon and its title. */
+.note-tile {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--cv-g);
+  color: var(--cv-k);
+}
+.note-tile > .lucide {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.5;
+}
 .blog-rows > li {
   min-width: 0;
   border-top: 1px solid var(--blog-border);
@@ -332,13 +485,8 @@ body:has(.blog-root) > :is(nav, footer, canvas, svg, div.fixed) {
 .blog-rows > li > a {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   padding: 12px 0;
-}
-.blog-rows > li > a > svg {
-  flex: none;
-  width: 48px;
-  height: 48px;
 }
 .blog-row-title {
   display: block;
@@ -367,12 +515,8 @@ body:has(.blog-root) > :is(nav, footer, canvas, svg, div.fixed) {
 }
 .blog-tag-page .blog-rows > li > a {
   align-items: flex-start;
-  gap: 20px;
+  gap: 16px;
   padding: 18px 0;
-}
-.blog-tag-page .blog-rows > li > a > svg {
-  width: 72px;
-  height: 72px;
 }
 .blog-tag-page .blog-row-title {
   font-size: 20px;

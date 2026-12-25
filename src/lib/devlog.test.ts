@@ -171,7 +171,9 @@ describe("renderNote", () => {
     expect(html).toContain(
       'src="/blog/diagrams/2026-01-02-widget-cache-goes-stale.flow.svg"',
     );
-    expect(html).toContain('<div class="table-wrap"><table>');
+    expect(html).toContain(
+      '<div class="table-wrap" tabindex="0" role="region" aria-label="Table"><table>',
+    );
   });
 
   it("hands Mermaid source to the client untouched by Shiki", async () => {
@@ -237,9 +239,11 @@ describe("article markup", () => {
       "## Fix\n\n```python\nx = 1\n```\n\n```\nraw\n```\n\n![Flow of x](a.png)\n\n> Quote",
     );
     expect(html).toMatch(
-      /<figure class="code-block"><figcaption><svg .*?<\/svg>Python<\/figcaption><pre class="shiki/,
+      /<figure class="code-block"><figcaption><svg .*?<\/svg>Python<button type="button" class="code-copy" aria-label="Copy code">.*?<\/figcaption><pre class="shiki/,
     );
-    expect(html).toMatch(/<\/svg>Text<\/figcaption><pre class="shiki/);
+    expect(html).toMatch(
+      /<figure class="code-block"><figcaption><svg .*?<\/svg>Text<button .*?<\/figcaption><pre class="shiki.*?raw/,
+    );
     expect(html).toMatch(
       /<img [^>]*alt="Flow of x"[^>]*><\/div><figcaption aria-hidden="true">Flow of x<\/figcaption>/,
     );
@@ -258,6 +262,101 @@ describe("article markup", () => {
     );
     expect(html).toMatch(/<\/svg><a href="\/blog\/b">Note B<\/a>: why<\/li>/);
   });
+
+  it("gives each link of a joined Related item its own row, and names them", async () => {
+    const { html, related } = await renderBody(
+      "See [[a]].\n\n## Related\n\n- [[b]] · [[a]]",
+    );
+    expect(html.match(/<small>Technique<\/small>/g)).toHaveLength(2);
+    expect(html).not.toContain("·");
+    expect(related).toEqual(["b", "a"]);
+  });
+
+  it.each([
+    ["$ ls\na", "Command"],
+    ["  UPDATE t SET x = 1", "SQL"],
+    ["[2026-07-07T13:33:12] start", "Output"],
+    ["sqlalchemy.exc.TimeoutError: limit", "Output"],
+    ["idle -> busy", "Text"],
+  ])("labels the unmarked block %j %s", async (code, label) => {
+    const { html } = await renderBody("```\n" + code + "\n```");
+    expect(html).toContain(`</svg>${label}<button`);
+  });
+
+  it("starts a lesson part with a capital, inside a highlight too", async () => {
+    const { html } = await renderBody(
+      "Lead.\n\n**Root cause**: ==the build== broke.\n\n" +
+        "**Rule going forward**: file-ownership splits.\n\n**Source**: macOS notes.",
+    );
+    expect(html).toContain("<p><mark>The build</mark> broke.</p>");
+    expect(html).toContain("<p>File-ownership splits.</p>");
+    expect(html).toContain("<p>macOS notes.</p>");
+  });
+
+  it("shows a wikilink in a code comment as its label", async () => {
+    const { html } = await renderBody(
+      "```bash\nrun # see [[b]]\n[[ -f x ]] && echo '[[b]]'\n```",
+    );
+    const text = html.replace(/<[^>]+>/g, "");
+    expect(text).toContain("run # see Note B");
+    expect(text).toContain("[[ -f x ]]");
+    expect(text).toContain("[[b]]");
+  });
+
+  it("marks only the lists whose heading gives them a meaning", async () => {
+    const { html } = await renderBody(
+      "## Procedure\n\n1. a\n\n## Decision\n\n1. b\n\n## Out of scope\n\n- c\n\n## Fix\n\n- d",
+    );
+    expect(html).toMatch(/<ol class="note-steps">\s*<li>a/);
+    expect(html).toMatch(/<ol>\s*<li>b/);
+    expect(html).toMatch(
+      /<ul class="note-marks note-marks-excluded">\s*<li><svg .*?<\/svg>c/,
+    );
+    expect(html).toMatch(/<ul>\s*<li>d/);
+  });
+
+  it("moves a label that only announces a quote into it", async () => {
+    for (const [line, title] of [
+      ["Example usage:", "Example usage"],
+      ["用例：", "用例"],
+    ]) {
+      const { html } = await renderBody(`## Fix\n\n${line}\n\n> Quote`);
+      expect(html).toMatch(
+        new RegExp(`</svg><p class="quote-title">${title}</p>\\s*<p>Quote`),
+      );
+      expect(html).not.toContain(line);
+    }
+    const { html } = await renderBody("## Fix\n\nIt said:\n\n> Quote");
+    expect(html).toContain("<p>It said:</p>");
+  });
+
+  it.each([
+    ["Mistake", "Root cause", "Rule going forward", "Source", ":"],
+    ["错误", "根因", "以后的规则", "来源", "："],
+    ["踩坑", "根因", "后续规则", "来源", "："],
+  ])(
+    "splits a lesson that opens with %s into titled parts outside the contents",
+    async (lead, cause, rule, source, colon) => {
+      const { dek, html, toc } = await renderBody(
+        `**${lead}**${colon} One.\n\n**${cause}**${colon} \`x\` broke.\n\nMore.\n\n` +
+          `**${rule}**${colon}\n- do y\n\n**${source}**${colon} [[b]]\n\n## Fix\n\nEnd.`,
+      );
+      expect(dek).toBe("One.");
+      const parts = [
+        ...html.matchAll(
+          /<section class="note-part" data-part="(\w+)">[^]*?<\/section>/g,
+        ),
+      ];
+      expect(parts.map((p) => p[1])).toEqual(["cause", "rule", "source"]);
+      expect(parts[0][0]).toContain(
+        `<h2>${cause}</h2><p><code>x</code> broke.</p>`,
+      );
+      expect(parts[0][0]).toContain("<p>More.</p>");
+      expect(parts[1][0]).toMatch(new RegExp(`<h2>${rule}</h2>\\s*<ul>`));
+      expect(parts[2][0]).not.toContain("End.");
+      expect(toc.map((t) => t.text)).toEqual(["Fix"]);
+    },
+  );
 });
 
 describe("mosaic", () => {
@@ -283,9 +382,7 @@ describe("mosaic", () => {
       expect(dek).toBe(
         `Prose ${span(4)} here and <code>code ${span(8)}</code>.`,
       );
-      expect(html).toMatch(
-        new RegExp(`<h2 [^>]*><svg .*</svg>Step ${span(4)}</h2>`),
-      );
+      expect(html).toMatch(new RegExp(`<h2 [^>]*>Step ${span(4)}</h2>`));
       expect(html).toMatch(
         new RegExp(
           `<pre class="shiki[^"]*"[^>]*>(?:(?!</pre>)[\\s\\S])*${span(12)}`,

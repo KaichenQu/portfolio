@@ -1,78 +1,102 @@
 import fs from "fs";
 import path from "path";
+import { Fence, GitBranch, KeyRound, Save } from "lucide-react";
 import { describe, expect, it } from "vitest";
-import { ART } from "@/components/blog/art";
-import { pickArt } from "./blog-art";
+import { COVERS, FOCUS } from "@/components/blog/covers";
+import { ICONS } from "@/components/blog/note-icons";
+import { ART_KIND, noteIcon } from "./blog-art";
 import { getNotes } from "./devlog";
+import { SECTION_ICON } from "./note-icons";
 
-const notes = getNotes();
-// Dated, so a later note sync cannot fail the variety check.
-const cases = notes.filter(
-  (n) => n.section.endsWith("cases") && n.date! <= "2026-12-21",
-);
-const PINNED_NAMES = [
-  "gate",
-  "stages",
-  "locks",
-  "crates",
-  "buoy",
-  "desk",
-  "lens",
-  "redact",
-  "rope",
-];
+const blog = path.join(process.cwd(), "src/components/blog");
+const slugs = Object.keys(COVERS);
+const read = (slug: string) =>
+  fs.readFileSync(path.join(blog, "covers", `${slug}.svg`), "utf8");
 
-describe("pickArt", () => {
-  it("gives each hand-drawn case its own drawing and no other note", () => {
-    const users = notes.filter((n) => PINNED_NAMES.includes(pickArt(n).name));
-    expect(users.map((n) => pickArt(n).name).sort()).toEqual(
-      [...PINNED_NAMES].sort(),
+describe("covers", () => {
+  it("draws every case and map, one file per slug and no two alike", () => {
+    // Dated, so a case synced later shows its icon instead of failing the suite.
+    const drawn = getNotes().filter(
+      (n) =>
+        n.section === "Maps" ||
+        (n.section.endsWith("cases") && n.date! <= "2026-12-25"),
     );
+    expect(slugs).toEqual(expect.arrayContaining(drawn.map((n) => n.slug)));
+    const files = fs
+      .readdirSync(path.join(blog, "covers"))
+      .filter((file) => file.endsWith(".svg"));
+    expect(files.sort()).toEqual(slugs.map((slug) => `${slug}.svg`).sort());
+    expect(new Set(slugs.map(read)).size).toBe(slugs.length);
   });
 
-  it("picks the same art for both editions of a note", () => {
-    const english = new Map(notes.map((n) => [n.slug, pickArt(n)]));
-    for (const note of getNotes({ locale: "zh-Hans" }))
-      if (english.has(note.slug))
-        expect(pickArt(note), note.slug).toEqual(english.get(note.slug));
-  });
-
-  it("follows the subject in the tags, then the section", () => {
-    expect(
-      pickArt({ slug: "x", section: "Lessons", tags: ["hooks"] }).name,
-    ).toBe("hook");
-    expect(
-      pickArt({ slug: "jwt", section: "Glossary", tags: ["glossary"] }).name,
-    ).toBe("key");
-    expect(
-      pickArt({ slug: "x", section: "Cheatsheets", tags: ["cheatsheet"] }).name,
-    ).toBe("cards");
-    expect(
-      pickArt({ slug: "x", section: "Maps", tags: ["moc", "git"] }).name,
-    ).toBe("map");
-  });
-
-  it("varies the cases and never repeats a drawing three times running", () => {
-    const names = cases.map((n) => pickArt(n).name);
-    expect(new Set(names).size).toBeGreaterThanOrEqual(20);
-    expect(
-      names.filter((name, i) => name === names[i - 1] && name === names[i - 2]),
-    ).toEqual([]);
+  it.each(slugs)("%s takes all its colours from the page", (slug) => {
+    const svg = read(slug);
+    // `<use href="file.svg#cover">` needs the id, and every crop the view box.
+    expect(svg).toMatch(
+      /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 1200 800" id="cover">/,
+    );
+    const paints = [...svg.matchAll(/(?:fill|stroke)="([^"]+)"/g)];
+    for (const [, paint] of paints)
+      expect(paint).toMatch(/^(none|var\(--cv-[gmkdo]\))$/);
+    expect(svg.match(/var\(--cv-o\)/g)).toHaveLength(1);
   });
 });
 
-describe("art files", () => {
-  const dir = path.join(process.cwd(), "src/components/blog/art");
+it("keeps every banner's 2:1 band inside its cover", () => {
+  for (const [slug, y] of Object.entries(FOCUS)) {
+    expect(slugs).toContain(slug);
+    expect(y, slug).toBeGreaterThanOrEqual(300);
+    expect(y, slug).toBeLessThanOrEqual(500);
+  }
+});
 
-  it.each(Object.keys(ART))(
-    "%s is a themed drawing PostArt can reference",
-    (name) => {
-      const svg = fs.readFileSync(path.join(dir, `${name}.svg`), "utf8");
-      expect(svg).toContain('id="art"');
-      expect(svg).toContain('stroke="var(--blog-art-line)"');
-      expect(svg).toMatch(/fill="var\(--blog-art-duck\)"[^>]* d="M/);
-      expect(svg).toContain('fill="var(--art-patch,var(--art-hue))"');
-      expect(svg).not.toMatch(/<text|<script|#[0-9a-f]{3,6}"/i);
-    },
-  );
+describe("noteIcon", () => {
+  const icon = (
+    section: Parameters<typeof noteIcon>[0]["section"],
+    tags: string[],
+    slug = "x",
+  ) => noteIcon({ slug, section, tags });
+
+  it("takes the first topic among the tags, the narrow one before the broad", () => {
+    expect(icon("Techniques", ["git"])).toBe(GitBranch);
+    expect(icon("Lessons", ["claude-code", "sandbox"])).toBe(Fence);
+  });
+
+  it("reads a glossary term from its slug", () => {
+    expect(icon("Glossary", ["glossary"], "jwt")).toBe(KeyRound);
+  });
+
+  it("takes the note's own topic before its tags", () => {
+    expect(icon("Techniques", ["ci-cd"], "persist-id-before-next-step")).toBe(
+      Save,
+    );
+  });
+
+  it("names only notes that exist, so a renamed note does not lose its icon", () => {
+    const known = new Set(getNotes().map((n) => n.slug));
+    const own = fs
+      .readFileSync(path.join(process.cwd(), "src/lib/blog-art.ts"), "utf8")
+      .match(/(?:\w+-){3,}\w+/g)!;
+    expect(own.filter((slug) => !known.has(slug))).toEqual([]);
+  });
+
+  it("falls back to the section", () => {
+    expect(icon("Lessons", ["unheard-of"])).toBe(ICONS[SECTION_ICON.Lessons]);
+  });
+
+  it("is the same in both editions", () => {
+    const english = new Map(getNotes().map((n) => [n.slug, noteIcon(n)]));
+    for (const note of getNotes({ locale: "zh-Hans" }))
+      if (english.has(note.slug))
+        expect(noteIcon(note), note.slug).toBe(english.get(note.slug));
+  });
+});
+
+it("gives every kind its colours in the light and the dark theme", () => {
+  const css = fs.readFileSync(path.join(blog, "blog-theme.css"), "utf8");
+  for (const kind of Object.values(ART_KIND))
+    for (const theme of [".blog-root", ".dark .blog-root"])
+      expect(css, `${theme} ${kind}`).toMatch(
+        new RegExp(`\\n${theme} \\[data-kind="${kind}"\\] \\{\\n  --cv-g: #`),
+      );
 });

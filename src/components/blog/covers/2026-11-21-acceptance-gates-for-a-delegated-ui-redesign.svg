@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" id="cover">
+<rect fill="var(--cv-g)" width="1200" height="800"/>
+<circle fill="var(--cv-m)" cx="600" cy="1010" r="900"/>
+<g transform="rotate(-54 600 1010)"><rect fill="var(--cv-d)" x="450" y="170" width="300" height="800" rx="34"/></g>
+<g transform="rotate(-34 600 1010)"><rect fill="var(--cv-k)" x="450" y="170" width="300" height="800" rx="34"/></g>
+<g transform="rotate(-14 600 1010)"><rect fill="var(--cv-d)" x="450" y="170" width="300" height="800" rx="34"/></g>
+<g transform="rotate(6 600 1010)"><rect fill="var(--cv-o)" x="450" y="60" width="300" height="800" rx="34"/></g>
+<g transform="rotate(27 600 1010)"><rect fill="var(--cv-k)" x="450" y="170" width="300" height="800" rx="34"/></g>
+<g transform="rotate(47 600 1010)"><rect fill="var(--cv-d)" x="450" y="170" width="300" height="800" rx="34"/></g>
+</svg>

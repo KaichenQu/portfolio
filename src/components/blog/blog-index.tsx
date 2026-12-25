@@ -1,24 +1,16 @@
-import {
-  Bot,
-  Bug,
-  GitBranch,
-  Hash,
-  Layers,
-  List,
-  PanelsTopLeft,
-  Server,
-  type LucideIcon,
-} from "lucide-react";
+import { Layers, List } from "lucide-react";
 import NextLink from "next/link";
 import { Suspense } from "react";
 import { blogPath, sectionLabel, type BlogLocale } from "@/lib/blog-locale";
+import { ART_KIND, noteIcon } from "@/lib/blog-art";
 import { getNotes, type Note } from "@/lib/devlog";
+import { SECTION_ICON } from "@/lib/note-icons";
 import { pageMetadata } from "@/lib/seo";
 import BlogIndexInteractions from "./blog-index-interactions";
 import CaseList, { isCase } from "./case-list";
 import { languageAlternates } from "./language-link";
-import { mosaic } from "./mosaic";
-import { Drawing, PostArt } from "./post-art";
+import { ICONS } from "./note-icons";
+import { noteTitle } from "./note-title";
 import { INITIAL_TOPIC_SCRIPT } from "./topic-filter";
 import "./blog-index.css";
 
@@ -28,22 +20,6 @@ const OTHER_SECTIONS = [
   "Cheatsheets",
   "Glossary",
 ] as const;
-
-const SECTION_ART = {
-  Techniques: "spanner",
-  Lessons: "bulb",
-  Cheatsheets: "cards",
-  Glossary: "book",
-} as const;
-
-const TOPIC_ICONS: Record<string, LucideIcon> = {
-  "": Layers,
-  "agentic-engineering": Bot,
-  "debugging-and-design-method": Bug,
-  "dotfiles-and-infra": Server,
-  frontend: PanelsTopLeft,
-  "git-and-history": GitBranch,
-};
 
 type IndexCopy = {
   title: string;
@@ -128,12 +104,10 @@ export default function BlogIndex({ locale }: { locale: BlogLocale }) {
     );
   }
   const cases = notes.filter(isCase);
-  const caseTopics = new Map<string, number[]>(
-    cases.map((note) => [note.slug, []]),
+  const noteTopics = new Map<string, number[]>(
+    notes.map((note) => [note.slug, []]),
   );
-  const bySlug = new Map(
-    [...fallback, ...notes].map((note) => [note.slug, note]),
-  );
+  const bySlug = new Map(notes.map((note) => [note.slug, note]));
   const indexPath = blogPath(locale);
   const topics = notes
     .filter((note) => note.section === "Maps")
@@ -142,13 +116,11 @@ export default function BlogIndex({ locale }: { locale: BlogLocale }) {
       let count = 0;
       const otherNotes: Note[] = [];
       for (const slug of note.links) {
-        const ids = caseTopics.get(slug);
-        if (ids) {
-          ids.push(id);
-          count++;
-        }
         const linked = bySlug.get(slug);
-        if (linked) otherNotes.push(linked);
+        if (!linked) continue;
+        noteTopics.get(slug)!.push(id);
+        if (isCase(linked)) count++;
+        else otherNotes.push(linked);
       }
       const summary = OTHER_SECTIONS.flatMap((section) => {
         const total = otherNotes.filter(
@@ -161,6 +133,7 @@ export default function BlogIndex({ locale }: { locale: BlogLocale }) {
       return {
         id,
         slug: note.slug,
+        Icon: noteIcon(note),
         title: note.title,
         count,
         summary,
@@ -168,22 +141,40 @@ export default function BlogIndex({ locale }: { locale: BlogLocale }) {
       };
     });
   const tabs = [
-    { id: 0, slug: "", title: copy.all, count: cases.length, href: indexPath },
+    {
+      id: 0,
+      slug: "",
+      Icon: Layers,
+      title: copy.all,
+      count: cases.length,
+      href: indexPath,
+    },
     ...topics,
   ];
-  const topicStyles = topics
+  // The All view hides nothing but the other topics' counts.
+  const topicStyles = [{ id: 0, count: cases.length }, ...topics]
     .map(({ id, count }) => {
       const root = `.blog-index[data-topic="${id}"]`;
-      return `${root} [data-case-topics]:not([data-case-topics~="${id}"]) { display: none; }
+      const hidden = [
+        `${root} [data-topic-count]:not([data-topic-count="${id}"])`,
+        ...(id ? [`${root} [data-topics]:not([data-topics~="${id}"])`] : []),
+      ];
+      return `${hidden.join(", ")} { display: none; }
       ${root} [data-topic-summary="${id}"]${count === 0 ? `, ${root} [data-empty-cases]` : ""} { display: block; }`;
     })
     .join("\n");
-  const sections = OTHER_SECTIONS.map((section) => ({
-    section,
-    id: section.toLowerCase(),
-    label: sectionLabel(section, locale),
-    notes: notes.filter((note) => note.section === section),
-  })).filter((group) => group.notes.length > 0);
+  const topicsOf = (note: Note) => noteTopics.get(note.slug)!;
+  const sections = OTHER_SECTIONS.map((section) => {
+    const group = notes.filter((note) => note.section === section);
+    return {
+      section,
+      id: section.toLowerCase(),
+      label: sectionLabel(section, locale),
+      Icon: ICONS[SECTION_ICON[section]],
+      notes: group,
+      topicIds: [...new Set(group.flatMap(topicsOf))],
+    };
+  }).filter((group) => group.notes.length > 0);
 
   function topicNav(fallbackLinks = false) {
     return (
@@ -196,8 +187,7 @@ export default function BlogIndex({ locale }: { locale: BlogLocale }) {
           {copy.topicsTitle}
         </p>
         <ul>
-          {tabs.map(({ id, slug, title, count, href }) => {
-            const Icon = TOPIC_ICONS[slug] ?? Hash;
+          {tabs.map(({ id, slug, Icon, title, count, href }) => {
             return (
               <li key={id}>
                 <NextLink
@@ -214,7 +204,7 @@ export default function BlogIndex({ locale }: { locale: BlogLocale }) {
                   suppressHydrationWarning
                 >
                   <Icon aria-hidden />
-                  <span>{mosaic(title, locale)}</span>{" "}
+                  <span>{noteTitle(title, locale)}</span>{" "}
                   <span className="index-topic-count">{count}</span>
                 </NextLink>
               </li>
@@ -276,48 +266,75 @@ export default function BlogIndex({ locale }: { locale: BlogLocale }) {
               >
                 {copy.noMatches}
               </p>
-              <CaseList cases={cases} caseTopics={caseTopics} locale={locale} />
+              <CaseList cases={cases} noteTopics={noteTopics} locale={locale} />
             </section>
             {sections.length > 0 && (
               <section
                 className="index-notebook"
+                data-topics={sections.flatMap((s) => s.topicIds).join(" ")}
                 aria-labelledby="index-notebook-title"
               >
                 <h2 id="index-notebook-title">{copy.notebook}</h2>
                 <ul className="index-tiles">
-                  {sections.map(({ section, id, label, notes }) => (
-                    <li key={id}>
-                      <a href={`#${id}`} data-section={id}>
-                        <Drawing name={SECTION_ART[section]} size="tile" />
-                        <span>
-                          {label} <b>{notes.length}</b>
-                        </span>
-                      </a>
-                    </li>
-                  ))}
+                  {sections.map(
+                    ({ section, id, label, Icon, notes, topicIds }) => (
+                      <li key={id} data-topics={topicIds.join(" ")}>
+                        <a href={`#${id}`} data-kind={ART_KIND[section]}>
+                          <Icon aria-hidden />
+                          <span>
+                            {label}{" "}
+                            {[0, ...topicIds].map((topic) => (
+                              <b key={topic} data-topic-count={topic}>
+                                {topic
+                                  ? notes.filter((note) =>
+                                      topicsOf(note).includes(topic),
+                                    ).length
+                                  : notes.length}
+                              </b>
+                            ))}
+                          </span>
+                        </a>
+                      </li>
+                    ),
+                  )}
                 </ul>
-                {sections.map(({ section, id, label, notes }) => (
-                  <section key={id} aria-labelledby={id}>
-                    <h3 id={id}>{label}</h3>
-                    <ul className="blog-rows">
-                      {notes.map((note) => (
-                        <li key={note.slug}>
-                          <NextLink
-                            href={blogPath(locale, `/${note.slug}`)}
-                            prefetch={false}
-                          >
-                            {section !== "Glossary" && (
-                              <PostArt note={note} size="tile" />
-                            )}
-                            <span className="blog-row-title">
-                              {mosaic(note.title, locale)}
-                            </span>
-                          </NextLink>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                ))}
+                {sections.map(
+                  ({ section, id, label, Icon, notes, topicIds }) => (
+                    <section
+                      key={id}
+                      aria-labelledby={id}
+                      data-topics={topicIds.join(" ")}
+                    >
+                      <h3 id={id}>
+                        <Icon aria-hidden />
+                        {label}
+                      </h3>
+                      <ul className="blog-rows">
+                        {notes.map((note) => {
+                          const TopicIcon = noteIcon(note);
+                          return (
+                            <li
+                              key={note.slug}
+                              data-topics={topicsOf(note).join(" ")}
+                            >
+                              <NextLink
+                                href={blogPath(locale, `/${note.slug}`)}
+                                prefetch={false}
+                              >
+                                {section !== "Glossary" && (
+                                  <TopicIcon aria-hidden />
+                                )}
+                                <span className="blog-row-title">
+                                  {noteTitle(note.title, locale)}
+                                </span>
+                              </NextLink>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </section>
+                  ),
+                )}
               </section>
             )}
             <Suspense fallback={null}>

@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import NextLink from "next/link";
 import { notFound } from "next/navigation";
@@ -13,13 +12,15 @@ import {
   List,
   Tag,
 } from "lucide-react";
+import CodeCopy from "@/components/blog/code-copy";
 import { languageAlternates } from "@/components/blog/language-link";
 import Mermaid from "@/components/blog/mermaid";
 import { mosaic } from "@/components/blog/mosaic";
 import { ICONS, NoteIconSprite } from "@/components/blog/note-icons";
 import { noteDate, TagList } from "@/components/blog/note-list";
-import { PostArt } from "@/components/blog/post-art";
-import { pickArt } from "@/lib/blog-art";
+import { noteTitle } from "@/components/blog/note-title";
+import { hasCover, PostArt } from "@/components/blog/post-art";
+import { noteIcon } from "@/lib/blog-art";
 import TocSpy from "@/components/blog/toc-spy";
 import {
   getBacklinks,
@@ -93,10 +94,16 @@ export default async function NotePage({
   const note = getNote(slug, { locale });
   if (!note) notFound();
   const zh = locale === "zh-Hans";
-  const { html, dek, toc, hasMermaid } = await renderNote(note, { locale });
-  const backlinks = getBacklinks(note.slug, { locale });
+  const { html, dek, toc, related, hasMermaid } = await renderNote(note, {
+    locale,
+  });
+  // A note already listed under "Related" is not listed again.
+  const backlinks = getBacklinks(note.slug, { locale }).filter(
+    (b) => !related.includes(b.slug),
+  );
   const { older, newer } = neighbours(note, locale);
   const KindIcon = ICONS[SECTION_ICON[note.section]];
+  const TopicIcon = noteIcon(note);
   const StatusIcon = note.status === "solved" ? CircleCheck : CircleDot;
 
   const jsonLd = {
@@ -137,17 +144,12 @@ export default async function NotePage({
         <article>
           <header className="note-head">
             <div className="note-title">
-              <div
-                className="note-tile"
-                style={
-                  {
-                    "--tile": `var(--blog-art-${pickArt(note).hue})`,
-                  } as CSSProperties
-                }
-              >
-                <PostArt note={note} size="card" />
-              </div>
-              <h1>{mosaic(note.title, locale)}</h1>
+              {hasCover(note) ? (
+                <PostArt note={note} className="note-banner" banner />
+              ) : (
+                <TopicIcon aria-hidden className="note-topic" />
+              )}
+              <h1>{noteTitle(note.title, locale)}</h1>
               {dek && (
                 <p
                   className="note-dek"
@@ -196,7 +198,7 @@ export default async function NotePage({
             </dl>
           </header>
 
-          {toc.length > 0 && (
+          {toc.filter((t) => t.depth === 2).length > 1 && (
             <nav aria-labelledby="toc-title" className="note-toc">
               <h2 id="toc-title">
                 <List aria-hidden strokeWidth={1.75} />
@@ -204,13 +206,13 @@ export default async function NotePage({
               </h2>
               <ul>
                 {toc.map((t) => {
-                  const Icon = ICONS[headingIcon(t.text)];
+                  const icon =
+                    t.depth === 2 && headingIcon(t.text, note.section);
+                  const Icon = icon && ICONS[icon];
                   return (
                     <li key={t.id} data-depth={t.depth}>
                       <a href={`#${t.id}`}>
-                        {t.depth === 2 && (
-                          <Icon aria-hidden strokeWidth={1.75} />
-                        )}
+                        {Icon && <Icon aria-hidden strokeWidth={1.75} />}
                         <span>{mosaic(t.text, locale)}</span>
                       </a>
                     </li>
@@ -224,6 +226,7 @@ export default async function NotePage({
           <div className="note-text">
             <NoteIconSprite html={html} />
             <div id="note-body" dangerouslySetInnerHTML={{ __html: html }} />
+            {html.includes('class="code-copy"') && <CodeCopy locale={locale} />}
             {hasMermaid && <Mermaid locale={locale} />}
             {backlinks.length > 0 && (
               <nav aria-labelledby="backlinks-title">
@@ -262,9 +265,9 @@ export default async function NotePage({
                   {zh ? "上一篇" : "Previous"}
                 </span>
                 <span className="note-turn-title">
-                  {mosaic(older.title, locale)}
+                  {noteTitle(older.title, locale)}
                 </span>
-                <PostArt note={older} size="card" />
+                <PostArt note={older} className="note-turn-art" />
               </NextLink>
             )}
             {newer && (
@@ -274,9 +277,9 @@ export default async function NotePage({
                   {zh ? "下一篇" : "Next"}
                 </span>
                 <span className="note-turn-title">
-                  {mosaic(newer.title, locale)}
+                  {noteTitle(newer.title, locale)}
                 </span>
-                <PostArt note={newer} size="card" />
+                <PostArt note={newer} className="note-turn-art" />
               </NextLink>
             )}
           </nav>

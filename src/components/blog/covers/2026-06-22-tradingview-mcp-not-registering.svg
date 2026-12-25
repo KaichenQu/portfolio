@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" id="cover">
+<rect fill="var(--cv-g)" width="1200" height="800"/>
+<path fill="var(--cv-m)" d="M120 420L1200 -90V420Z"/>
+<circle fill="var(--cv-k)" cx="170" cy="420" r="200"/>
+<rect fill="var(--cv-d)" x="435" y="285" width="100" height="100" rx="14" transform="rotate(-12 485 335)"/>
+<rect fill="var(--cv-d)" x="600" y="215" width="150" height="150" rx="21" transform="rotate(-12 675 290)"/>
+<rect fill="var(--cv-d)" x="830" y="127" width="210" height="210" rx="30" transform="rotate(-12 935 232)"/>
+<rect fill="var(--cv-o)" x="615" y="470" width="170" height="170" rx="24" transform="rotate(14 700 555)"/>
+</svg>

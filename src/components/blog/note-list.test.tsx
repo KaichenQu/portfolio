@@ -34,14 +34,14 @@ const notes: Note[] = [
 const row = (name: RegExp) => screen.getByRole("link", { name });
 
 describe("NoteList", () => {
-  it("puts a decorative drawing on every row, whether or not the note has a cover", () => {
+  it("starts with the note's icon on its kind's tint, and names the kind in the singular", () => {
     render(<NoteList notes={notes} />);
     for (const name of [/With figure/, /Without figure/]) {
-      expect(row(name).querySelector("svg[data-art]")).toHaveAttribute(
-        "aria-hidden",
-        "true",
-      );
-      expect(row(name).querySelector("img")).toBeNull();
+      expect(row(name).querySelector(".note-art, img")).toBeNull();
+      const tile = row(name).firstElementChild!;
+      expect(tile).toHaveAttribute("data-kind", "debug");
+      expect(tile.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+      expect(row(name)).toHaveTextContent(/Debug case(?!s)/);
     }
   });
 

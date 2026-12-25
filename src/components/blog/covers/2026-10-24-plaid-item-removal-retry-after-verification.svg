@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" id="cover">
+<rect fill="var(--cv-g)" width="1200" height="800"/>
+<path d="M-40 640L1240 170V840H-40Z" fill="var(--cv-m)"/>
+<path d="M-130 0A130 130 0 0 0 130 0H72A72 72 0 0 1 -72 0Z" fill="var(--cv-k)" transform="translate(55 260) rotate(20)"/>
+<path d="M-130 0A130 130 0 0 0 130 0H72A72 72 0 0 1 -72 0Z" fill="var(--cv-k)" transform="translate(405 335) rotate(20)"/>
+<path d="M-215 0A215 215 0 0 0 215 0H135A135 135 0 0 1 -135 0Z" fill="var(--cv-d)" transform="translate(785 400) rotate(20)"/>
+<circle cx="785" cy="400" r="135" fill="var(--cv-o)"/>
+</svg>
