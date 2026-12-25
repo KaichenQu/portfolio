@@ -4,7 +4,7 @@ tags: [moc, debug, design, method]
 ---
 # 调试与设计方法
 
-共 38 篇，收的都是能复用、不绑在某次事故上的做法。其他索引按专题串案例，这里只串方法。
+共 39 篇，收的都是能复用、不绑在某次事故上的做法。其他索引按专题串案例，这里只串方法。
 
 ![调试缩小可疑范围，验证对照相同证据，设计将规则放到负责它的边界。](../Diagrams/debugging-and-design-method.mechanism-groups.svg)
 
@@ -44,6 +44,7 @@ tags: [moc, debug, design, method]
 - [[zh/Cases/Design/2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits|2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits]]：把 368 ms 建连底噪从应用耗时里拆出来，对跑新旧代码核对 4,880 组接口与搜索输出，靠改写的测试断言揪出借修 bug 改规则的提交。
 - [[zh/Agents/sqlite-migrations-must-survive-rollback-and-index-drift|sqlite-migrations-must-survive-rollback-and-index-drift]]：SQLite 派生迁移标志每次开库都刷新，带 `INDEXED BY` 的索引对照 `sqlite_schema` 自动删建。
 - [[zh/Cases/Design/2026-12-20-agent-stages-bound-to-tracker-status-and-a-fable-advisor|2026-12-20-agent-stages-bound-to-tracker-status-and-a-fable-advisor]]：跨看板状态保持单会话、按阶段拆分按需规则文件，并用受 guard 约束的只读子代理替代即将弃用的内置 advisor。
+- [[zh/Cases/Design/2026-12-25-blog-redesign-built-by-three-agents-on-one-contract|2026-12-25-blog-redesign-built-by-three-agents-on-one-contract]]：真实浏览器调研、三套可交互 HTML 样稿、代码化确定性 SVG 生成，以及 96 个文件前端改版上的红基线比对验证。
 
 ## 收敛的审查
 

@@ -4,7 +4,7 @@ tags: [moc, frontend, react, css, three]
 ---
 # 前端
 
-共 25 篇，是最小的专题，几条线索都围绕比单次渲染活得更久的状态。
+共 26 篇，是最小的专题，几条线索都围绕比单次渲染活得更久的状态。
 
 ![重置 React 状态后，useLoader 的错误仍留在缓存里，重试要先清除该条目才能重新加载。](../Diagrams/frontend.state-boundaries.svg)
 
@@ -19,6 +19,7 @@ tags: [moc, frontend, react, css, three]
 ## 跨 agent 的 CSS 归属
 
 - [[zh/Cases/Design/2026-07-10-quiet-desk-redesign-four-parallel-agents|2026-07-10-quiet-desk-redesign-four-parallel-agents]]：4 个 agent，各自改互不重叠的文件，却共用同一个 class。
+- [[zh/Cases/Design/2026-12-25-blog-redesign-built-by-three-agents-on-one-contract|2026-12-25-blog-redesign-built-by-three-agents-on-one-contract]]：3 个 agent 在同一 worktree 里按冻结的 `.blog-root` / `blog-theme.css` / `PostArt` 契约并行改版，96 个文件、47 张生成 SVG，独立审查修 5 处缺陷。
 - [[zh/Agents/multi-agent-dead-code-deletion-needs-repo-wide-grep|multi-agent-dead-code-deletion-needs-repo-wide-grep]]：文件归属只管谁改文件，管不了谁用了谁的 class。
 
 ## 多步链路的客户端持久状态

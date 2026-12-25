@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="432" viewBox="0 0 760 432" role="img" xml:lang="zh-CN">
+  <title>三个并行写者代理在同一个 worktree 里按一份共享契约（.blog-root 作用域、blog-theme.css 主题变量与 PostArt/pickArt 接口）各自负责互不重叠的文件，最终汇入统一构建、独立审查与 24 张线上截图验收。</title>
+  <rect width="760" height="432" fill="#FFFFFF"/>
+  <style>
+text{font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;font-size:14px;fill:#202832;font-variant-numeric:tabular-nums}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.title{font-size:18px;font-weight:700}
+.label{font-size:15px;font-weight:650}
+.small{font-size:13px}
+.strong{font-weight:650}
+.muted{fill:#52616F}
+.focus{fill:#2159A6}
+.pass{fill:#246849}
+  </style>
+  <defs>
+    <marker id="arrow-muted" viewBox="0 0 10 10" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" refX="8.5" refY="5" orient="auto"><path d="M2.5 1.5L8.5 5 2.5 8.5" fill="none" stroke="#52616F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="arrow-focus" viewBox="0 0 10 10" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" refX="8.5" refY="5" orient="auto"><path d="M2.5 1.5L8.5 5 2.5 8.5" fill="none" stroke="#2159A6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+
+  <text class="title" data-bounds="20 10 740 42"><tspan x="20" y="32">三个并行代理共用同一份契约</tspan></text>
+  <text class="small muted" data-bounds="20 42 740 66"><tspan x="20" y="58">同一 worktree，文件归属互不重叠，96 个文件（+4,722 -1,004），零编辑冲突</tspan></text>
+
+  
+  <rect x="20" y="74" width="720" height="78" rx="4" fill="#EDF2F6" stroke="#2159A6" stroke-width="1.2"/>
+  <text class="label focus" data-bounds="32 80 728 106"><tspan x="32" y="98">共享契约（build/BRIEF.md，派发前冻结）</tspan></text>
+
+  <rect x="32" y="112" width="212" height="28" rx="3" fill="#FFFFFF" stroke="#C5CDD5" stroke-width="0.9"/>
+  <text class="small focus" data-bounds="32 112 244 140"><tspan x="42" y="131">.blog-root 隔离首页 /</tspan></text>
+
+  <rect x="256" y="112" width="224" height="28" rx="3" fill="#FFFFFF" stroke="#C5CDD5" stroke-width="0.9"/>
+  <text class="small focus" data-bounds="256 112 480 140"><tspan x="266" y="131">blog-theme.css 主题变量</tspan></text>
+
+  <rect x="492" y="112" width="236" height="28" rx="3" fill="#FFFFFF" stroke="#C5CDD5" stroke-width="0.9"/>
+  <text class="small focus" data-bounds="492 112 728 140"><tspan x="502" y="131">PostArt() 与 pickArt()</tspan></text>
+
+  
+  <path d="M134 152 L134 176" fill="none" stroke="#2159A6" stroke-width="1.4" marker-end="url(#arrow-focus)"/>
+  <path d="M380 152 L380 176" fill="none" stroke="#2159A6" stroke-width="1.4" marker-end="url(#arrow-focus)"/>
+  <path d="M626 152 L626 176" fill="none" stroke="#2159A6" stroke-width="1.4" marker-end="url(#arrow-focus)"/>
+
+  
+  <rect x="20" y="178" width="228" height="142" rx="4" fill="#F4F7FA" stroke="#C5CDD5" stroke-width="1"/>
+  <text class="label" data-bounds="32 184 236 210"><tspan x="32" y="202">模块 1：外壳与列表</tspan></text>
+  <text class="small muted" data-bounds="32 212 236 314">
+    <tspan x="32" y="226" class="mono">blog-theme.css</tspan>
+    <tspan x="32" y="246" class="mono">blog-layout.tsx</tspan>
+    <tspan x="32" y="266" class="mono">blog-index.tsx</tspan>
+    <tspan x="32" y="286" class="mono">explorer.tsx</tspan>
+    <tspan x="32" y="306">自测 vitest、tsc、截图</tspan>
+  </text>
+
+  
+  <rect x="266" y="178" width="228" height="142" rx="4" fill="#F4F7FA" stroke="#C5CDD5" stroke-width="1"/>
+  <text class="label" data-bounds="278 184 482 210"><tspan x="278" y="202">模块 2：文章页</tspan></text>
+  <text class="small muted" data-bounds="278 212 482 314">
+    <tspan x="278" y="226" class="mono">note-page.tsx</tspan>
+    <tspan x="278" y="246" class="mono">note-body.css</tspan>
+    <tspan x="278" y="266" class="mono">globals.css</tspan>
+    <tspan x="278" y="286" class="mono">opengraph-image.tsx</tspan>
+    <tspan x="278" y="306">自测 vitest、tsc、截图</tspan>
+  </text>
+
+  
+  <rect x="512" y="178" width="228" height="142" rx="4" fill="#F4F7FA" stroke="#C5CDD5" stroke-width="1"/>
+  <text class="label" data-bounds="524 184 728 210"><tspan x="524" y="202">模块 3：配图与生成器</tspan></text>
+  <text class="small muted" data-bounds="524 212 728 314">
+    <tspan x="524" y="226" class="mono">post-art.tsx</tspan>
+    <tspan x="524" y="246" class="mono">blog-art.ts</tspan>
+    <tspan x="524" y="266" class="mono">scripts/blog-art/</tspan>
+    <tspan x="524" y="286">47 张内联 SVG（138 KB）</tspan>
+    <tspan x="524" y="306">按反馈整套重画一次</tspan>
+  </text>
+
+  
+  <path d="M134 320 L134 344" fill="none" stroke="#52616F" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+  <path d="M380 320 L380 344" fill="none" stroke="#52616F" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+  <path d="M626 320 L626 344" fill="none" stroke="#52616F" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+
+  
+  <rect x="20" y="346" width="720" height="72" rx="4" fill="#F4F7FA" stroke="#246849" stroke-width="1.2"/>
+  <text class="label pass" data-bounds="32 352 728 376"><tspan x="32" y="370">主控集成、独立 diff 审查与线上验收</tspan></text>
+  <text class="small muted" data-bounds="32 378 728 414">
+    <tspan x="32" y="392">next build（109 kB 首屏） | npm test：360 通过对照 5 项基线失败</tspan>
+    <tspan x="32" y="410">独立 diff 审查修 5 处 | 线上 kelsonqu.com 24/24 张截图 ok</tspan>
+  </text>
+</svg>

@@ -4,7 +4,7 @@ tags: [moc, claude-code, multi-agent, context-engineering, hooks, mcp, llm]
 ---
 # Agentic engineering
 
-36 notes. Cross-cuts `Cases/`, `Techniques/`, `Agents/`, `Glossary/`.
+37 notes. Cross-cuts `Cases/`, `Techniques/`, `Agents/`, `Glossary/`.
 
 ![Effective config, hook logs and cross-pane ownership checks expose three different sources of agent failures.](../Diagrams/agentic-engineering.control-surfaces.svg)
 
@@ -49,6 +49,7 @@ A guard that is too broad and a guard that silently does nothing fail identicall
 - [[2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits]] — four Codex worktrees, four independent reviews (3 reverted, 2 reworked) and one 95-commit linear cherry-pick; `-c service_tier=ultrafast` silently fell back to standard speed
 - [[watch-worker-idle-and-marker-not-file-size]] — the lesson: poll terminal idleness and a completion heading, not `[ -s <report> ]`
 - [[2026-12-03-one-job-orbstack-clone-ci-and-the-dropped-rescue]] — claude2 built it, Gemini, Claude Opus and Codex reviewed it; three rounds of race bugs in a self-designed rescue until prior-art research removed it, then 28 + 10 findings triaged and rechecked as a closed list
+- [[2026-12-25-blog-redesign-built-by-three-agents-on-one-contract]] — three parallel writer agents rebuilt the blog in one worktree against a frozen three-point contract, followed by a fresh-context diff review (5 defects fixed) and baseline-diff test verification
 - [[look-up-prior-art-before-designing-job-recovery]] — the lesson: check how the mature projects handle the failure before inventing a recovery mechanism
 - [[triage-review-findings-then-recheck-a-closed-list]] — the method that made the reviews converge
 

@@ -4,7 +4,7 @@ tags: [moc, frontend, react, css, three]
 ---
 # Frontend
 
-25 notes. The smallest cluster, and its threads are about state that outlives the render.
+26 notes. The smallest cluster, and its threads are about state that outlives the render.
 
 ![Resetting React state leaves a useLoader error cached, so the retry needs to evict that entry to reach the loader again.](../Diagrams/frontend.state-boundaries.svg)
 
@@ -19,6 +19,7 @@ A failed load that gets cached looks exactly like a UI bug, because the retry pa
 ## CSS ownership across agents
 
 - [[2026-07-10-quiet-desk-redesign-four-parallel-agents]] — four agents, disjoint file sets, one shared class
+- [[2026-12-25-blog-redesign-built-by-three-agents-on-one-contract]] — three parallel agents in one worktree on a frozen `.blog-root` / `blog-theme.css` / `PostArt` contract; 96 files, 47 generated SVGs, independent review caught 5 defects
 - [[multi-agent-dead-code-deletion-needs-repo-wide-grep]] — file ownership says who writes a file, never who uses whose class
 
 ## Persisted client state across a multi-step chain
