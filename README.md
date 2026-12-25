@@ -46,7 +46,9 @@ The index has one newest-first, two-lane case log. The topic links show case cou
 
 ### Case covers
 
-The English cover lives at `public/blog/covers/<slug>.webp` and the Chinese cover at `public/blog/covers/zh/<slug>.webp`. Both are 1200 × 800 WebP files capped at 150,000 bytes. A missing edition cover falls back to the first synced diagram for that edition.
+Cases and topic maps show the drawn cover at `src/components/blog/covers/<slug>.svg`, shared by both editions. The raster covers described below stay in the repository, and a page shows one only when its note has no drawn cover.
+
+The English raster cover lives at `public/blog/covers/<slug>.webp` and the Chinese one at `public/blog/covers/zh/<slug>.webp`. Both are 1200 × 800 WebP files capped at 150,000 bytes.
 
 1. Read the published note in `content/devlog/` and its translation in `content/devlog/zh/`. Write each two-line hook in its own language. Use roughly 2–6 English words or 4–12 Chinese characters. Use names only when the note publishes them, and preserve their spelling. Pick an expression that matches the hook.
 2. Use `scripts/blog-covers/duck.webp` as the identity sheet for every scene. Keep the two-point tuft, lemon body, coral bill, oversized brows and dark rim. Choose one or two literal props. Alternate among a wide group below the headline, duck on the left, duck on the right and an oversized prop. Rotate the five grounds in the newest-first list so each layout and ground is separated from its next use by at least three covers.

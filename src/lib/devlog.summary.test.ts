@@ -32,6 +32,14 @@ note(
     "word ".repeat(60).trim() +
     "== and the rest.",
 );
+note(
+  "aside",
+  "==One PR (#33, 96 files) moved `run(1)` and (as planned) `x` (see `y`) over.==",
+);
+note("aside-zh", "sidecar（src/a.py）用浏览器取值（5m、1h）。");
+note("clause", `==${"word ".repeat(30).trim()}, ${"more ".repeat(20)}==`);
+note("label", "**Mistake**: a hook fired twice. Then more.");
+note("term", "**Full name**: git worktree\n**Chinese**: 工作树");
 note("empty", "```\nonly code\n```");
 
 const summary = (slug: string) =>
@@ -74,6 +82,20 @@ describe("summary", () => {
     const s = summary("long");
     expect(s.length).toBeLessThanOrEqual(180);
     expect(s).toMatch(/^(word )+word…$/);
+  });
+
+  it("drops an aside that holds a number or code, never brackets inside code", () => {
+    expect(summary("aside")).toBe("One PR moved run(1) and (as planned) x over.");
+    expect(summary("aside-zh")).toBe("sidecar 用浏览器取值。");
+  });
+
+  it("cuts long text at a clause when one ends past the middle", () => {
+    expect(summary("clause")).toBe("word ".repeat(30).trim() + "…");
+  });
+
+  it("drops the template's labels", () => {
+    expect(summary("label")).toBe("A hook fired twice.");
+    expect(summary("term")).toBe("git worktree, 工作树");
   });
 
   it("is empty without a first paragraph", () => {

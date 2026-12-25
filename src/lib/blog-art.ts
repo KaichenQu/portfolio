@@ -1,121 +1,210 @@
-import type { ArtName } from "@/components/blog/art";
-import type { Note } from "./devlog";
+import {
+  Anchor,
+  ArrowDownToLine,
+  ArrowLeftRight,
+  Atom,
+  Binary,
+  Bot,
+  BotOff,
+  Boxes,
+  Bug,
+  ChartCandlestick,
+  CircleStop,
+  ClipboardCheck,
+  Cloud,
+  Combine,
+  Container,
+  Cookie,
+  Database,
+  DatabaseZap,
+  Diff,
+  Expand,
+  Eye,
+  EyeOff,
+  Feather,
+  Fence,
+  FileCog,
+  FileJson,
+  FileLock2,
+  Filter,
+  Fingerprint,
+  FlaskConical,
+  FlaskConicalOff,
+  FolderGit2,
+  Gauge,
+  GitBranch,
+  GitCommitHorizontal,
+  GitPullRequest,
+  Globe,
+  Hourglass,
+  ImageOff,
+  Infinity as InfinityLoop,
+  KeyRound,
+  Library,
+  LifeBuoy,
+  Link2,
+  ListChecks,
+  LockKeyhole,
+  MessageSquareCode,
+  Network,
+  Package,
+  Paintbrush,
+  PanelsTopLeft,
+  PencilRuler,
+  Plug,
+  Pointer,
+  Printer,
+  Repeat,
+  RotateCcw,
+  Router,
+  Save,
+  Scale,
+  Scissors,
+  ScrollText,
+  Search,
+  Server,
+  ShieldCheck,
+  Shuffle,
+  SlidersHorizontal,
+  Split,
+  SquareKanban,
+  SquareTerminal,
+  Timer,
+  Trash2,
+  Unplug,
+  UsersRound,
+  WandSparkles,
+  Webhook,
+  type LucideIcon,
+} from "lucide-react";
+import { ICONS } from "@/components/blog/note-icons";
+import type { Note, Section } from "./devlog";
+import { SECTION_ICON } from "./note-icons";
 
-export type ArtHue = "blue" | "teal" | "red" | "leaf";
-export type Art = { name: ArtName; hue: ArtHue };
+/** The `data-kind` that picks a picture's colours in blog-theme.css. */
+export const ART_KIND = {
+  Maps: "map",
+  "Debug cases": "debug",
+  "Design cases": "design",
+  Techniques: "technique",
+  Lessons: "lesson",
+  Cheatsheets: "cheatsheet",
+  Glossary: "term",
+} as const satisfies Record<Section, string>;
 
-const HUES: ArtHue[] = ["blue", "teal", "red", "leaf"];
+/** Topics by slug or tag. First match wins, so a narrow subject stands before a broad one. */
+const TOPICS: [LucideIcon, string][] = [
+  // One note each: what it is about says more than its tags, and its neighbours share those.
+  [Anchor, "grep-anchor-vs-ls-trailing-slash"],
+  [ArrowDownToLine, "read-the-last-stack-trace-line-first"],
+  [ArrowLeftRight, "2026-10-16-requested-values-empty-after-pair-translation"],
+  [Binary, "dump-then-grep-strings-from-binaries"],
+  [BotOff, "2026-07-25-subagents-disabled-by-stale-subscription-cache"],
+  [Boxes, "drawing-module-boundaries"],
+  [ChartCandlestick, "2026-10-26-tradingview-intraday-snapshots-stuck-pending"],
+  [CircleStop, "stop-background-loops-before-migrating-under-a-live-test-app"],
+  [ClipboardCheck, "2026-11-21-acceptance-gates-for-a-delegated-ui-redesign"],
+  [
+    Combine,
+    "merge-old-config-before-templating 2026-07-07-unifying-dual-account-claude-config",
+  ],
+  [Cookie, "2026-07-08-tradingview-auth-token-no-longer-a-cookie"],
+  [Diff, "baseline-diff-verification-on-a-red-baseline"],
+  [Expand, "widening-a-hook-matcher-revisits-every-rule"],
+  [Eye, "review-delegated-visual-work-by-opening-the-screenshots"],
+  [EyeOff, "2026-11-09-publishing-a-private-notebook-with-redaction-at-sync"],
+  [Feather, "yagni-and-designing-for-present-requirements"],
+  [FileCog, "hand-over-full-state-config-not-deltas"],
+  [FileLock2, "env-file-protection-patterns-fire-on-non-secret-operations"],
+  [Filter, "pick-pre-push-tests-by-what-reads-the-changed-rule"],
+  [Fingerprint, "digest-keyed-rules-go-stale-when-the-file-bytes-change"],
+  [FlaskConicalOff, "test-fixture-must-not-suppress-the-path-under-test"],
+  [Gauge, "2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits"],
+  [Hourglass, "watch-worker-idle-and-marker-not-file-size"],
+  [ImageOff, "2026-08-13-feishu-image-blocked-by-overbroad-guard"],
+  [Library, "look-up-prior-art-before-designing-job-recovery"],
+  [Link2, "check-signed-url-lifetime-before-designing-resume"],
+  [ListChecks, "systematic-troubleshooting"],
+  [LockKeyhole, "2026-06-29-chezmoi-plaintext-secrets-to-age-encryption"],
+  [MessageSquareCode, "comment-bisection-to-locate-a-crash"],
+  [Package, "npm-ci-eperm-inside-the-command-sandbox"],
+  [
+    Paintbrush,
+    "2026-12-25-blog-redesign-built-by-three-agents-on-one-contract",
+  ],
+  [PanelsTopLeft, "2026-07-10-quiet-desk-redesign-four-parallel-agents"],
+  [Pointer, "pointer-media-after-touch-emulation-differs-on-linux-headless"],
+  [Printer, "print-result-before-writing-sandboxed-state"],
+  [Repeat, "reproduce-before-fixing-verify-after"],
+  [
+    RotateCcw,
+    "retry-ui-must-evict-suspense-error-cache 2026-07-13-stl-viewer-retry-button-does-nothing",
+  ],
+  [Save, "persist-id-before-next-step"],
+  [Scale, "check-build-determinism-before-comparing-bundle-bytes"],
+  [
+    Scissors,
+    "trimming-config-files-needs-a-sole-copy-check 2026-07-25-trimming-claude-md-and-splitting-agents-index whitespace-trimming",
+  ],
+  [ScrollText, "log-placement"],
+  [Split, "binary-search-fault-localization"],
+  [
+    SquareKanban,
+    "2026-12-20-agent-stages-bound-to-tracker-status-and-a-fable-advisor",
+  ],
+  [
+    Trash2,
+    "multi-agent-dead-code-deletion-needs-repo-wide-grep 2026-06-19-teardown-by-prefix-instead-of-exact-name gc",
+  ],
+  [Unplug, "2026-10-24-plaid-item-removal-retry-after-verification"],
+  [WandSparkles, "post-edit-formatter-drops-an-import-added-before-its-use"],
 
-/** Drawings made for one note; no other note gets them. */
-const PINNED: Record<string, Art> = {
-  "2026-12-21-local-pre-push-gate-fails-under-load-on-two-frontend-tests": {
-    name: "gate",
-    hue: "blue",
-  },
-  "2026-12-20-agent-stages-bound-to-tracker-status-and-a-fable-advisor": {
-    name: "stages",
-    hue: "teal",
-  },
-  "2026-12-20-migration-round-trip-test-deadlocks-only-on-slow-ci": {
-    name: "locks",
-    hue: "red",
-  },
-  "2026-12-20-shared-inventory-skips-new-tasks-after-sample-bytes-changed": {
-    name: "crates",
-    hue: "leaf",
-  },
-  "2026-12-03-one-job-orbstack-clone-ci-and-the-dropped-rescue": {
-    name: "buoy",
-    hue: "blue",
-  },
-  "2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits": {
-    name: "desk",
-    hue: "teal",
-  },
-  "2026-11-21-acceptance-gates-for-a-delegated-ui-redesign": {
-    name: "lens",
-    hue: "red",
-  },
-  "2026-11-09-publishing-a-private-notebook-with-redaction-at-sync": {
-    name: "redact",
-    hue: "leaf",
-  },
-  "2026-11-05-requests-hang-then-fail-in-500-batches": {
-    name: "rope",
-    hue: "blue",
-  },
-};
-
-/** Words, from a note's tags or slug, that a drawing stands for. */
-const SUBJECTS: [ArtName, string][] = [
-  ["branch", "git worktree worktrees bisect pr mr cl monorepo ast"],
-  ["bulb", "poc rca yagni"],
-  ["chest", "cache cached redis store"],
-  ["clock", "cron retry timing mttr jit ttl"],
-  ["cloud", "aws lambda deploy vps"],
-  ["container", "docker orbstack self-hosted-runner monorepo"],
-  ["database", "db sqlite postgres migrations alembic sqlalchemy data"],
-  ["document", "openapi context-engineering log rfc adr"],
-  ["funnel", "triage gc whitespace-trimming grep prefix"],
-  ["gauge", "performance p99 capacity slo sli load"],
-  ["hook", "hooks"],
-  ["hourglass", "rate-limit pending ttl lease wip"],
-  ["key", "auth jwt oidc ssh sas token age encryption idempotency"],
-  ["ladder", "recovery mvp wip systematic"],
-  ["layers", "three css r3f refactoring"],
-  ["letter", "lark ptal lgtm cl"],
-  ["lock", "security privacy secrets sandbox"],
-  ["loupe", "search review regression nit locating"],
-  ["map", "moc"],
-  ["network", "network dns multi-agent icp"],
-  ["pipeline", "ci ci-cd github-actions pipefail"],
-  ["plug", "mcp newapi third-party-api"],
-  ["puzzle", "react protocol module dom"],
-  ["queue", "concurrency admission rate-limit"],
-  ["robotarm", "claude-code automation agent llm"],
-  ["scales", "verification sla unifying"],
-  ["shield", "guard fail2ban lint-staged"],
-  ["signpost", "config chezmoi seo"],
-  ["toggle", "frontend-state"],
-  ["telescope", "tradingview seo llm"],
-  ["terminal", "shell cli tooling system"],
-  ["testtube", "testing tdd e2e repro playwright vitest reproduce"],
-  ["browser", "frontend spa css"],
+  [Shuffle, "concurrency lease"],
+  [Fence, "sandbox"],
+  [ShieldCheck, "guard fail2ban"],
+  [Webhook, "hooks"],
+  [Router, "newapi"],
+  [Plug, "mcp third-party-api"],
+  [Database, "db sqlite postgres migrations"],
+  [DatabaseZap, "cache redis ttl"],
+  [FileJson, "openapi codegen"],
+  [Container, "docker orbstack self-hosted-runner"],
+  [Atom, "react three r3f"],
+  [FlaskConical, "testing tdd vitest playwright e2e"],
+  [GitPullRequest, "review pr mr cl nit lgtm ptal"],
+  [UsersRound, "multi-agent"],
+  [GitCommitHorizontal, "bisect locating-regressions-with-git-bisect"],
+  [FolderGit2, "worktree parallel-claude-code-sessions-with-git-worktrees"],
+  [GitBranch, "git monorepo git-filter-repo git-and-history"],
+  [InfinityLoop, "ci ci-cd github-actions"],
+  [KeyRound, "auth security privacy secrets ssh jwt oidc sas"],
+  [Timer, "cron timing"],
+  [Globe, "seo dns icp"],
+  [Network, "network"],
+  [Cloud, "aws lambda deploy vps"],
+  [SlidersHorizontal, "config chezmoi dotfiles"],
+  [Bot, "claude-code llm ai agent agentic-engineering"],
+  [PanelsTopLeft, "frontend css dom spa"],
+  [SquareTerminal, "shell cli"],
+  [Search, "search grep"],
+  [Gauge, "performance slo sli sla p99 mttr"],
+  [LifeBuoy, "recovery idempotency"],
+  [ClipboardCheck, "verification"],
+  [PencilRuler, "design adr rfc"],
+  [Server, "infra dotfiles-and-infra"],
+  [Bug, "debug rca repro debugging-and-design-method"],
 ];
 
-/** For a note whose tags and slug name no subject above. */
-const FALLBACK: Record<Note["section"], ArtName[]> = {
-  Maps: ["map"],
-  "Debug cases": ["bug", "loupe", "telescope"],
-  "Design cases": ["compass", "puzzle", "scales"],
-  Techniques: ["spanner", "bug", "loupe", "compass"],
-  Lessons: ["bulb", "signpost", "shield"],
-  Cheatsheets: ["cards"],
-  Glossary: ["book", "bulb", "cards", "letter"],
-};
+const topicOf = (words: string[]) =>
+  TOPICS.find(([, subjects]) =>
+    subjects.split(" ").some((subject) => words.includes(subject)),
+  )?.[0];
 
-/** 32-bit FNV-1a. */
-function hash(text: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++)
-    h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
-  return h >>> 0;
-}
-
-/** The same drawing for a note in both editions: tags and slug are shared, the title is not. */
-export function pickArt(note: Pick<Note, "slug" | "section" | "tags">): Art {
-  const pinned = PINNED[note.slug];
-  if (pinned) return pinned;
-  const words = new Set([...note.tags, note.slug, ...note.slug.split("-")]);
-  const matches = SUBJECTS.flatMap(([name, subject]) =>
-    subject.split(" ").some((word) => words.has(word)) ? [name] : [],
-  );
-  const names =
-    note.section === "Maps" || !matches.length
-      ? FALLBACK[note.section]
-      : matches;
-  return {
-    name: names[hash(note.slug) % names.length],
-    hue: HUES[hash(`${note.slug}/hue`) % HUES.length],
-  };
+/** The note's own topic, else its tags', else its section. A glossary note's slug is its term. */
+export function noteIcon({
+  slug,
+  section,
+  tags,
+}: Pick<Note, "slug" | "section" | "tags">): LucideIcon {
+  return topicOf([slug]) ?? topicOf(tags) ?? ICONS[SECTION_ICON[section]];
 }

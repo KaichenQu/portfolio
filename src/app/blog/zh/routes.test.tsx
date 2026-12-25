@@ -64,8 +64,12 @@ vi.mock("@/lib/devlog", async (importActual) => ({
   getBacklinks: () => zhNotes.slice(1),
   renderNote: () => ({
     html: '<h2 id="check">检查</h2><img src="/blog/diagrams/zh/pump.svg" alt="流程图">',
-    toc: [{ depth: 2, id: "check", text: "检查" }],
+    toc: [
+      { depth: 2, id: "check", text: "检查" },
+      { depth: 2, id: "fix", text: "修复" },
+    ],
     hasMermaid: false,
+    related: [],
   }),
 }));
 vi.mock("next/navigation", () => ({
@@ -173,6 +177,7 @@ describe("Chinese blog routes", () => {
     expect(
       within(screen.getByRole("navigation", { name: "目录" })).getByRole(
         "link",
+        { name: "检查" },
       ),
     ).toHaveAttribute("href", "#check");
     expect(

@@ -1,14 +1,17 @@
-import { CircleCheck, CircleDashed, CircleDot } from "lucide-react";
+import { Calendar, CircleCheck, CircleDashed, CircleDot } from "lucide-react";
 import NextLink from "next/link";
 import {
   blogPath,
-  sectionLabel,
+  kindLabel,
   statusLabel,
   type BlogLocale,
 } from "@/lib/blog-locale";
 import type { Note } from "@/lib/devlog";
+import { SECTION_ICON } from "@/lib/note-icons";
 import { mosaic } from "@/components/blog/mosaic";
-import { PostArt } from "@/components/blog/post-art";
+import { ICONS } from "@/components/blog/note-icons";
+import { noteTitle } from "@/components/blog/note-title";
+import { NoteTile } from "@/components/blog/post-art";
 
 export function noteDate(date: string, locale: BlogLocale) {
   return new Date(date).toLocaleDateString(
@@ -66,7 +69,7 @@ export function TagList({
   );
 }
 
-/** One row per note: its drawing, title and summary, then section, date and status. */
+/** One row per note: its icon, title and summary, then kind, date and status. */
 export function NoteList({
   notes,
   locale = "en",
@@ -76,28 +79,39 @@ export function NoteList({
 }) {
   return (
     <ul className="blog-rows">
-      {notes.map((n) => (
-        <li key={n.slug}>
-          <NextLink href={blogPath(locale, `/${n.slug}`)}>
-            <PostArt note={n} size="tile" />
-            <span className="min-w-0">
-              <span className="blog-row-title">{mosaic(n.title, locale)}</span>
-              {n.summary && (
-                <span className="blog-row-summary line-clamp-1">
-                  {mosaic(n.summary, locale)}
+      {notes.map((n) => {
+        const KindIcon = ICONS[SECTION_ICON[n.section]];
+        return (
+          <li key={n.slug}>
+            <NextLink href={blogPath(locale, `/${n.slug}`)}>
+              <NoteTile note={n} />
+              <span className="min-w-0">
+                <span className="blog-row-title">
+                  {noteTitle(n.title, locale)}
                 </span>
-              )}
-              <span className="blog-meta">
-                <span>{sectionLabel(n.section, locale)}</span>
-                {n.date && (
-                  <time dateTime={n.date}>{noteDate(n.date, locale)}</time>
+                {n.summary && (
+                  <span className="blog-row-summary line-clamp-1">
+                    {mosaic(n.summary, locale)}
+                  </span>
                 )}
-                <StatusBadge status={n.status} locale={locale} />
+                <span className="blog-meta">
+                  <span>
+                    <KindIcon aria-hidden />
+                    {kindLabel(n.section, locale)}
+                  </span>
+                  {n.date && (
+                    <span>
+                      <Calendar aria-hidden />
+                      <time dateTime={n.date}>{noteDate(n.date, locale)}</time>
+                    </span>
+                  )}
+                  <StatusBadge status={n.status} locale={locale} />
+                </span>
               </span>
-            </span>
-          </NextLink>
-        </li>
-      ))}
+            </NextLink>
+          </li>
+        );
+      })}
     </ul>
   );
 }

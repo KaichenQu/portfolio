@@ -127,6 +127,7 @@ describe("DevLog locales", () => {
     });
     const { html } = await renderNote(note, zh);
     expect(html).toContain('<img src="/blog/diagrams/pump.svg" alt="原图"');
+    expect(html).toMatch(/<img [^>]*width="120" height="80"/);
     expect(html).toContain("<p>暂无图示</p>");
     expect(html).not.toContain("absent.svg");
   });

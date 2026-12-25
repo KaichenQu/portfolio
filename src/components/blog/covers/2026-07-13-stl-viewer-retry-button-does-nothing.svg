@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" id="cover">
+<rect fill="var(--cv-g)" width="1200" height="800"/>
+<circle fill="var(--cv-m)" cx="1010" cy="350" r="430"/>
+<circle fill="var(--cv-d)" cx="1090" cy="330" r="250"/>
+<g transform="rotate(-13 600 400)">
+<path fill="none" stroke="var(--cv-k)" stroke-width="96" d="M-100 270H450A130 130 0 0 1 450 530H-100"/>
+<rect fill="var(--cv-o)" x="628" y="110" width="100" height="580" rx="16"/>
+</g>
+</svg>

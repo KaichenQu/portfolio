@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" id="cover">
+<rect fill="var(--cv-g)" width="1200" height="800"/>
+<circle cx="800" cy="200" r="390" fill="var(--cv-m)"/>
+<g transform="rotate(-10 600 400)">
+<path d="M-300 470H-270A120 120 0 0 0 -30 470H30A120 120 0 0 0 270 470H330A120 120 0 0 0 570 470H630A120 120 0 0 0 870 470H930A120 120 0 0 0 1170 470H1500V1200H-300Z" fill="var(--cv-d)"/>
+<circle cx="-150" cy="470" r="120" fill="var(--cv-k)"/>
+<circle cx="150" cy="470" r="120" fill="var(--cv-k)"/>
+<circle cx="450" cy="470" r="120" fill="var(--cv-k)"/>
+<circle cx="1050" cy="470" r="120" fill="var(--cv-k)"/>
+<rect x="635" y="225" width="230" height="230" rx="36" transform="rotate(24 750 340)" fill="var(--cv-o)"/>
+</g>
+</svg>

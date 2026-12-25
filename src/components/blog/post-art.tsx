@@ -1,45 +1,68 @@
-import type { CSSProperties } from "react";
-import { pickArt, type Art } from "@/lib/blog-art";
+import clsx from "clsx";
+import { ART_KIND, noteIcon } from "@/lib/blog-art";
 import type { Note } from "@/lib/devlog";
-import { ART, type ArtName } from "./art";
-import "./art/art.css";
+import CoverArt from "./cover-art";
+import { COVERS, FOCUS } from "./covers";
 
-const PIXELS = { tile: 96, card: 132, feature: 344 };
-
-type Size = { size: keyof typeof PIXELS; className?: string };
+/** Whether the note has a picture; a note without one is known by its icon. */
+export const hasCover = (note: Pick<Note, "slug" | "cover">) =>
+  note.slug in COVERS || note.cover?.kind === "art";
 
 /**
- * Points at the drawing's file instead of inlining its paths, so a page listing every note stays
- * small. CSS variables reach into the referenced file, so it still follows the theme; an ancestor
- * can recolour the block behind the subject by setting --art-patch.
+ * The note's cover, else its icon on a flat tile. The class gives the frame its size and the
+ * cover is cropped to fill it.
+ *
+ * A drawn cover is referenced, not inlined, so a page listing every case stays small. Custom
+ * properties reach into the referenced file, so it still follows the kind and the theme.
  */
-export function Drawing({
-  name,
-  hue = "blue",
-  size,
+export function PostArt({
+  note,
   className,
-}: { name: ArtName; hue?: Art["hue"] } & Size) {
+  banner = false,
+}: {
+  note: Note;
+  className: string;
+  /** Cut to 2:1 around the cover's own focus. */
+  banner?: boolean;
+}) {
+  const frame = {
+    className: clsx("note-art", className),
+    "data-kind": ART_KIND[note.section],
+  };
+  const cover = COVERS[note.slug];
+  if (cover)
+    return (
+      <svg
+        {...frame}
+        viewBox={
+          banner
+            ? `0 ${(FOCUS[note.slug] ?? 400) - 300} 1200 600`
+            : "0 0 1200 800"
+        }
+        preserveAspectRatio="xMidYMid slice"
+        aria-hidden="true"
+        focusable="false"
+      >
+        {/* Without a size the cover shrinks to the banner's 600 units. */}
+        <use href={`${cover.src}#cover`} width="1200" height="800" />
+      </svg>
+    );
+  if (note.cover?.kind === "art")
+    return <CoverArt note={note} decorative className={frame.className} />;
+  const Icon = noteIcon(note);
   return (
-    <svg
-      viewBox="0 0 1000 1000"
-      width={PIXELS[size]}
-      height={PIXELS[size]}
-      aria-hidden="true"
-      focusable="false"
-      data-art={name}
-      className={className}
-      style={{ "--art-hue": `var(--blog-art-${hue})` } as CSSProperties}
-    >
-      <use href={`${ART[name].src}#art`} />
-    </svg>
+    <span {...frame}>
+      <Icon aria-hidden />
+    </span>
   );
 }
 
-export function PostArt({
-  note,
-  ...rest
-}: {
-  note: Pick<Note, "slug" | "section" | "type" | "tags" | "title">;
-} & Size) {
-  return <Drawing {...pickArt(note)} {...rest} />;
+/** The note's icon on its kind's tint, at the start of a row. */
+export function NoteTile({ note }: { note: Note }) {
+  const Icon = noteIcon(note);
+  return (
+    <span className="note-tile" data-kind={ART_KIND[note.section]}>
+      <Icon aria-hidden />
+    </span>
+  );
 }

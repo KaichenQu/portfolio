@@ -86,6 +86,9 @@ export default function Mermaid({ locale = "en" }: { locale?: BlogLocale }) {
           el.innerHTML = svg;
           wrapRedactedRuns(el, locale);
           el.dataset.rendered = "true";
+          el.tabIndex = 0;
+          el.setAttribute("role", "region");
+          el.setAttribute("aria-label", locale === "zh-Hans" ? "图表" : "Diagram");
         } catch {
           // Leave the source visible when a diagram fails to parse.
           el.textContent = el.dataset.source;
