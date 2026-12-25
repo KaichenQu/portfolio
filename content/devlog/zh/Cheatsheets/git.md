@@ -11,11 +11,11 @@ tags: [cheatsheet, git]
 ## 作者与变更历史
 
 ```bash
-git log -p <file>              # this file's change history (with diff)
-git log -L <start>,<end>:<file># history of just these lines - useful for pinpointing changes
-git blame <file>               # who last touched each line, and in which commit
-git blame -L 40,60 <file>      # only lines 40-60
-git show <commit>              # what a specific commit actually changed
+git log -p <file>                # this file's change history (with diff)
+git log -L <start>,<end>:<file>  # history of just these lines - useful for pinpointing changes
+git blame <file>                 # who last touched each line, and in which commit
+git blame -L 40,60 <file>        # only lines 40-60
+git show <commit>                # what a specific commit actually changed
 ```
 
 ## 引入回归的 commit

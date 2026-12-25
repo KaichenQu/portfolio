@@ -7,9 +7,9 @@ publish: true
 ---
 # Blog front-end redesign built by three parallel agents on one contract
 
-==`https://kelsonqu.com/blog` was rebuilt from a left-sidebar file explorer into an editorial top-bar blog in one [[PR]] (`KaichenQu/portfolio#33`, 96 files, `+4,722 -1,004`, `/blog` first-load JS 109 kB). Three parallel writer agents edited one [[worktree]] with zero edit conflicts because a three-point contract was frozen before dispatch: one `.blog-root` scope class, one token file (`blog-theme.css`), and two drawing interfaces (`PostArt` and `pickArt`).==
+The personal engineering blog moved from a left-sidebar file explorer to an editorial top-bar layout in the morning, then had its covers and content layout reworked the same day after the owner rejected the first art set. Both rounds ran parallel writer agents in one worktree against frozen file-ownership contracts, followed by independent diff and visual reviews.
 
-The design started from a real-browser survey of nine US AI company blogs loaded on 2026-12-25 and three live HTML mocks. Before merge, an independent diff review caught five defects, and comparing `npm test` against a pre-recorded red `main` baseline proved zero regressions without skipping any test.
+The first pass (`KaichenQu/portfolio#33`, 96 files, `+4,722 -1,004`, `/blog` first-load JS 109 kB) started from a real-browser survey of nine US AI company blogs loaded on 2026-12-25 and three live HTML mocks, freezing a three-point contract (`.blog-root`, `blog-theme.css`, and `PostArt`/`pickArt`) before three writer agents edited one [[worktree]] with zero conflicts. Before merge, an independent diff review caught five defects, and comparing `npm test` against a pre-recorded red `main` baseline proved zero regressions without skipping any test.
 
 ![Three parallel writer agents built the blog redesign in one worktree against a shared contract with disjoint file ownership, converging into one integrated build, independent review, and 24-shot live check.](../../Diagrams/2026-12-25-blog-redesign-built-by-three-agents-on-one-contract.contract-split.svg)
 
@@ -56,17 +56,17 @@ The owner confirmed A after seeing the comparison page, with one visual correcti
 
 > Claude风格可以 图可以做类似的 不然太像了
 
-The first set of drawings imitated `claude.com`'s exact ink-and-blob look too closely. `build-art` redrew all 47 covers in the site's own hand: an ink-blue pen line with hatching, an offset riso colour block in blue, teal, red, or leaf, and a mustard rubber duck hidden in every picture. `build-shell` and `build-article` then switched the Notebook tiles and article illustration tiles to tint from the new drawing palette, removing the leftover `--blog-lavender` and `--blog-peach` tokens.
+The first set of drawings imitated `claude.com`'s exact ink-and-blob look too closely. `build-art` redrew all 47 covers in the site's own hand: an ink-blue pen line with hatching, an offset riso colour block in blue, teal, red, or leaf, and a mustard rubber duck hidden in every picture. `build-shell` and `build-article` then switched the Notebook tiles and article illustration tiles to tint from the new drawing palette, removing the leftover `--blog-lavender` and `--blog-peach` tokens. That morning set shipped in `KaichenQu/portfolio#33` and was replaced the same day (see Second round: covers and content layout below).
 
 ## Art as code
 
-All 47 SVGs live under `src/components/blog/art/` and come from a deterministic Python generator committed in `scripts/blog-art/` (`set.py`, `pen.py`):
+All 47 SVGs lived under `src/components/blog/art/` and came from a deterministic Python generator committed in `scripts/blog-art/` (`set.py`, `pen.py`). They shipped in the morning and were replaced the same day (see Second round: covers and content layout below).
 
 ```sh
 uv run --no-project --python 3.14 --with numpy==2.5.5 --with shapely==2.2.0 scripts/blog-art/set.py
 ```
 
-Running the generator from a clean copy reproduced all 47 SVGs byte for byte, so changing the visual style is a script edit and a diff. Together the 47 one-line SVGs weigh 138 KB and render as inline server-side SVG, so Next.js builds need no Python runtime and the browser receives no client-side art map. `pickArt(note)` in `src/lib/blog-art.ts` maps nine recent cases to subject-specific drawings and deterministically assigns `{ name, hue }` to every other note from its slug, kind, and tags so adjacent posts on the index rarely repeat.
+Running the generator from a clean copy reproduced all 47 SVGs byte for byte, so changing the visual style was a script edit and a diff. Together the 47 one-line SVGs weighed 138 KB and rendered as inline server-side SVG, so Next.js builds needed no Python runtime and the browser received no client-side art map. `pickArt(note)` in `src/lib/blog-art.ts` mapped nine recent cases to subject-specific drawings and deterministically assigned `{ name, hue }` to every other note from its slug, kind, and tags so adjacent posts on the index rarely repeated.
 
 ## Module breakdown and shared contract
 
@@ -115,15 +115,53 @@ Commit `8215fe5` (`feat(blog): redesign the blog with a top bar, card index and 
 - Build: `npm run lint` exit 0, `npx tsc --noEmit` exit 0, `npm run build` exit 0 (`/blog` 2.31 kB route JS, 109 kB first-load JS).
 - Live check (`https://kelsonqu.com`): deployed after 8 polls; 24/24 screenshots across 6 paths (`/blog`, `/blog/2026-11-09-publishing-a-private-notebook-with-redaction-at-sync`, `/blog/zh`, `/blog/zh/2026-12-20-migration-round-trip-test-deadlocks-only-on-slow-ci`, `/blog/tags/git`, `/`) at 390, 673, 884, and 1440 px printed `scrollWidth == clientWidth` (`ok`). All routes returned HTTP 200, the Open Graph image route returned `200 image/png`, and `/sitemap.xml` returned 200.
 
+## Second round: covers and content layout
+
+Hours after `KaichenQu/portfolio#33` went live on 2026-12-25, the owner checked `https://kelsonqu.com/blog` and rejected the first art set while asking for a content pass:
+
+> 内容也看看 图重做 做的好看点 多用icon 或者生成图
+
+His earlier rule still held (`Claude风格可以 图可以做类似的 不然太像了`). Before changing code, two fresh-eyes agents that had never seen the pages reviewed the 47 drawings and the content pages at 390 px and 1440 px.
+
+Three image routes were weighed:
+
+| Route | Scope | Decision |
+| --- | --- | --- |
+| A: flat-block SVG covers built by code | 32 cases and 5 topic maps | Picked |
+| B: icons from installed `lucide-react` | All other notes, archive/tag rows, `h2` headings | Picked |
+| C: generated raster images | Drop-in cover images | Deferred (writing seat had no image tool; the seat that did was rationed) |
+
+The raster slot (`note.cover`) stayed intact as a fallback so a drawn cover wins and a raster shows only when none exists, leaving room to drop in generated pictures later. That rule came from catching a false premise in the art review: the review claimed no note used the raster cover field, and the slots builder checked the tree and found 25 of 32 cases had one.
+
+Because the art reviewer's own proof sketch read as bar charts, the lead drew three reference covers first and froze `briefs/contract.md` from them. Every cover is one file at `src/components/blog/covers/<slug>.svg` with root `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" id="cover">`, rendered via `<use href="file.svg#cover">`. Colour comes only through five inherited CSS custom properties (`--cv-g`, `--cv-m`, `--cv-k`, `--cv-d`, `--cv-o`) set per kind (debug, design, map) and theme, using 3 to 9 flat pieces with one clay piece (`--cv-o`) marking the fault, choice, or hub. Five agents worked in one worktree with disjoint file ownership: three drew covers (12, 12, and 13 files), one built slots and icons, and one reworked the content renderer.
+
+All content improvements ran at render time with no note Markdown edited: lesson sections with a rule panel, code blocks labelled Output / Command / SQL / Text with a copy button, figure dimensions read from the SVG (130 images in 120 notes), named focusable table and figure regions, and diagrams blended into the light surface and inverted in dark mode.
+
+Review caught defects across four passes:
+
+- Independent diff review: zero blockers, six findings fixed (uncaught rejected clipboard write, unnamed tab stops on table and figure boxes, Mermaid missing `tabindex`, two wrong code-block labels, two lower-case lesson openings, and a missing test for the share card's colour parser).
+- Look review, round one (on the running pages): the 5:2 article banner cropped 40% of the cover's height on 8 posts; three covers were misread (a body, a fast-food sign, a radiation sign); archive and tag rows had lost their pictures with nothing in return; Chinese titles broke inside words; the topic filter only filtered cases; four icons were off-meaning. Fixes: 2:1 banner with per-cover vertical focus, 9 covers redrawn, 40 px kind-tinted icon tiles on every row, `note-title.tsx` breaking Chinese titles between phrases with `Intl.Segmenter("zh-Hans", { granularity: "word" })` and `<wbr>` (CSS `word-break: auto-phrase` does nothing for Chinese in Chromium), topic filter extended to every section, and an icon on every `h2`.
+- Look review, round two: four of six items passed, two partly. The newest post's cover lost its page frame in the 451 × 453 px featured slot and read as a ball on bars; one cover read as a leek and one as a Wi-Fi sign; three Chinese titles still broke badly (`每 30/s`, `加载失/败`, `悄/悄`); two neighbouring cards were nearly identical.
+- Round three: 5 covers redrawn under one added rule (keep the subject and clay piece inside the central square, x 200 to 1000, and inside a 600-unit vertical band whose centre sets the banner focus); `phrases()` updated to keep a number with its unit and a run of single characters together (10 of 95 Chinese titles changed, zero mid-word splits); all 37 covers checked in one 2:1 contact sheet. Twelve distinct covers were redrawn across the two rounds. One script bug also surfaced: the cover-sheet script matched the first `--cv-*` rules it found, which were `.dark`, so the "light" sheet came out dark until opened.
+
+Shipped as one [[PR]] (`KaichenQu/portfolio#35`, closing `#34`, squash-merged as `591d4cc`), with before/after comparison at `https://share.orca.dev/a/CavjawRzkMf8`:
+
+- Diff: 118 files, `+2,480 -1,651` (28 source and test files `+2,030 -650`, 38 cover files `+450`, 52 deleted drawing and generator files `-1,001`).
+- Build and tests: `npm run lint`, `npx tsc --noEmit`, and `npm run build` exited 0 (665 static pages; `/blog` 2.91 kB route JS, 115 kB first-load JS). `npm test` ran 398 passing and 3 failing, all in `scripts/publish-devlog.test.mjs` and pre-existing on `main` (the local `commit-msg` hook rejects the fixture's commit messages).
+- Layout check (production build): `scrollWidth == clientWidth` on 32 of 32 page-width pairs (8 pages at 390, 673, 884, and 1440 px); clicking a contents entry landed the heading 31.6 px from the top at 1440 px.
+
 ## Out of scope
 
-- Deleting the old cartoon cover files under `public/blog/covers/` and `cover-art.tsx`. Keeping them leaves reverting to picture covers cheap.
+- Deleting the old cartoon cover files under `public/blog/covers/` and `cover-art.tsx`. Keeping them leaves reverting to picture covers cheap and backs the raster fallback slot.
+- Redrawing wide diagrams for phone screens: diagrams wider than a phone still scroll horizontally inside their box at 390 px.
 - Fixing three pre-existing links inside note bodies that point to standalone `.html` files the site has never served (404 before and after).
 - Editing `~/.claude/scripts/commit_guard.py` for the `share.orca.dev` host change, which belongs in dotfiles outside the site PR.
 
 ## Lessons
 
 - ==Give reference-inspired mocks original art from round one.== Copying the reference site's exact illustration style in the first mock caused the owner to reject the art after approving the layout, costing a full redraw of 47 SVGs and a token cleanup across all three pieces.
+- Verify negative premises from a review before turning them into deletion specs. The art review claimed no note used the raster cover field, when 25 of 32 cases did; checking the tree turned a planned deletion into the drawn-first, raster-fallback rule.
+- Review covers inside every real cropped slot, and open generated contact sheets to check theme tokens. Accepting covers from a 3:2 contact sheet missed 2:1 banner and 451 × 453 px featured crops, costing two extra redraw rounds, and the sheet script initially pulled `.dark` variables into the light sheet ([[review-delegated-visual-work-by-opening-the-screenshots]]).
 - Measure a red baseline before editing. Capturing the five pre-existing `npm test` failures on `main` turned a 4-failure final run into clear proof of zero regressions, with no skipped or weakened assertions ([[baseline-diff-verification-on-a-red-baseline]], [[vitest-flakes-under-cpu-load]]).
 - Freeze the seam before parallel edits. Putting `.blog-root`, `blog-theme.css`, and the `PostArt` stub in place before the three builders diverged prevented the cross-boundary CSS drift seen in [[2026-07-10-quiet-desk-redesign-four-parallel-agents]], while a fresh-context diff review still caught keyboard and regex bugs that each builder's local tests missed.
 

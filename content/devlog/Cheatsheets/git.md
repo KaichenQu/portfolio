@@ -10,11 +10,11 @@ Focused on troubleshooting, not day-to-day commits.
 
 ## Authorship and change history
 ```bash
-git log -p <file>              # this file's change history (with diff)
-git log -L <start>,<end>:<file># history of just these lines - useful for pinpointing changes
-git blame <file>               # who last touched each line, and in which commit
-git blame -L 40,60 <file>      # only lines 40-60
-git show <commit>              # what a specific commit actually changed
+git log -p <file>                # this file's change history (with diff)
+git log -L <start>,<end>:<file>  # history of just these lines - useful for pinpointing changes
+git blame <file>                 # who last touched each line, and in which commit
+git blame -L 40,60 <file>        # only lines 40-60
+git show <commit>                # what a specific commit actually changed
 ```
 
 ## Locating the commit that introduced a regression
