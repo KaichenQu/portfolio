@@ -1,0 +1,17 @@
+/* The drawings' own inks: one line colour, the duck, and four plates for the block behind. */
+.blog-root {
+  --blog-art-line: #22304f;
+  --blog-art-duck: #efbf45;
+  --blog-art-blue: #a3bfe3;
+  --blog-art-teal: #86c5b8;
+  --blog-art-red: #ec9d92;
+  --blog-art-leaf: #bccb86;
+}
+.dark .blog-root {
+  --blog-art-line: #ece7d8;
+  --blog-art-duck: #c99527;
+  --blog-art-blue: #34548c;
+  --blog-art-teal: #1f6a61;
+  --blog-art-red: #94434a;
+  --blog-art-leaf: #5a6a2d;
+}

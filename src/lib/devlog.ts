@@ -17,7 +17,13 @@ import type {
 } from "mdast";
 import type { Root as HastRoot, Element, ElementContent } from "hast";
 import { REDACTED_RUN } from "@/components/blog/mosaic";
-import { blogPath, redactedLabel, type BlogLocale } from "./blog-locale";
+import {
+  blogPath,
+  kindLabel,
+  redactedLabel,
+  type BlogLocale,
+} from "./blog-locale";
+import { headingIcon, iconId, SECTION_ICON, type NoteIcon } from "./note-icons";
 import coverManifest from "../../scripts/blog-covers/manifest.json";
 
 export const DEVLOG_DIR = path.join(process.cwd(), "content", "devlog");
@@ -29,7 +35,9 @@ export const DIAGRAMS_DIR = path.join(
 );
 /** Localized 1200 x 800 illustrations, with Chinese covers under zh/. */
 export const COVERS_DIR = path.join(process.cwd(), "public", "blog", "covers");
-const coverHeadlines = new Map(coverManifest.map(({ slug, headline }) => [slug, headline]));
+const coverHeadlines = new Map(
+  coverManifest.map(({ slug, headline }) => [slug, headline]),
+);
 
 // Explorer order; the key is the note's folder relative to the content root.
 export const SECTIONS = [
@@ -116,7 +124,12 @@ export function parseFrontmatter(
 const WIKILINK = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
 const linkStem = (target: string) =>
   path.posix.basename(
-    target.trim().replace(/\\$/, "").split(/[#^]/, 1)[0].trim().replace(/\.md$/i, ""),
+    target
+      .trim()
+      .replace(/\\$/, "")
+      .split(/[#^]/, 1)[0]
+      .trim()
+      .replace(/\.md$/i, ""),
   );
 
 // A private-use character stands in for `=` inside inline code, so `a == b`
@@ -159,7 +172,8 @@ function diagramAsset(url: string, locale: BlogLocale, diagrams: string) {
       return { file, src: `/blog/diagrams/zh/${name}` };
   }
   const file = path.join(diagrams, name);
-  return locale === "en" || fs.statSync(file, { throwIfNoEntry: false })?.isFile()
+  return locale === "en" ||
+    fs.statSync(file, { throwIfNoEntry: false })?.isFile()
     ? { file, src: `/blog/diagrams/${name}` }
     : null;
 }
@@ -225,10 +239,12 @@ function readNote(
   const slug = slugify(stem);
   const targets = new Set<string>();
   visit(tree, "text", (t) => {
-    for (const m of t.value.matchAll(WIKILINK)) targets.add(slugify(linkStem(m[1])));
+    for (const m of t.value.matchAll(WIKILINK))
+      targets.add(slugify(linkStem(m[1])));
   });
   const coverPath = locale === "zh-Hans" ? `zh/${slug}.webp` : `${slug}.webp`;
-  const headline = coverHeadlines.get(slug)?.[locale === "zh-Hans" ? "zh" : "en"];
+  const headline =
+    coverHeadlines.get(slug)?.[locale === "zh-Hans" ? "zh" : "en"];
   let cover: Note["cover"] = fs.existsSync(path.join(covers, coverPath))
     ? {
         kind: "art",
@@ -297,15 +313,28 @@ type NoteSource = {
   covers?: string;
 };
 
-type LinkTarget = { title: string; locale: BlogLocale };
+type LinkTarget = { title: string; section: Section; locale: BlogLocale };
 type LinkTargets = Map<string, LinkTarget>;
 
-function linkTargets(notes: Note[], locale: BlogLocale, source: NoteSource): LinkTargets {
+function linkTargets(
+  notes: Note[],
+  locale: BlogLocale,
+  source: NoteSource,
+): LinkTargets {
   const targets: LinkTargets = new Map();
   if (locale === "zh-Hans")
     for (const note of getNotes({ ...source, locale: "en" }))
-      targets.set(note.slug, { title: note.title, locale: "en" });
-  for (const note of notes) targets.set(note.slug, { title: note.title, locale });
+      targets.set(note.slug, {
+        title: note.title,
+        section: note.section,
+        locale: "en",
+      });
+  for (const note of notes)
+    targets.set(note.slug, {
+      title: note.title,
+      section: note.section,
+      locale,
+    });
   return targets;
 }
 
@@ -479,7 +508,11 @@ function applyHighlights(children: PhrasingContent[]): PhrasingContent[] {
   return out;
 }
 
-function remarkDevlog(targets: LinkTargets, locale: BlogLocale, diagrams: string) {
+function remarkDevlog(
+  targets: LinkTargets,
+  locale: BlogLocale,
+  diagrams: string,
+) {
   return (tree: MdRoot) => {
     visit(tree, (node, index, parent) => {
       // Raw HTML (e.g. a `<file>` placeholder in prose) renders as literal text.
@@ -534,8 +567,92 @@ function remarkDevlog(targets: LinkTargets, locale: BlogLocale, diagrams: string
   };
 }
 
-function rehypeDevlog(toc: TocEntry[]) {
+function el(
+  tagName: string,
+  properties: Element["properties"],
+  ...children: ElementContent[]
+): Element {
+  return { type: "element", tagName, properties, children };
+}
+
+/** Points at a `<symbol>` of the sprite the page renders next to the body. */
+const icon = (name: NoteIcon) =>
+  el(
+    "svg",
+    { className: ["note-icon"], ariaHidden: "true" },
+    el("use", { href: `#${iconId(name)}` }),
+  );
+
+const CODE_LABELS: Record<string, string> = {
+  bash: "Shell",
+  sh: "Shell",
+  ini: "INI",
+  js: "JavaScript",
+  json: "JSON",
+  python: "Python",
+  ts: "TypeScript",
+  tsx: "TSX",
+  yaml: "YAML",
+};
+
+function codeFigure(pre: Element, locale: BlogLocale): Element {
+  const code = pre.children[0] as Element;
+  const lang = (code.properties.className as string[] | undefined)
+    ?.find((c) => c.startsWith("language-"))
+    ?.slice("language-".length);
+  const shell = !lang || lang === "text" || CODE_LABELS[lang] === "Shell";
+  const label =
+    !lang || lang === "text"
+      ? locale === "zh-Hans"
+        ? "文本"
+        : "Text"
+      : (CODE_LABELS[lang] ?? lang);
+  return el(
+    "figure",
+    { className: ["code-block"] },
+    el("figcaption", {}, icon(shell ? "terminal" : "code"), {
+      type: "text",
+      value: label,
+    }),
+    pre,
+  );
+}
+
+/** Gives each row of a "Related" list the icon and the name of the linked note's section. */
+function relatedRows(list: Element, targets: LinkTargets, locale: BlogLocale) {
+  list.properties.className = ["note-rows"];
+  for (const li of list.children) {
+    if (li.type !== "element") continue;
+    const link = li.children.find(
+      (c) => c.type === "element" && c.tagName === "a",
+    ) as Element | undefined;
+    const target = targets.get(String(link?.properties.href).split("/").pop()!);
+    if (!target) continue;
+    if (li.children.length === 1)
+      li.children.push(
+        el(
+          "small",
+          {},
+          { type: "text", value: kindLabel(target.section, locale) },
+        ),
+      );
+    li.children.unshift(icon(SECTION_ICON[target.section]));
+  }
+}
+
+function rehypeDevlog(
+  toc: TocEntry[],
+  targets: LinkTargets,
+  locale: BlogLocale,
+) {
   return (tree: HastRoot) => {
+    let related = false;
+    for (const node of tree.children) {
+      if (node.type !== "element") continue;
+      if (node.tagName === "h2") related = headingIcon(plain(node)) === "link";
+      else if (related && node.tagName === "ul")
+        relatedRows(node, targets, locale);
+    }
     visit(tree, "element", (node: Element, index, parent) => {
       if (
         (node.tagName === "h2" || node.tagName === "h3") &&
@@ -546,6 +663,13 @@ function rehypeDevlog(toc: TocEntry[]) {
           id: String(node.properties.id),
           text: plain(node).trim(),
         });
+        if (node.tagName === "h2")
+          node.children.unshift(icon(headingIcon(plain(node))));
+      }
+      if (node.tagName === "blockquote") node.children.unshift(icon("quote"));
+      if (node.tagName === "pre" && parent && index !== undefined) {
+        parent.children[index] = codeFigure(node, locale);
+        return SKIP;
       }
       if (node.tagName === "table" && parent && index !== undefined) {
         const wrap: Element = {
@@ -559,9 +683,75 @@ function rehypeDevlog(toc: TocEntry[]) {
       }
       if (node.tagName === "img") {
         node.properties.loading = "lazy";
+        // An image alone in its paragraph is a figure. Its caption is the alt text,
+        // which a screen reader already gets from the image.
+        if (
+          parent?.type === "element" &&
+          parent.tagName === "p" &&
+          parent.children.length === 1
+        ) {
+          parent.tagName = "figure";
+          parent.children = [el("div", { className: ["figure-box"] }, node)];
+          if (node.properties.alt)
+            parent.children.push(
+              el(
+                "figcaption",
+                { ariaHidden: "true" },
+                { type: "text", value: String(node.properties.alt) },
+              ),
+            );
+          return SKIP;
+        }
       }
     });
   };
+}
+
+const SENTENCE_END =
+  /(?<!\b(?:e\.g|i\.e|vs))[.!?]["”’)]*(?=\s|$)|[。！？][」』”’）]*/;
+const LAST_SENTENCE_END = new RegExp(`(?:${SENTENCE_END.source})$`);
+
+/** Cuts the opening paragraph's first sentence off the body, for the line under the title. */
+function takeDek(tree: HastRoot): ElementContent[] {
+  const at = tree.children.findIndex((n) => n.type === "element");
+  const para = tree.children[at];
+  if (para?.type !== "element" || para.tagName !== "p") return [];
+  const kids = para.children;
+  let dek = kids;
+  let rest: ElementContent[] = [];
+  for (const [i, kid] of kids.entries()) {
+    const value = plain(kid);
+    // A highlight or bold run is never split: only a sentence ending with it counts.
+    const m = (kid.type === "text" ? SENTENCE_END : LAST_SENTENCE_END).exec(
+      value,
+    );
+    if (!m || (kid.type === "element" && kid.tagName === "code")) continue;
+    const end = m.index + m[0].length;
+    // "foo." right before inline code is not the end of a sentence.
+    const next = kids[i + 1];
+    if (
+      end === value.length &&
+      next &&
+      /^[.!?]/.test(m[0]) &&
+      !/^\s/.test(plain(next))
+    )
+      continue;
+    dek = [
+      ...kids.slice(0, i),
+      kid.type === "text" ? { ...kid, value: value.slice(0, end) } : kid,
+    ];
+    rest = kids.slice(i + 1);
+    if (kid.type === "text")
+      rest.unshift({ type: "text", value: value.slice(end) });
+    break;
+  }
+  if (rest[0]?.type === "text") {
+    rest[0].value = rest[0].value.trimStart();
+    if (!rest[0].value) rest.shift();
+  }
+  if (rest.length > 0) para.children = rest;
+  else tree.children.splice(at, 1);
+  return dek;
 }
 
 /**
@@ -609,26 +799,46 @@ function rehypeMosaic(locale: BlogLocale) {
 export async function renderNote(
   note: Note,
   source: NoteSource = {},
-): Promise<{ html: string; toc: TocEntry[]; hasMermaid: boolean }> {
+): Promise<{
+  html: string;
+  dek: string;
+  toc: TocEntry[];
+  hasMermaid: boolean;
+}> {
   const locale = source.locale ?? "en";
   const targets = linkTargets(getNotes(source), locale, source);
   const toc: TocEntry[] = [];
+  let dek: ElementContent[] = [];
   const file = await unified()
     .use(remarkParse)
     .use(remarkGfm)
     .use(() => remarkDevlog(targets, locale, source.diagrams ?? DIAGRAMS_DIR))
     .use(remarkRehype)
     .use(rehypeSlug)
-    .use(() => rehypeDevlog(toc))
+    .use(() => rehypeDevlog(toc, targets, locale))
     .use(rehypeShiki, {
-      themes: { light: "github-light", dark: "github-dark" },
+      themes: {
+        light: "github-light-high-contrast",
+        dark: "github-dark-default",
+      },
       defaultColor: false,
       lazy: true,
+      defaultLanguage: "text",
       fallbackLanguage: "text",
     })
     .use(() => rehypeMosaic(locale))
+    .use(() => (tree: HastRoot) => {
+      dek = takeDek(tree);
+    })
     .use(rehypeStringify)
     .process(note.body);
   const html = String(file);
-  return { html, toc, hasMermaid: html.includes('<div class="mermaid">') };
+  return {
+    html,
+    dek: unified()
+      .use(rehypeStringify)
+      .stringify({ type: "root", children: dek }),
+    toc,
+    hasMermaid: html.includes('<div class="mermaid">'),
+  };
 }

@@ -17,7 +17,8 @@ const DIR = path.join(__dirname, "__fixtures__", "devlog");
 const DUP = path.join(__dirname, "__fixtures__", "devlog-dup");
 const CASE = "2026-01-02-widget-cache-goes-stale";
 
-const render = async (slug: string) => renderNote(getNote(slug, { dir: DIR })!, { dir: DIR });
+const render = async (slug: string) =>
+  renderNote(getNote(slug, { dir: DIR })!, { dir: DIR });
 
 describe("parseFrontmatter", () => {
   it("reads flat keys, inline arrays and strips the block", () => {
@@ -56,7 +57,9 @@ describe("parseFrontmatter", () => {
     fs.mkdirSync(path.dirname(bad));
     fs.writeFileSync(bad, "---\ntype: x\n");
     try {
-      expect(() => getNotes({ dir: tmp })).toThrow(`Malformed frontmatter in ${bad}`);
+      expect(() => getNotes({ dir: tmp })).toThrow(
+        `Malformed frontmatter in ${bad}`,
+      );
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
@@ -118,7 +121,9 @@ describe("notes", () => {
   });
 
   it("throws on duplicate slugs", () => {
-    expect(() => getNotes({ dir: DUP })).toThrow(/Duplicate DevLog slug "gadget"/);
+    expect(() => getNotes({ dir: DUP })).toThrow(
+      /Duplicate DevLog slug "gadget"/,
+    );
   });
 
   it("returns nothing for a missing directory", () => {
@@ -128,14 +133,14 @@ describe("notes", () => {
 
 describe("renderNote", () => {
   it("resolves wikilinks, aliases and unresolved targets", async () => {
-    const { html } = await render(CASE);
-    expect(html).toContain(
+    const { dek, html } = await render(CASE);
+    expect(dek).toContain(
       '<a href="/blog/retry-with-backoff">Retry with backoff</a>',
     );
     expect((await render("caching")).html).toContain(
       `<a href="/blog/${CASE}">Widget cache goes stale</a>`,
     );
-    expect(html).toContain('<a href="/blog/etag">entity tag</a>');
+    expect(dek).toContain('<a href="/blog/etag">entity tag</a>');
     expect(html).toContain("A missing link: not-written-yet.");
     expect(html).toContain('<td>see <a href="/blog/etag">ETag</a></td>');
   });
@@ -186,8 +191,72 @@ describe("renderNote", () => {
       { depth: 3, id: "fix-steps", text: "Fix steps" },
     ]);
     expect(html).toContain(
-      'class="shiki shiki-themes github-light github-dark"',
+      'class="shiki shiki-themes github-light-high-contrast github-dark-default"',
     );
+  });
+});
+
+describe("article markup", () => {
+  const renderBody = async (body: string) => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "devlog-markup-"));
+    fs.mkdirSync(path.join(tmp, "Techniques"));
+    fs.writeFileSync(path.join(tmp, "Techniques", "a.md"), `# A\n\n${body}\n`);
+    fs.writeFileSync(path.join(tmp, "Techniques", "b.md"), "# Note B\n");
+    try {
+      return await renderNote(getNote("a", { dir: tmp })!, { dir: tmp });
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  };
+
+  it.each([
+    ["One `x.y` fails. Two.", "One <code>x.y</code> fails.", "<p>Two.</p>"],
+    [
+      "Uses v1.5 of foo.`bar` here. Two.",
+      "Uses v1.5 of foo.<code>bar</code> here.",
+      "<p>Two.</p>",
+    ],
+    ["==One. Two.== Three.", "<mark>One. Two.</mark>", "<p>Three.</p>"],
+    ["第一句。第二句。", "第一句。", "<p>第二句。</p>"],
+    [
+      "Use a flag (e.g. `-x`) here. Two.",
+      "Use a flag (e.g. <code>-x</code>) here.",
+      "<p>Two.</p>",
+    ],
+    ["Only one", "Only one", ""],
+    ["## Symptom\n\nOne. Two.", "", "<p>One. Two.</p>"],
+  ])("moves the first sentence of %j to the dek", async (body, dek, rest) => {
+    const out = await renderBody(body);
+    expect(out.dek).toBe(dek);
+    expect(out.html).toContain(rest);
+    if (!rest) expect(out.html.trim()).toBe("");
+  });
+
+  it("labels code blocks, captions lone images and marks quotes", async () => {
+    const { html } = await renderBody(
+      "## Fix\n\n```python\nx = 1\n```\n\n```\nraw\n```\n\n![Flow of x](a.png)\n\n> Quote",
+    );
+    expect(html).toMatch(
+      /<figure class="code-block"><figcaption><svg .*?<\/svg>Python<\/figcaption><pre class="shiki/,
+    );
+    expect(html).toMatch(/<\/svg>Text<\/figcaption><pre class="shiki/);
+    expect(html).toMatch(
+      /<img [^>]*alt="Flow of x"[^>]*><\/div><figcaption aria-hidden="true">Flow of x<\/figcaption>/,
+    );
+    expect(html).toContain(
+      '<blockquote><svg class="note-icon" aria-hidden="true"><use href="#note-icon-quote">',
+    );
+  });
+
+  it("shows the linked note's section in a Related list only", async () => {
+    const { html } = await renderBody(
+      "## Fix\n\n- [[b]]\n\n## Related\n\n- [[b]]\n- [[b]]: why",
+    );
+    expect(html).toContain('<ul>\n<li><a href="/blog/b">Note B</a></li>');
+    expect(html).toMatch(
+      /<ul class="note-rows">\s*<li><svg .*?#note-icon-wrench.*?<\/svg><a href="\/blog\/b">Note B<\/a><small>Technique<\/small><\/li>/,
+    );
+    expect(html).toMatch(/<\/svg><a href="\/blog\/b">Note B<\/a>: why<\/li>/);
   });
 });
 
@@ -206,18 +275,26 @@ describe("mosaic", () => {
     );
     try {
       const note = getNote("masked", { dir: tmp })!;
-      const { html, toc } = await renderNote(note, { dir: tmp });
+      const { dek, html, toc } = await renderNote(note, { dir: tmp });
 
       expect(note.title).toBe(`Title ${S(4)}`);
       expect(note.description).toBe(`Prose ${S(4)} here and code ${S(8)}.`);
       expect(toc[0].text).toBe(`Step ${S(4)}`);
-      expect(html).toContain(`<p>Prose ${span(4)} here and <code>code ${span(8)}</code>.</p>`);
-      expect(html).toMatch(new RegExp(`<h2 [^>]*>Step ${span(4)}</h2>`));
-      expect(html).toMatch(
-        new RegExp(`<pre class="shiki[^"]*"[^>]*>(?:(?!</pre>)[\\s\\S])*${span(12)}`),
+      expect(dek).toBe(
+        `Prose ${span(4)} here and <code>code ${span(8)}</code>.`,
       );
-      expect(html).toContain(`<div class="mermaid">flowchart LR\n  A[${S(4)}]</div>`);
-      expect(html.match(/class="redacted"/g)).toHaveLength(4);
+      expect(html).toMatch(
+        new RegExp(`<h2 [^>]*><svg .*</svg>Step ${span(4)}</h2>`),
+      );
+      expect(html).toMatch(
+        new RegExp(
+          `<pre class="shiki[^"]*"[^>]*>(?:(?!</pre>)[\\s\\S])*${span(12)}`,
+        ),
+      );
+      expect(html).toContain(
+        `<div class="mermaid">flowchart LR\n  A[${S(4)}]</div>`,
+      );
+      expect((dek + html).match(/class="redacted"/g)).toHaveLength(4);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

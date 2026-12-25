@@ -20,12 +20,31 @@ export function sectionLabel(section: Section, locale: BlogLocale) {
   return locale === "zh-Hans" ? ZH_SECTIONS[section] : section;
 }
 
+/** One note's section, in the singular. */
+export function kindLabel(section: Section, locale: BlogLocale) {
+  return sectionLabel(section, locale).replace(/s$/, "");
+}
+
 export function readingTime(minutes: number, locale: BlogLocale) {
-  return locale === "zh-Hans" ? `阅读约 ${minutes} 分钟` : `${minutes} min read`;
+  return locale === "zh-Hans"
+    ? `阅读约 ${minutes} 分钟`
+    : `${minutes} min read`;
+}
+
+const STATUS: Record<string, { en: string; "zh-Hans": string }> = {
+  solved: { en: "Solved", "zh-Hans": "已解决" },
+  open: { en: "Open", "zh-Hans": "待解决" },
+  wip: { en: "In progress", "zh-Hans": "进行中" },
+};
+
+export function statusLabel(status: string, locale: BlogLocale) {
+  return STATUS[status]?.[locale] ?? status;
 }
 
 export function noteCount(count: number, locale: BlogLocale) {
-  return locale === "zh-Hans" ? `${count} 篇笔记` : `${count} ${count === 1 ? "note" : "notes"}`;
+  return locale === "zh-Hans"
+    ? `${count} 篇笔记`
+    : `${count} ${count === 1 ? "note" : "notes"}`;
 }
 
 export function redactedLabel(locale: BlogLocale) {

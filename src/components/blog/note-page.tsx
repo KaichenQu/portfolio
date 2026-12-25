@@ -1,19 +1,50 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import NextLink from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight } from "lucide-react";
-import CoverArt from "@/components/blog/cover-art";
-import { LanguageLink, languageAlternates } from "@/components/blog/language-link";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Calendar,
+  CircleCheck,
+  CircleDot,
+  Clock,
+  Link2,
+  List,
+  Tag,
+} from "lucide-react";
+import { languageAlternates } from "@/components/blog/language-link";
 import Mermaid from "@/components/blog/mermaid";
 import { mosaic } from "@/components/blog/mosaic";
-import { StatusBadge, TagList } from "@/components/blog/note-list";
-import { getBacklinks, getNote, renderNote } from "@/lib/devlog";
-import { blogPath, readingTime, sectionLabel, type BlogLocale } from "@/lib/blog-locale";
+import { ICONS, NoteIconSprite } from "@/components/blog/note-icons";
+import { noteDate, TagList } from "@/components/blog/note-list";
+import { PostArt } from "@/components/blog/post-art";
+import { pickArt } from "@/lib/blog-art";
+import TocSpy from "@/components/blog/toc-spy";
+import {
+  getBacklinks,
+  getNote,
+  getNotes,
+  renderNote,
+  type Note,
+} from "@/lib/devlog";
+import {
+  blogPath,
+  kindLabel,
+  readingTime,
+  statusLabel,
+  type BlogLocale,
+} from "@/lib/blog-locale";
+import { headingIcon, SECTION_ICON } from "@/lib/note-icons";
 import { pageMetadata, SITE_URL } from "@/lib/seo";
+import "./note-body.css";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export async function noteMetadata({ params }: Props, locale: BlogLocale): Promise<Metadata> {
+export async function noteMetadata(
+  { params }: Props,
+  locale: BlogLocale,
+): Promise<Metadata> {
   const { slug } = await params;
   const note = getNote(slug, { locale });
   if (!note) return {};
@@ -34,22 +65,39 @@ export async function noteMetadata({ params }: Props, locale: BlogLocale): Promi
       url: `/blog/${note.slug}/opengraph-image`,
       width: 1200,
       height: 630,
-      alt: locale === "en" ? note.title : twin?.title ?? note.title,
+      alt: locale === "en" ? note.title : (twin?.title ?? note.title),
     },
   );
   if (twin)
-    metadata.alternates = { ...metadata.alternates, languages: languageAlternates(suffix) };
+    metadata.alternates = {
+      ...metadata.alternates,
+      languages: languageAlternates(suffix),
+    };
   return metadata;
 }
 
-export default async function NotePage({ params, locale }: Props & { locale: BlogLocale }) {
+/** The notes before and after this one in time: among all cases for a case, else in its section. */
+function neighbours(note: Note, locale: BlogLocale) {
+  const shelf = (n: Note) =>
+    n.section.endsWith("cases") ? "cases" : n.section;
+  const notes = getNotes({ locale }).filter((n) => shelf(n) === shelf(note));
+  const at = notes.findIndex((n) => n.slug === note.slug);
+  return { older: notes[at + 1], newer: notes[at - 1] };
+}
+
+export default async function NotePage({
+  params,
+  locale,
+}: Props & { locale: BlogLocale }) {
   const { slug } = await params;
   const note = getNote(slug, { locale });
   if (!note) notFound();
   const zh = locale === "zh-Hans";
-  const twin = getNote(slug, { locale: zh ? "en" : "zh-Hans" });
-  const { html, toc, hasMermaid } = await renderNote(note, { locale });
+  const { html, dek, toc, hasMermaid } = await renderNote(note, { locale });
   const backlinks = getBacklinks(note.slug, { locale });
+  const { older, newer } = neighbours(note, locale);
+  const KindIcon = ICONS[SECTION_ICON[note.section]];
+  const StatusIcon = note.status === "solved" ? CircleCheck : CircleDot;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -69,109 +117,171 @@ export default async function NotePage({ params, locale }: Props & { locale: Blo
   };
 
   return (
-    <main className="xl:grid xl:grid-cols-[minmax(0,1fr)_13rem] xl:gap-10">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <article className="min-w-0">
-        <nav
-          aria-label={zh ? "面包屑导航" : "Breadcrumb"}
-          className="flex flex-wrap items-center gap-1 font-mono text-[12px] text-gray-500 dark:text-white/45"
-        >
-          <NextLink
-            href={blogPath(locale)}
-            className="hover:text-gray-900 dark:hover:text-white/85"
-          >
+      <nav aria-label={zh ? "面包屑导航" : "Breadcrumb"} className="note-crumb">
+        <div className="blog-wrap">
+          <NextLink href={blogPath(locale)}>
             {zh ? "工程笔记" : "DevLog"}
           </NextLink>
-          <ChevronRight className="h-3 w-3" />
-          <span>{sectionLabel(note.section, locale)}</span>
-          {twin && (
-            <span className="ml-2">
-              <LanguageLink locale={locale} suffix={`/${slug}`} />
-            </span>
-          )}
-        </nav>
-
-        <h1 className="mt-3 text-[1.9rem] font-bold leading-tight tracking-[-0.02em] text-gray-950 sm:text-[2.25rem] dark:text-white">
-          {mosaic(note.title, locale)}
-        </h1>
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-[12px] text-gray-500 dark:text-white/50">
-          {note.date && <time dateTime={note.date}>{note.date}</time>}
-          <span>{readingTime(note.readingMinutes, locale)}</span>
-          <StatusBadge status={note.status} locale={locale} />
+          <span aria-hidden>/</span>
+          <span aria-current="page">{mosaic(note.title, locale)}</span>
         </div>
-        <div className="mt-3">
-          <TagList tags={note.tags} locale={locale} />
-        </div>
-        {note.cover?.kind === "art" && (
-          <CoverArt note={note} priority className="mt-6 block h-auto w-full max-w-xl rounded-xl" />
-        )}
+      </nav>
+      <main className="blog-wrap note-main">
+        <article>
+          <header className="note-head">
+            <div className="note-title">
+              <div
+                className="note-tile"
+                style={
+                  {
+                    "--tile": `var(--blog-art-${pickArt(note).hue})`,
+                  } as CSSProperties
+                }
+              >
+                <PostArt note={note} size="card" />
+              </div>
+              <h1>{mosaic(note.title, locale)}</h1>
+              {dek && (
+                <p
+                  className="note-dek"
+                  dangerouslySetInnerHTML={{ __html: dek }}
+                />
+              )}
+            </div>
+            <dl className="note-facts">
+              <div>
+                <KindIcon aria-hidden strokeWidth={1.75} />
+                <dt>{zh ? "类型" : "Kind"}</dt>
+                <dd>{kindLabel(note.section, locale)}</dd>
+              </div>
+              {note.status && (
+                <div data-status={note.status}>
+                  <StatusIcon aria-hidden strokeWidth={1.75} />
+                  <dt>{zh ? "状态" : "Status"}</dt>
+                  <dd>{statusLabel(note.status, locale)}</dd>
+                </div>
+              )}
+              {note.date && (
+                <div>
+                  <Calendar aria-hidden strokeWidth={1.75} />
+                  <dt>{zh ? "日期" : "Date"}</dt>
+                  <dd>
+                    <time dateTime={note.date}>
+                      {noteDate(note.date, locale)}
+                    </time>
+                  </dd>
+                </div>
+              )}
+              <div>
+                <Clock aria-hidden strokeWidth={1.75} />
+                <dt>{zh ? "篇幅" : "Length"}</dt>
+                <dd>{readingTime(note.readingMinutes, locale)}</dd>
+              </div>
+              {note.tags.length > 0 && (
+                <div className="note-tags">
+                  <Tag aria-hidden strokeWidth={1.75} />
+                  <dt>{zh ? "标签" : "Tags"}</dt>
+                  <dd>
+                    <TagList tags={note.tags} locale={locale} />
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </header>
 
-        <div
-          id="note-body"
-          className="prose prose-gray mt-8 max-w-none dark:prose-invert prose-headings:scroll-mt-14 prose-headings:tracking-[-0.01em] prose-a:text-sky-700 prose-a:decoration-sky-400/40 prose-a:underline-offset-2 hover:prose-a:decoration-sky-500 dark:prose-a:text-sky-300 prose-code:font-mono prose-code:before:content-none prose-code:after:content-none prose-pre:border prose-pre:border-gray-200 dark:prose-pre:border-white/10 prose-img:rounded-lg"
-          dangerouslySetInnerHTML={{ __html: html }}
-        />
-        {hasMermaid && <Mermaid locale={locale} />}
-      </article>
-
-      {(toc.length > 0 || backlinks.length > 0) && (
-        <aside className="mt-12 space-y-8 border-t border-gray-200 pt-8 text-[13px] xl:mt-0 xl:border-t-0 xl:pt-0 dark:border-white/10">
-          <div className="space-y-8 xl:sticky xl:top-14 xl:max-h-[calc(100vh-8.5rem)] xl:overflow-y-auto scrollbar-hide">
-            {toc.length > 0 && (
-              <nav aria-labelledby="toc-title">
-                <h2
-                  id="toc-title"
-                  className="font-mono text-[11px] uppercase tracking-[0.14em] text-gray-500 dark:text-white/45"
-                >
-                  {zh ? "目录" : "On this page"}
-                </h2>
-                <ul className="mt-2 space-y-1.5">
-                  {toc.map((t) => (
-                    <li
-                      key={t.id}
-                      className={t.depth === 3 ? "pl-3" : undefined}
-                    >
-                      <a
-                        href={`#${t.id}`}
-                        className="leading-snug text-gray-600 hover:text-sky-700 dark:text-white/60 dark:hover:text-sky-300"
-                      >
-                        {mosaic(t.text, locale)}
+          {toc.length > 0 && (
+            <nav aria-labelledby="toc-title" className="note-toc">
+              <h2 id="toc-title">
+                <List aria-hidden strokeWidth={1.75} />
+                {zh ? "目录" : "Contents"}
+              </h2>
+              <ul>
+                {toc.map((t) => {
+                  const Icon = ICONS[headingIcon(t.text)];
+                  return (
+                    <li key={t.id} data-depth={t.depth}>
+                      <a href={`#${t.id}`}>
+                        {t.depth === 2 && (
+                          <Icon aria-hidden strokeWidth={1.75} />
+                        )}
+                        <span>{mosaic(t.text, locale)}</span>
                       </a>
                     </li>
-                  ))}
-                </ul>
-              </nav>
-            )}
+                  );
+                })}
+              </ul>
+              <TocSpy />
+            </nav>
+          )}
+
+          <div className="note-text">
+            <NoteIconSprite html={html} />
+            <div id="note-body" dangerouslySetInnerHTML={{ __html: html }} />
+            {hasMermaid && <Mermaid locale={locale} />}
             {backlinks.length > 0 && (
               <nav aria-labelledby="backlinks-title">
-                <h2
-                  id="backlinks-title"
-                  className="font-mono text-[11px] uppercase tracking-[0.14em] text-gray-500 dark:text-white/45"
-                >
+                <h2 id="backlinks-title">
+                  <Link2 aria-hidden strokeWidth={1.75} />
                   {zh ? "反向链接" : "Backlinks"}
                 </h2>
-                <ul className="mt-2 space-y-1.5">
-                  {backlinks.map((b) => (
-                    <li key={b.slug}>
-                      <NextLink
-                        href={blogPath(locale, `/${b.slug}`)}
-                        className="leading-snug text-gray-600 hover:text-sky-700 dark:text-white/60 dark:hover:text-sky-300"
-                      >
-                        {mosaic(b.title, locale)}
-                      </NextLink>
-                    </li>
-                  ))}
+                <ul className="note-rows">
+                  {backlinks.map((b) => {
+                    const Icon = ICONS[SECTION_ICON[b.section]];
+                    return (
+                      <li key={b.slug}>
+                        <Icon aria-hidden strokeWidth={1.75} />
+                        <NextLink href={blogPath(locale, `/${b.slug}`)}>
+                          {mosaic(b.title, locale)}
+                        </NextLink>
+                        <small>{kindLabel(b.section, locale)}</small>
+                      </li>
+                    );
+                  })}
                 </ul>
               </nav>
             )}
           </div>
-        </aside>
-      )}
-    </main>
+        </article>
+
+        {(older || newer) && (
+          <nav
+            aria-label={zh ? "上一篇与下一篇" : "Previous and next"}
+            className="note-turn"
+          >
+            {older && (
+              <NextLink href={blogPath(locale, `/${older.slug}`)} rel="prev">
+                <span className="note-turn-label">
+                  <ArrowLeft aria-hidden strokeWidth={1.75} />
+                  {zh ? "上一篇" : "Previous"}
+                </span>
+                <span className="note-turn-title">
+                  {mosaic(older.title, locale)}
+                </span>
+                <PostArt note={older} size="card" />
+              </NextLink>
+            )}
+            {newer && (
+              <NextLink href={blogPath(locale, `/${newer.slug}`)} rel="next">
+                <span className="note-turn-label">
+                  <ArrowRight aria-hidden strokeWidth={1.75} />
+                  {zh ? "下一篇" : "Next"}
+                </span>
+                <span className="note-turn-title">
+                  {mosaic(newer.title, locale)}
+                </span>
+                <PostArt note={newer} size="card" />
+              </NextLink>
+            )}
+          </nav>
+        )}
+      </main>
+    </>
   );
 }

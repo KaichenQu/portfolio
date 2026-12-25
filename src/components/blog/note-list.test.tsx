@@ -19,6 +19,7 @@ const notes: Note[] = [
     slug: "with",
     title: "With figure",
     summary: "What the figure shows.",
+    date: "2026-12-01",
     status: "open",
     cover: {
       kind: "diagram",
@@ -27,53 +28,40 @@ const notes: Note[] = [
       height: 400,
     },
   },
-  {
-    ...base,
-    slug: "art",
-    title: "With art",
-    cover: {
-      kind: "art",
-      src: "/blog/covers/art.webp",
-      width: 1200,
-      height: 800,
-    },
-  },
   { ...base, slug: "without", title: "Without figure" },
 ];
 
 const row = (name: RegExp) => screen.getByRole("link", { name });
 
 describe("NoteList", () => {
-  it("puts a thumbnail on rows whose note has a cover, and none on the rest", () => {
+  it("puts a decorative drawing on every row, whether or not the note has a cover", () => {
     render(<NoteList notes={notes} />);
-    const thumb = row(/With figure/).querySelector("img");
-    expect(thumb).toHaveAttribute("src", "/blog/diagrams/w.svg");
-    expect(thumb).toHaveAttribute("alt", "");
-    expect(thumb).toHaveAttribute("width", "600");
-    expect(thumb).toHaveAttribute("height", "400");
-    expect(row(/Without figure/).querySelector("img")).toBeNull();
+    for (const name of [/With figure/, /Without figure/]) {
+      expect(row(name).querySelector("svg[data-art]")).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
+      expect(row(name).querySelector("img")).toBeNull();
+    }
   });
 
-  it("fits a diagram thumbnail and fills an art one", () => {
-    render(<NoteList notes={notes} />);
-    expect(row(/With figure/).querySelector("img")).toHaveClass(
-      "object-contain",
-      "bg-white",
-    );
-    expect(row(/With figure/).querySelector("img")).not.toHaveClass("dark:brightness-90");
-    expect(row(/With art/).querySelector("img")).toHaveClass("object-cover");
-    expect(row(/With art/).querySelector("img")).not.toHaveClass("dark:brightness-90");
-    expect(row(/With art/).querySelector("img")).not.toHaveClass("bg-white");
-  });
-
-  it("shows the summary on one line and the status as a dot", () => {
+  it("shows the summary on one line, the date in UTC and the status as an icon with its word", () => {
     render(<NoteList notes={notes} />);
     expect(screen.getByText("What the figure shows.")).toHaveClass(
       "line-clamp-1",
     );
-    const status = screen.getByText("open");
+    expect(screen.getByText("Dec 1, 2026")).toHaveAttribute(
+      "datetime",
+      "2026-12-01",
+    );
+    const status = screen.getByText("Open");
     expect(status).toHaveAttribute("data-status", "open");
-    expect(status).not.toHaveClass("border");
-    expect(status.querySelector(".rounded-full")).toHaveClass("bg-amber-500");
+    expect(status.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("writes the date and the status in Chinese on the Chinese edition", () => {
+    render(<NoteList notes={notes} locale="zh-Hans" />);
+    expect(screen.getByText("2026年12月1日")).toBeInTheDocument();
+    expect(screen.getByText("待解决")).toBeInTheDocument();
   });
 });

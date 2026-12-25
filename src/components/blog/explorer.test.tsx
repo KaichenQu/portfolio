@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import Explorer, { type ExplorerGroup } from "./explorer";
 
 const usePathname = vi.fn();
@@ -61,6 +61,24 @@ describe("Explorer", () => {
     expect(
       screen.queryByRole("link", { name: "Cache goes stale" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("closes the panel when focus moves past it, not within it", () => {
+    render(
+      <>
+        <Explorer groups={groups} />
+        <a href="/after">After</a>
+      </>,
+    );
+    const toggle = sectionButton("Browse notes");
+    fireEvent.click(toggle);
+
+    act(() => sectionButton("Glossary").focus());
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+    act(() => screen.getByRole("link", { name: "After" }).focus());
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("link", { name: "After" })).toHaveFocus();
   });
 
   it("filters by title and by tag across sections", () => {

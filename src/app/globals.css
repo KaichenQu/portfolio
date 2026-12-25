@@ -73,17 +73,6 @@
   animation: bounce-x-reverse 1s infinite;
 }
 
-@layer utilities {
-  .scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none;
-  }
-}
-
-
 /* Covers CSS animations/transitions only; framer-motion drives its animations
    from JS and is unaffected — see MotionConfig reducedMotion="user". */
 @media (prefers-reduced-motion: reduce) {
@@ -97,88 +86,20 @@
   }
 }
 
-/* DevLog article body (HTML from src/lib/devlog.ts) */
-.shiki,
-.shiki span {
-  color: var(--shiki-light);
-}
-.dark .shiki,
-.dark .shiki span {
-  color: var(--shiki-dark);
-}
-#note-body pre.shiki {
-  background-color: #fff;
-}
-.dark #note-body pre.shiki {
-  background-color: rgb(3 7 18 / 0.6);
-}
-#note-body mark {
-  background-color: rgb(254 240 138);
-  color: inherit;
-  border-radius: 0.2em;
-  padding: 0 0.15em;
-}
-.dark #note-body mark {
-  background-color: rgb(234 179 8 / 0.28);
-}
-#note-body {
-  overflow-wrap: break-word;
-}
-#note-body .table-wrap {
-  overflow-x: auto;
-  margin: 1.75em 0;
-}
-#note-body .table-wrap > table {
-  margin: 0;
-}
-#note-body img {
-  background-color: #fff;
-}
-.dark #note-body img {
-  padding: 0.75rem;
-}
-/* Light: the site's card (border-gray-200/70); dark: the code-block surface. */
-#note-body .mermaid {
-  margin: 1.75em 0;
-  padding: 1rem;
-  overflow-x: auto;
-  white-space: pre;
-  font-family: var(--font-mono), monospace;
-  font-size: 0.8em;
-  background-color: #fff;
-  border: 1px solid rgb(229 231 235 / 0.7);
-  border-radius: 0.375rem;
-}
-.dark #note-body .mermaid {
-  background-color: rgb(3 7 18 / 0.6);
-  border-color: rgb(255 255 255 / 0.1);
-}
-#note-body .mermaid[data-rendered] {
-  white-space: normal;
-}
-/* Preflight makes svg a block: auto margins centre a narrow one, and resolve to 0 when it overflows. */
-#note-body .mermaid svg {
-  margin-inline: auto;
-}
-/* Redacted text: the sync left a run of ▒ (4n glyphs). The glyphs stay in the
-   DOM but transparent, over 8x4 square tiles per 4 glyphs (0.6em monospace
-   advance, so one tile is 0.3em) in gray tones with a few sky ones. */
-.redacted {
+/* Redacted text: the sync left a run of ▒ (4n glyphs). The glyphs stay in the DOM but
+   transparent, under a bar of ink. */
+.blog-root .redacted {
   display: inline-block;
-  height: 1.2em;
-  line-height: 1.2em;
+  height: 0.82em;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-style: normal;
-  font-weight: 400;
+  line-height: 0.82em;
   letter-spacing: 0;
+  vertical-align: -0.06em;
   /* Outranks the Shiki token colours, link colours and hover states. */
   color: transparent !important;
-  border-radius: 3px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 4' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Crect width='8' height='4' fill='%23e5e7eb'/%3E%3Cpath fill='%23d1d5db' d='M1 0h1v1h-1zM4 0h1v1h-1zM3 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM6 2h1v1h-1zM2 3h1v1h-1zM5 3h1v1h-1z'/%3E%3Cpath fill='%23cbd5e1' d='M3 0h1v1h-1zM0 1h1v1h-1zM5 1h1v1h-1zM4 2h1v1h-1zM7 2h1v1h-1zM1 3h1v1h-1zM6 3h1v1h-1z'/%3E%3Cpath fill='%239ca3af' d='M5 0h1v1h-1zM2 1h1v1h-1zM1 2h1v1h-1zM4 3h1v1h-1z'/%3E%3Cpath fill='%23bae6fd' d='M7 0h1v1h-1zM6 1h1v1h-1zM3 2h1v1h-1z'/%3E%3C/svg%3E")
-    0 0 / 2.4em 100% repeat-x;
+  border-radius: 3px 6px 4px 5px;
+  background: var(--blog-ink);
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
-}
-.dark .redacted {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 4' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Crect width='8' height='4' fill='%231f2937'/%3E%3Cpath fill='%23374151' d='M1 0h1v1h-1zM4 0h1v1h-1zM3 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM6 2h1v1h-1zM2 3h1v1h-1zM5 3h1v1h-1z'/%3E%3Cpath fill='%23334155' d='M3 0h1v1h-1zM0 1h1v1h-1zM5 1h1v1h-1zM4 2h1v1h-1zM7 2h1v1h-1zM1 3h1v1h-1zM6 3h1v1h-1z'/%3E%3Cpath fill='%234b5563' d='M5 0h1v1h-1zM2 1h1v1h-1zM1 2h1v1h-1zM4 3h1v1h-1z'/%3E%3Cpath fill='%230c4a6e' d='M7 0h1v1h-1zM6 1h1v1h-1zM3 2h1v1h-1z'/%3E%3C/svg%3E");
 }
