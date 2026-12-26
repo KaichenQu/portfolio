@@ -142,7 +142,7 @@ describe("renderNote", () => {
     );
     expect(html).toContain('<a href="/blog/etag">entity tag</a>');
     expect(html).toContain("A missing link: not-written-yet.");
-    expect(html).toContain('<td>see <a href="/blog/etag">ETag</a></td>');
+    expect(html).toContain('<td role="cell" data-label="Note">see <a href="/blog/etag">ETag</a></td>');
   });
 
   it("turns ==x== into <mark>, across inline code", async () => {
@@ -172,7 +172,7 @@ describe("renderNote", () => {
       'src="/blog/diagrams/2026-01-02-widget-cache-goes-stale.flow.svg"',
     );
     expect(html).toContain(
-      '<div class="table-wrap" tabindex="0" role="region" aria-label="Table"><table>',
+      '<div class="table-wrap"><table role="table">',
     );
   });
 
@@ -214,6 +214,28 @@ describe("article markup", () => {
   it("keeps the opening paragraph whole in the body", async () => {
     const { html } = await renderBody("One `x.y` fails. Two.");
     expect(html).toBe("<p>One <code>x.y</code> fails. Two.</p>");
+  });
+
+  it("names each cell after its column, so a phone can stack the rows", async () => {
+    const { html } = await renderBody(
+      "| Path | Why |\n| --- | --- |\n| `src/components/blog/note-body.css` | styles |",
+    );
+    expect(html).toContain('<th role="columnheader">Why</th>');
+    expect(html).toContain(
+      '<td role="rowheader"><code>src/<wbr>components/<wbr>blog/<wbr>note-<wbr>body.<wbr>css</code></td>',
+    );
+    expect(html).toContain('<td role="cell" data-label="Why">styles</td>');
+  });
+
+  it("lets a line break before each code span in a cell", async () => {
+    const { html } = await renderBody("| A |\n| --- |\n| `/a`、`/b` |");
+    expect(html).toContain('<code>/a</code>、<wbr><code>/b</code>');
+  });
+
+  it("frames code blocks and diagrams so they can grow past the column", async () => {
+    const { html } = await renderBody("```\nx\n```\n\n```mermaid\nflowchart LR\n```");
+    expect(html).toContain('<div class="bleed"><figure class="code-block">');
+    expect(html).toContain('<div class="bleed"><div class="mermaid">');
   });
 
   it("labels code blocks, captions lone images and marks quotes", async () => {

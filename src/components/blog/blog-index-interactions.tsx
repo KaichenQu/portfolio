@@ -45,16 +45,28 @@ export default function BlogIndexInteractions() {
         !(target instanceof Node && root!.contains(target))
       )
         return;
-      // Rows a topic or a query hides have no box.
+      // Rows a topic or a query hides have no box; a closed month may still report one.
       const visibleRows = [
         ...root!.querySelectorAll<HTMLAnchorElement>("[data-row-link]"),
-      ].filter((row) => row.getClientRects().length);
+      ].filter(
+        (row) =>
+          !row.closest("details:not([open])") && row.getClientRects().length,
+      );
       const position = visibleRows.indexOf(
         document.activeElement as HTMLAnchorElement,
       );
       const delta = event.key === "j" ? 1 : -1;
-      const next =
-        position < 0 && delta < 0 ? visibleRows.length - 1 : position + delta;
+      let next = position + delta;
+      // From a fold line or a chip: the nearest row on that side of it.
+      if (position < 0 && target !== document.body) {
+        const after = visibleRows.findIndex(
+          (row) =>
+            (target as Node).compareDocumentPosition(row) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+        const split = after < 0 ? visibleRows.length : after;
+        next = delta > 0 ? split : split - 1;
+      } else if (position < 0 && delta < 0) next = visibleRows.length - 1;
       if (!visibleRows[next]) return;
       event.preventDefault();
       visibleRows[next].focus({ preventScroll: true });

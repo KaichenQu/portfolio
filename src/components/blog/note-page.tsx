@@ -85,6 +85,11 @@ export default async function NotePage({
   const { html, toc, related, hasMermaid } = await renderNote(note, {
     locale,
   });
+  // The tags go between the text and its "Related" section, when that is the last one.
+  const cut = html.search(/<h2 id="[^"]*">(?:Related|相关(?:笔记)?)<\/h2>/i);
+  const split = cut >= 0 && html.indexOf("<h2", cut + 1) < 0;
+  const body = split ? html.slice(0, cut) : html;
+  const relatedHtml = split ? html.slice(cut) : "";
   // A note already listed under "Related" is not listed again.
   const backlinks = getBacklinks(note.slug, { locale }).filter(
     (b) => !related.includes(b.slug),
@@ -131,13 +136,8 @@ export default async function NotePage({
                 <time dateTime={note.date}>{note.date.slice(0, 10)}</time>
               )}
               <span>{readingTime(note.readingMinutes, locale)}</span>
-              {note.tags.length > 0 && (
-                <TagList tags={note.tags} locale={locale} />
-              )}
             </div>
-            {hasCover(note) && (
-              <PostArt note={note} className="note-banner" banner />
-            )}
+            {hasCover(note) && <PostArt note={note} className="note-mark" />}
           </header>
 
           {toc.filter((t) => t.depth === 2).length > 1 && (
@@ -155,7 +155,19 @@ export default async function NotePage({
 
           <div className="note-text">
             <NoteIconSprite html={html} />
-            <div id="note-body" dangerouslySetInnerHTML={{ __html: html }} />
+            <div id="note-body" dangerouslySetInnerHTML={{ __html: body }} />
+            {note.tags.length > 0 && (
+              <div className="note-end-tags">
+                <TagList tags={note.tags} locale={locale} />
+              </div>
+            )}
+            {relatedHtml && (
+              <nav
+                aria-label={zh ? "相关" : "Related"}
+                className="note-related"
+                dangerouslySetInnerHTML={{ __html: relatedHtml }}
+              />
+            )}
             {html.includes('class="code-copy"') && <CodeCopy locale={locale} />}
             {hasMermaid && <Mermaid locale={locale} />}
             {backlinks.length > 0 && (

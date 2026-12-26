@@ -1,8 +1,9 @@
 import NextLink from "next/link";
-import { blogPath, type BlogLocale } from "@/lib/blog-locale";
+import { blogPath, sectionLabel, type BlogLocale } from "@/lib/blog-locale";
 import { ART_KIND } from "@/lib/blog-art";
-import type { Note } from "@/lib/devlog";
+import { SECTIONS, type Note } from "@/lib/devlog";
 import { noteTitle } from "@/components/blog/note-title";
+import { FoldedYears, ShelfFolds } from "@/components/blog/folds";
 
 const formatDate = (
   date: string,
@@ -73,17 +74,10 @@ export function byMonth(notes: Note[]) {
   return [...years].map(([year, months]) => [year, [...months]] as const);
 }
 
-/** The topic ids of some notes, for the index's filter; absent where there is no filter. */
-export function topicIds(
-  notes: Note[],
-  topicsOf?: (note: Note) => number[],
-): string | undefined {
-  return topicsOf && [...new Set(notes.flatMap(topicsOf))].join(" ");
-}
-
 type RowsProps = {
   notes: Note[];
   locale?: BlogLocale;
+  /** The index's topic ids of a note, for the client's topic view to select by. */
   topicsOf?: (note: Note) => number[];
 };
 
@@ -94,7 +88,10 @@ export function NoteRows({ notes, locale = "en", topicsOf }: RowsProps) {
       {notes.map((note) => {
         const { kind, tag } = noteKind(note, locale);
         return (
-          <li key={note.slug} data-topics={topicIds([note], topicsOf)}>
+          <li
+            key={note.slug}
+            data-topics={topicsOf?.(note).join(" ") || undefined}
+          >
             <NextLink
               href={blogPath(locale, `/${note.slug}`)}
               prefetch={false}
@@ -118,28 +115,65 @@ export function NoteRows({ notes, locale = "en", topicsOf }: RowsProps) {
   );
 }
 
-export function Timeline({ notes, locale = "en", topicsOf }: RowsProps) {
-  return byMonth(notes).map(([year, months]) => (
-    <section
-      key={year}
-      className="note-year"
-      data-topics={topicIds(
-        months.flatMap(([, group]) => group),
-        topicsOf,
-      )}
-    >
+/** Notes by year and month; with `fold`, as folds.tsx lays them out. */
+export function Timeline({
+  notes,
+  locale = "en",
+  topicsOf,
+  fold = false,
+  lead,
+}: RowsProps & { fold?: boolean; lead?: Note }) {
+  const rows = (items: Note[]) => (
+    <NoteRows notes={items} locale={locale} topicsOf={topicsOf} />
+  );
+  const years = byMonth(notes).map(([year, months]) => ({
+    year,
+    months: months.map(([month, all]) => {
+      // The lead is shown above, so its month counts it and hides its row; alone
+      // in its month, it keeps the row rather than leave the fold empty.
+      const extra = lead && all.length > 1 && all.includes(lead) ? 1 : 0;
+      return {
+        month,
+        label: monthName(all[0].date!, locale),
+        items: extra ? all.filter((note) => note !== lead) : all,
+        extra,
+        unlisted: extra ? lead : undefined,
+      };
+    }),
+  }));
+  if (fold) return <FoldedYears years={years} rows={rows} locale={locale} />;
+  return years.map(({ year, months }) => (
+    <section key={year} className="note-year">
       <h2>{year}</h2>
-      {months.map(([month, group]) => (
-        <div
-          key={month}
-          id={`m-${month}`}
-          className="note-group"
-          data-topics={topicIds(group, topicsOf)}
-        >
-          <h3>{monthName(group[0].date!, locale)}</h3>
-          <NoteRows notes={group} locale={locale} topicsOf={topicsOf} />
+      {months.map(({ month, label, items }) => (
+        <div key={month} id={`m-${month}`} className="note-group">
+          <h3>{label}</h3>
+          {rows(items)}
         </div>
       ))}
     </section>
   ));
+}
+
+/** Notes outside the timeline, one closed line per section. */
+export function Shelves({
+  notes,
+  locale = "en",
+  topicsOf,
+  open,
+}: RowsProps & { open?: boolean }) {
+  const shelves = SECTIONS.map(([, section]) => ({
+    shelf: section.replace(/ /g, "-"),
+    label: sectionLabel(section, locale),
+    items: notes.filter((note) => note.section === section),
+  })).filter(({ items }) => items.length > 0);
+  return (
+    <ShelfFolds
+      shelves={shelves}
+      rows={(items) => (
+        <NoteRows notes={items} locale={locale} topicsOf={topicsOf} />
+      )}
+      open={open}
+    />
+  );
 }

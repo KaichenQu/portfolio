@@ -910,6 +910,61 @@ function sectionLists(
   }
 }
 
+/** The frame a code block or a diagram grows in when it is wider than the reading column. */
+const bleed = (box: Element) => el("div", { className: ["bleed"] }, box);
+
+/** Lets a long path or identifier in a cell wrap: after its punctuation, else every 20 characters. */
+function breakable(node: Element) {
+  node.children = node.children.flatMap((kid, at): ElementContent[] => {
+    if (kid.type === "element") {
+      breakable(kid);
+      // No line breaks between "、" and a "/path", which chains a list of them into one word.
+      if (kid.tagName === "code" && at > 0) return [el("wbr", {}), kid];
+    }
+    if (kid.type !== "text") return [kid];
+    return kid.value
+      .replace(/[!-~]{16,}/g, (token) =>
+        token
+          .replace(/[/._:=,&?(-](?=\w)/g, "$&\0")
+          .replace(/[^\0]{20}(?=[^\0])/g, "$&\0"),
+      )
+      .split("\0")
+      .flatMap((value, i): ElementContent[] => [
+        ...(i ? [el("wbr", {})] : []),
+        { type: "text", value },
+      ]);
+  });
+}
+
+/**
+ * Names each body cell after its column, for the stacked rows a phone shows. The roles keep it a
+ * table to a screen reader when CSS lays its cells out as blocks.
+ */
+function stackable(table: Element) {
+  table.properties.role = "table";
+  const labels: string[] = [];
+  visit(table, "element", (node: Element) => {
+    if (node.tagName === "thead" || node.tagName === "tbody")
+      node.properties.role = "rowgroup";
+    if (node.tagName === "th") {
+      node.properties.role = "columnheader";
+      labels.push(plain(node).trim());
+      breakable(node);
+      return SKIP;
+    }
+    if (node.tagName !== "tr") return;
+    node.properties.role = "row";
+    node.children
+      .filter((c): c is Element => c.type === "element" && c.tagName === "td")
+      .forEach((cell, i) => {
+        cell.properties.role = i ? "cell" : "rowheader";
+        // The first cell heads its block, so it needs no label.
+        if (i && labels[i]) cell.properties.dataLabel = labels[i];
+        breakable(cell);
+      });
+  });
+}
+
 function rehypeDevlog(
   toc: TocEntry[],
   related: Set<string>,
@@ -933,22 +988,17 @@ function rehypeDevlog(
       }
       if (node.tagName === "blockquote") node.children.unshift(icon("quote"));
       if (node.tagName === "pre" && parent && index !== undefined) {
-        parent.children[index] = codeFigure(node, locale, targets);
+        parent.children[index] = bleed(codeFigure(node, locale, targets));
         return SKIP;
       }
       if (node.tagName === "table" && parent && index !== undefined) {
-        const wrap: Element = {
-          type: "element",
-          tagName: "div",
-          properties: {
-            className: ["table-wrap"],
-            tabIndex: 0,
-            role: "region",
-            ariaLabel: locale === "zh-Hans" ? "表格" : "Table",
-          },
-          children: [node],
-        };
-        parent.children[index] = wrap as ElementContent;
+        stackable(node);
+        parent.children[index] = el("div", { className: ["table-wrap"] }, node);
+        return SKIP;
+      }
+      const classes = node.properties.className as string[] | undefined;
+      if (classes?.includes("mermaid") && parent && index !== undefined) {
+        parent.children[index] = bleed(node);
         return SKIP;
       }
       if (node.tagName === "img") {

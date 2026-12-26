@@ -154,13 +154,23 @@ body:has(.blog-root) > :is(nav, footer, canvas, svg, div.fixed:not(.inset-0)) {
   height: 2px;
   background: var(--blog-accent);
 }
+/* One row down to 360px: name, five links of 40px and the gap fit in 320px. */
 @media (max-width: 480px) {
+  .blog-top > .blog-wrap {
+    column-gap: 8px;
+  }
+  .blog-name {
+    letter-spacing: 0.06em;
+  }
   .blog-site-nav {
     gap: 0;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
   }
   .blog-site-nav > * {
-    padding-inline: 6px;
+    padding-inline: 4px;
+  }
+  .blog-site-nav > [aria-current]::after {
+    inset-inline: 4px;
   }
 }
 

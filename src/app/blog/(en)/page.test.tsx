@@ -82,6 +82,12 @@ beforeEach(() => history.replaceState(null, "", "/blog"));
 const rows = () =>
   [...document.querySelectorAll<HTMLAnchorElement>("[data-row-link]")]
     .filter((a) => {
+      // blog-index.css, not loaded here, hides the All view behind a topic's.
+      if (
+        a.closest('[data-view="all"]') &&
+        document.querySelector('[data-view="topic"]')
+      )
+        return false;
       for (let el: HTMLElement | null = a; el; el = el.parentElement)
         if (getComputedStyle(el).display === "none") return false;
       return true;
@@ -91,7 +97,9 @@ const rows = () =>
 const topicNav = (name = "Topics") => screen.getByRole("navigation", { name });
 
 const ALL = [
-  // The lead, then the timeline, then the shelves.
+  // The lead, then the timeline, then the shelves. The lead is alone in its
+  // month here, so the month keeps its row.
+  "design-new",
   "design-new",
   "debug-mid",
   "design-mid",
@@ -129,7 +137,7 @@ describe("BlogIndex", () => {
       within(screen.getByRole("navigation", { name: "2026" }))
         .getAllByRole("link")
         .map((a) => a.getAttribute("href")),
-    ).toEqual(["#m-2026-10", "#m-2026-06"]);
+    ).toEqual(["#m-2026-11", "#m-2026-10", "#m-2026-06"]);
   });
 
   it("leads with the newest drawn note and keeps the newer ones in the timeline", () => {
@@ -167,6 +175,7 @@ describe("BlogIndex", () => {
     ).toBeInTheDocument();
     expect(rows()).toEqual([
       "design-new",
+      "design-new",
       "debug-mid",
       "map",
       "pattern",
@@ -180,11 +189,55 @@ describe("BlogIndex", () => {
 
     history.replaceState(null, "", "/blog?topic=second-map");
     rerender(<BlogIndex />);
-    expect(rows()).toEqual(["design-new", "second-map", "term", "term-2"]);
+    expect(rows()).toEqual([
+      "design-new",
+      "design-new",
+      "second-map",
+      "term",
+      "term-2",
+    ]);
 
     history.replaceState(null, "", "/blog?topic=unknown");
     rerender(<BlogIndex />);
     expect(rows()).toEqual(ALL);
+  });
+
+  it("selects a direct link's topic while parsing, hiding other rows by CSS", () => {
+    history.replaceState(null, "", "/blog?topic=map");
+    const { container } = render(<BlogIndex />);
+    expect(container.innerHTML).toContain("document.currentScript.closest");
+    expect(container.innerHTML).toContain(
+      '[data-topic="1"] [data-view="all"] li:not([data-topics~="1"])',
+    );
+  });
+
+  it("lists the lead's hidden row when its topic has no other that month", () => {
+    NOTES.push(note("other-nov", "Design cases", "2026-11-02"));
+    onTestFinished(() => void NOTES.pop());
+    history.replaceState(null, "", "/blog?topic=second-map");
+    render(<BlogIndex />);
+    const fold = document.querySelector<HTMLElement>(
+      '[data-view="topic"] details',
+    )!;
+    expect(fold.querySelector("summary")).toHaveTextContent("Nov 1");
+    expect(hrefs(fold)).toEqual(["/blog/design-new"]);
+  });
+
+  it("counts a topic's months and shelves in the view built from the rows", () => {
+    history.replaceState(null, "", "/blog?topic=map");
+    render(<BlogIndex />);
+    expect(
+      [...document.querySelectorAll('[data-view="topic"] summary')].map(
+        (summary) => summary.textContent,
+      ),
+    ).toEqual([
+      "Nov 1",
+      "Oct 1",
+      "Maps 1",
+      "Techniques 1",
+      "Lessons 1",
+      "Cheatsheets 1",
+    ]);
   });
 
   it("localizes the topic links and preserves the order and the redacted title", () => {
@@ -202,6 +255,7 @@ describe("BlogIndex", () => {
       }),
     ).toBeInTheDocument();
     expect(rows()).toEqual([
+      "design-new",
       "design-new",
       "debug-mid",
       "map",

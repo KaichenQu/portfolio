@@ -34,6 +34,11 @@ beforeEach(() => {
             Gone
           </NextLink>
         </div>
+        <details>
+          <NextLink href="/blog/folded" data-row-link>
+            Folded
+          </NextLink>
+        </details>
         <NextLink href="/blog/two" data-row-link>
           Two
         </NextLink>
@@ -61,6 +66,23 @@ describe("BlogIndexInteractions", () => {
     expect(row("Two")).toHaveFocus();
     press("k");
     expect(row("One")).toHaveFocus();
+  });
+
+  it("walks on from a focused line between rows, not from the top", () => {
+    const rows = [
+      ...document.querySelectorAll<HTMLAnchorElement>("[data-row-link]"),
+    ].filter(
+      (a) => !a.closest("details:not([open])") && a.getClientRects().length,
+    );
+    const line = document.createElement("button");
+    rows[0].after(line);
+    line.focus();
+    press("j");
+    expect(document.activeElement).toBe(rows[1]);
+    line.focus();
+    press("k");
+    expect(document.activeElement).toBe(rows[0]);
+    line.remove();
   });
 
   it("leaves the keys to the field while the reader types in it", () => {

@@ -113,14 +113,16 @@ describe("Chinese blog routes", () => {
     expect(
       within(main).getByRole("searchbox", { name: "搜索笔记" }),
     ).toBeInTheDocument();
-    expect(
-      within(main).getByRole("region", { name: "排错案例" }),
-    ).toHaveTextContent("水泵故障");
-    expect(
-      within(within(main).getByRole("region", { name: "术语" })).getByRole(
-        "link",
-      ),
-    ).toHaveAttribute("href", "/blog/zh/valve");
+    const shelf = (id: string) =>
+      main.querySelector<HTMLElement>(`[data-view="all"] #shelf-${id}`)!;
+    expect(shelf("Debug-cases")).toHaveTextContent("水泵故障");
+    expect(within(shelf("Glossary")).getByRole("heading")).toHaveTextContent(
+      "术语",
+    );
+    expect(shelf("Glossary").querySelector("a")).toHaveAttribute(
+      "href",
+      "/blog/zh/valve",
+    );
   });
 
   it("offers the English index when the Chinese mirror is empty", () => {

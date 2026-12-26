@@ -1,7 +1,12 @@
 /* The article page: note-page.tsx and the HTML src/lib/devlog.ts renders into #note-body. */
 
-/* One reading column; the contents take the right rail from 1180px. */
-.blog-root .note-main {
+/*
+ * The reading column is centred at every width; the contents hang to its right from 1180px.
+ * The article is wider than the site's column, to leave room beside the text.
+ */
+.blog-root .blog-wrap.note-main {
+  container-type: inline-size;
+  max-width: none;
   padding-top: 20px;
 }
 .blog-root :is(.note-head, .note-text, .note-turn) {
@@ -10,10 +15,17 @@
   max-width: var(--blog-measure);
   margin-inline: auto;
 }
+.blog-root .note-head {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+}
 .blog-root .note-head h1 {
+  grid-column: 1;
   color: var(--blog-ink);
   font-family: var(--blog-display);
-  font-size: 30px;
+  font-size: 24px;
   font-weight: 700;
   line-height: 1.3;
   letter-spacing: -0.02em;
@@ -23,8 +35,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 16px;
-  margin: 14px 0 20px;
+  grid-column: 1;
+  gap: 2px 14px;
+  margin: 10px 0 28px;
   color: var(--blog-muted);
   font: 12px/1.8 var(--blog-mono);
   letter-spacing: 0.04em;
@@ -32,44 +45,44 @@
 .blog-root .note-meta [data-status="solved"] {
   color: var(--blog-accent-ink);
 }
-.blog-root .note-meta .blog-tags {
-  display: contents;
+/* The cover, as a small mark beside the title; a phone has no room for it. */
+.blog-root .note-head .note-mark {
+  display: none;
+}
+.blog-root .note-end-tags {
+  margin-top: 40px;
+  font: 12px/1.8 var(--blog-mono);
+  letter-spacing: 0.04em;
+}
+.blog-root .note-end-tags .blog-tags {
+  gap: 2px 16px;
   font: inherit;
 }
-.blog-root .note-meta a {
+.blog-root .note-end-tags a {
   position: relative;
-  display: inline-flex;
-  align-items: center;
   min-height: 0;
-  color: inherit;
 }
-.blog-root .note-meta a:hover {
+.blog-root .note-end-tags a:hover {
   color: var(--blog-accent-ink);
 }
-.blog-root .note-head .note-banner {
-  display: block;
-  width: 100%;
-  aspect-ratio: 3 / 1;
-  margin-bottom: 28px;
-  border-radius: 14px;
-}
+
 /* Contents. */
 .blog-root .note-toc {
   display: none;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.5;
 }
 .blog-root .note-toc a {
   display: block;
   margin-left: -1px;
-  padding: 5px 0 5px 16px;
+  padding: 4px 0 4px 14px;
   border-left: 2px solid transparent;
   color: var(--blog-muted);
   overflow-wrap: anywhere;
 }
 .blog-root .note-toc [data-depth="3"] a {
-  padding-left: 30px;
-  font-size: 13px;
+  padding-left: 26px;
+  font-size: 12px;
 }
 .blog-root .note-toc a:hover {
   color: var(--blog-text);
@@ -88,7 +101,7 @@
 /* Text. */
 .blog-root .note-text {
   font-size: 16px;
-  line-height: 1.7;
+  line-height: 1.75;
   overflow-wrap: break-word;
 }
 .blog-root #note-body :is(p, ul, ol) {
@@ -105,7 +118,7 @@
   letter-spacing: -0.02em;
 }
 .blog-root .note-text h2 {
-  margin: 48px 0 18px;
+  margin: 56px 0 16px;
   font-size: 24px;
   line-height: 1.35;
 }
@@ -134,11 +147,11 @@
   text-decoration-thickness: 2px;
 }
 .blog-root #note-body code {
-  padding: 0.14em 0.24em;
-  border-radius: 5px;
-  background: var(--blog-accent-soft);
+  padding-inline: 0.1em;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--blog-text) 4%, transparent);
   font:
-    0.85em/1 var(--blog-mono),
+    1em/1 var(--blog-mono),
     ui-monospace,
     Menlo,
     monospace;
@@ -290,6 +303,10 @@
   font: 500 16px/1.5 var(--blog-display);
   text-decoration: none;
 }
+/* Some Related rows go on in plain text, so their links keep the colour links have in the body. */
+.blog-root .note-related a {
+  color: var(--blog-accent-ink);
+}
 .blog-root :is(#note-body, nav) > .note-rows > li > a:hover {
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -326,7 +343,7 @@
 }
 
 /* A shadow on the side where a box has more to scroll to; the covers move with the content. */
-.blog-root :is(.code-block pre, .table-wrap, .figure-box, #note-body .mermaid) {
+.blog-root :is(.code-block pre, .figure-box, #note-body .mermaid) {
   --edge: color-mix(in srgb, var(--blog-text) 15%, transparent);
   --box: #fdfdfd;
   background:
@@ -342,18 +359,17 @@
 }
 .dark
   .blog-root
-  :is(.code-block pre, .table-wrap, .figure-box, #note-body .mermaid) {
+  :is(.code-block pre, .figure-box, #note-body .mermaid) {
   --box: #1b2231;
 }
 .dark
   .blog-root
-  :is(.code-block pre, .table-wrap, .figure-box, #note-body .mermaid) {
+  :is(.code-block pre, .figure-box, #note-body .mermaid) {
   --edge: rgb(0 0 0 / 75%);
 }
 
 /* Code blocks. */
 .blog-root .code-block {
-  margin: 26px 0;
   overflow: hidden;
   border: 1px solid var(--blog-border);
   border-radius: 12px;
@@ -424,41 +440,148 @@
   color: var(--shiki-dark);
 }
 
-/* Tables scroll inside their own box when their columns do not fit. */
-.blog-root .table-wrap {
-  margin: 26px 0;
-  overflow-x: auto;
-  border: 1px solid var(--blog-border);
-  border-radius: 12px;
+/*
+ * A table, code block or diagram wider than the reading column takes the width its content needs,
+ * growing into the free space on both sides up to the page's edges or the contents rail. The two
+ * spacers give way first, in proportion to their sides. Past that a table wraps its cells, so it
+ * never scrolls sideways; code and diagrams scroll.
+ */
+.blog-root :is(.table-wrap, .bleed) {
+  --bleed-left: max(0px, (100cqw - var(--blog-measure)) / 2);
+  --bleed-right: var(--bleed-left);
+  display: flex;
+  justify-content: center;
+  margin: 26px calc(-1 * var(--bleed-right)) 26px
+    calc(-1 * (var(--bleed-left) + var(--indent, 0px)));
+}
+.blog-root :is(.table-wrap, .bleed)::before,
+.blog-root :is(.table-wrap, .bleed)::after {
+  content: "";
+  flex: 0 1000000 calc(var(--bleed-left) + var(--indent, 0px));
+}
+.blog-root :is(.table-wrap, .bleed)::after {
+  flex-basis: var(--bleed-right);
+}
+.blog-root :is(.table-wrap, .bleed) > * {
+  flex: 0 1 auto;
+  min-width: calc(
+    100% - var(--bleed-left) - var(--bleed-right) - var(--indent, 0px)
+  );
+}
+/*
+ * Inside a list the box gets the indent back on the left. Each list adds its own to the one its
+ * item hands down.
+ */
+.blog-root #note-body li {
+  --outer: var(--indent, 0px);
+}
+.blog-root #note-body ul {
+  --indent: calc(var(--outer, 0px) + 22px);
+}
+.blog-root #note-body ol {
+  --indent: calc(var(--outer, 0px) + 24px);
+}
+.blog-root #note-body > .note-steps {
+  --indent: 40px;
+}
+.blog-root #note-body > .note-marks {
+  --indent: 30px;
+}
+/* The frame carries the space around it. */
+.blog-root #note-body .bleed > * {
+  margin-block: 0;
 }
 .blog-root .table-wrap table {
-  width: 100%;
+  border: 1px solid var(--blog-border);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 12px;
+  background: var(--blog-surface);
   font-size: 14px;
   line-height: 1.6;
-}
-.blog-root .table-wrap:has(th:nth-child(3)) table {
-  min-width: 560px;
-}
-.blog-root .table-wrap:has(th:nth-child(4)) table {
-  min-width: 720px;
 }
 .blog-root .table-wrap :is(th, td) {
   padding: 9px 14px;
   border-bottom: 1px solid var(--blog-border);
   text-align: left;
   vertical-align: top;
+  overflow-wrap: break-word;
 }
 .blog-root .table-wrap th {
   color: var(--blog-muted);
   font: 500 12px var(--blog-mono);
   letter-spacing: 0.14em;
 }
-/* A path or an identifier keeps its line; the table scrolls instead. */
+/* devlog.ts marks where a long identifier may break, so words stay whole elsewhere. */
 .blog-root #note-body .table-wrap code {
-  overflow-wrap: normal;
+  font-size: 0.92em;
+  overflow-wrap: break-word;
 }
 .blog-root .table-wrap tr:last-child td {
   border-bottom: 0;
+}
+/* On a phone each row is a block: its first cell heads it, the rest sit under their column. */
+@media (max-width: 619px) {
+  .blog-root :is(.table-wrap, .bleed) {
+    display: block;
+    margin-inline: 0;
+  }
+  .blog-root :is(.table-wrap, .bleed)::before,
+  .blog-root :is(.table-wrap, .bleed)::after {
+    content: none;
+  }
+  .blog-root .bleed > * {
+    min-width: 0;
+  }
+  .blog-root .table-wrap :is(table, tbody, tr, td) {
+    display: block;
+    min-width: 0;
+  }
+  .blog-root .table-wrap table {
+    border: 0;
+    background: none;
+  }
+  .blog-root .table-wrap thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .blog-root .table-wrap tbody tr {
+    padding: 10px 14px;
+    border: 1px solid var(--blog-border);
+    border-radius: 12px;
+    background: var(--blog-surface);
+  }
+  .blog-root .table-wrap tr + tr {
+    margin-top: 10px;
+  }
+  .blog-root .table-wrap td {
+    padding: 4px 0;
+    border: 0;
+  }
+  /* An empty cell has nothing to put under a label. */
+  .blog-root .table-wrap td:empty {
+    padding: 0;
+  }
+  .blog-root .table-wrap td[data-label]:empty::before {
+    content: none;
+  }
+  .blog-root .table-wrap td:first-child {
+    color: var(--blog-ink);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .blog-root .table-wrap td[data-label]::before {
+    display: block;
+    color: var(--blog-muted);
+    font: 11px/1.8 var(--blog-mono);
+    letter-spacing: 0.14em;
+    content: attr(data-label);
+    /* The header is already read out with the cell. */
+    content: attr(data-label) / "";
+  }
 }
 
 /* Figures. */
@@ -497,7 +620,6 @@
   line-height: 21px;
 }
 .blog-root #note-body .mermaid {
-  margin: 30px 0;
   font:
     13px/1.7 var(--blog-mono),
     ui-monospace,
@@ -511,6 +633,16 @@
 /* Preflight makes svg a block: auto margins centre a narrow one, and resolve to 0 when it overflows. */
 .blog-root #note-body .mermaid svg {
   margin-inline: auto;
+}
+
+/* A callout or a lesson panel keeps its boxes inside its own sides. */
+.blog-root #note-body :is(blockquote, .note-part) {
+  --indent: 0px;
+  --outer: 0px;
+}
+.blog-root :is(blockquote, .note-part) :is(.table-wrap, .bleed) {
+  --bleed-left: 0px;
+  --bleed-right: 0px;
 }
 
 /* Previous and next. */
@@ -543,7 +675,7 @@
 
 /* A 40px tap area on a phone without making the rows of tags that tall. */
 @media (max-width: 619px) {
-  .blog-root .note-meta a::after {
+  .blog-root .note-end-tags a::after {
     content: "";
     position: absolute;
     inset: 50% -6px auto;
@@ -554,10 +686,17 @@
 
 @media (min-width: 620px) {
   .blog-root .note-head h1 {
-    font-size: 38px;
+    font-size: 30px;
   }
-  .blog-root .note-meta a {
-    min-height: 24px;
+  .blog-root .note-head .note-mark {
+    display: block;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: start;
+    width: 96px;
+    height: 64px;
+    margin: 4px 0 0 20px;
+    border-radius: 8px;
   }
   .blog-root .note-rows > li:has(> small) {
     display: flex;
@@ -580,12 +719,26 @@
     padding: 24px;
   }
 }
+/* Where the margin holds the mark, it hangs there and the title keeps the whole column. */
+@media (min-width: 1000px) {
+  .blog-root .note-head .note-mark {
+    position: absolute;
+    grid-area: auto;
+    top: 0;
+    right: 100%;
+    margin: 4px 20px 0 0;
+  }
+}
 @media (min-width: 1180px) {
+  /* Room on each side for a wide box, stopping short of the contents (200px, 24px clear). */
   .blog-root .note-main > article {
+    --room: clamp(16px, (100cqw - var(--blog-measure)) / 2 - 224px, 180px);
     display: grid;
-    grid-template-columns: 200px minmax(0, var(--blog-measure)) 200px;
-    justify-content: center;
-    column-gap: 40px;
+    grid-template-columns: minmax(0, 1fr) var(--blog-measure) minmax(0, 1fr);
+  }
+  .blog-root :is(.table-wrap, .bleed) {
+    --bleed-left: var(--room);
+    --bleed-right: var(--room);
   }
   .blog-root .note-main > article > :is(.note-head, .note-text) {
     grid-column: 2;
@@ -597,9 +750,11 @@
     grid-column: 3;
     grid-row: 1 / span 2;
     align-self: start;
+    width: 200px;
     max-height: calc(100vh - 56px);
-    margin-top: 8px;
+    margin: 8px 0 0 calc(var(--room) + 24px);
     overflow-y: auto;
     border-left: 1px solid var(--blog-border);
   }
 }
+
