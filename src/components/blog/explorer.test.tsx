@@ -68,6 +68,19 @@ describe("NoteSearch", () => {
     expect(screen.getByText("timeline")).toBeVisible();
   });
 
+  it("keeps the timeline, and says nothing, while the notes are loading", async () => {
+    let arrive!: (response: unknown) => void;
+    fetchMock.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
+    render(<NoteSearch>timeline</NoteSearch>);
+    type("stale");
+    expect(screen.getByText("timeline")).toBeVisible();
+    expect(screen.queryByRole("status")).toBeNull();
+
+    arrive({ ok: true, json: () => Promise.resolve(NOTES) });
+    await waitFor(() => expect(results()).toHaveLength(2));
+    expect(screen.getByText("timeline")).not.toBeVisible();
+  });
+
   it("walks the results with the arrows and clears with Escape", async () => {
     render(<NoteSearch />);
     field().focus();

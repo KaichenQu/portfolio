@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import type { Note } from "@/lib/devlog";
 import BlogIndex from "./page";
@@ -130,6 +130,22 @@ describe("BlogIndex", () => {
         .getAllByRole("link")
         .map((a) => a.getAttribute("href")),
     ).toEqual(["#m-2026-10", "#m-2026-06"]);
+  });
+
+  it("leads with the newest drawn note and keeps the newer ones in the timeline", () => {
+    const drawn = NOTES[1] as Note;
+    drawn.cover = { kind: "art", src: "/a.svg", width: 1200, height: 800 };
+    onTestFinished(() => void delete drawn.cover);
+    render(<BlogIndex />);
+    expect(document.querySelector(".index-lead")).toHaveAttribute(
+      "href",
+      "/blog/debug-mid",
+    );
+    expect(rows()).toEqual([
+      "debug-mid",
+      "design-new",
+      ...ALL.filter((slug) => !["debug-mid", "design-new"].includes(slug)),
+    ]);
   });
 
   it("filters everything by topic, and shows all of it for an unknown one", () => {

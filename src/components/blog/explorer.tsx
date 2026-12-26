@@ -133,7 +133,8 @@ export default function NoteSearch({
             })}
           </ol>
         )}
-        <div hidden={q !== ""}>{children}</div>
+        {/* Stays until there are results to put in its place. */}
+        <div hidden={q !== "" && notes !== undefined}>{children}</div>
       </div>
     </>
   );

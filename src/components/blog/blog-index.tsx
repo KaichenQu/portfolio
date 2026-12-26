@@ -16,7 +16,7 @@ import {
   topicIds,
 } from "./note-list";
 import { noteTitle } from "./note-title";
-import { PostArt } from "./post-art";
+import { hasCover, PostArt } from "./post-art";
 import { INITIAL_TOPIC_SCRIPT } from "./topic-filter";
 import "./blog-index.css";
 
@@ -102,7 +102,9 @@ export default function BlogIndex({ locale }: { locale: BlogLocale }) {
   ];
 
   const dated = notes.filter((n) => n.date && !SHELVES.includes(n.section));
-  const [lead, ...rest] = dated;
+  // The newest note with a drawing leads; without any drawing, the newest note.
+  const lead = dated.find(hasCover) ?? dated[0];
+  const rest = dated.filter((n) => n !== lead);
   const shelves = SECTIONS.map(([, section]) => ({
     section,
     id: `shelf-${section.replace(/ /g, "-")}`,
