@@ -97,7 +97,9 @@ const rows = () =>
 const topicNav = (name = "Topics") => screen.getByRole("navigation", { name });
 
 const ALL = [
-  // The lead, then the timeline, then the shelves.
+  // The lead, then the timeline, then the shelves. The lead is alone in its
+  // month here, so the month keeps its row.
+  "design-new",
   "design-new",
   "debug-mid",
   "design-mid",
@@ -135,7 +137,7 @@ describe("BlogIndex", () => {
       within(screen.getByRole("navigation", { name: "2026" }))
         .getAllByRole("link")
         .map((a) => a.getAttribute("href")),
-    ).toEqual(["#m-2026-10", "#m-2026-06"]);
+    ).toEqual(["#m-2026-11", "#m-2026-10", "#m-2026-06"]);
   });
 
   it("leads with the newest drawn note and keeps the newer ones in the timeline", () => {
@@ -173,6 +175,7 @@ describe("BlogIndex", () => {
     ).toBeInTheDocument();
     expect(rows()).toEqual([
       "design-new",
+      "design-new",
       "debug-mid",
       "map",
       "pattern",
@@ -186,7 +189,13 @@ describe("BlogIndex", () => {
 
     history.replaceState(null, "", "/blog?topic=second-map");
     rerender(<BlogIndex />);
-    expect(rows()).toEqual(["design-new", "second-map", "term", "term-2"]);
+    expect(rows()).toEqual([
+      "design-new",
+      "design-new",
+      "second-map",
+      "term",
+      "term-2",
+    ]);
 
     history.replaceState(null, "", "/blog?topic=unknown");
     rerender(<BlogIndex />);
@@ -201,6 +210,7 @@ describe("BlogIndex", () => {
         (summary) => summary.textContent,
       ),
     ).toEqual([
+      "Nov 1",
       "Oct 1",
       "Maps 1",
       "Techniques 1",
@@ -224,6 +234,7 @@ describe("BlogIndex", () => {
       }),
     ).toBeInTheDocument();
     expect(rows()).toEqual([
+      "design-new",
       "design-new",
       "debug-mid",
       "map",

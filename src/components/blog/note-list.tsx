@@ -121,17 +121,24 @@ export function Timeline({
   locale = "en",
   topicsOf,
   fold = false,
-}: RowsProps & { fold?: boolean }) {
+  lead,
+}: RowsProps & { fold?: boolean; lead?: Note }) {
   const rows = (items: Note[]) => (
     <NoteRows notes={items} locale={locale} topicsOf={topicsOf} />
   );
   const years = byMonth(notes).map(([year, months]) => ({
     year,
-    months: months.map(([month, items]) => ({
-      month,
-      label: monthName(items[0].date!, locale),
-      items,
-    })),
+    months: months.map(([month, all]) => {
+      // The lead is shown above, so its month counts it without a row; alone
+      // in its month, it keeps the row rather than leave the fold empty.
+      const extra = lead && all.length > 1 && all.includes(lead) ? 1 : 0;
+      return {
+        month,
+        label: monthName(all[0].date!, locale),
+        items: extra ? all.filter((note) => note !== lead) : all,
+        extra,
+      };
+    }),
   }));
   if (fold) return <FoldedYears years={years} rows={rows} locale={locale} />;
   return years.map(({ year, months }) => (

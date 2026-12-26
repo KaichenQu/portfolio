@@ -17,6 +17,7 @@ import {
 import KeepOpen from "./keep-open";
 import { noteTitle } from "./note-title";
 import { hasCover, PostArt } from "./post-art";
+import { INITIAL_TOPIC_SCRIPT } from "./topic-filter";
 import TopicView from "./topic-view";
 import "./blog-index.css";
 
@@ -102,14 +103,15 @@ export default function BlogIndex({ locale }: { locale: BlogLocale }) {
   const dated = notes.filter((n) => n.date && !SHELVES.includes(n.section));
   // The newest note with a drawing leads; without any drawing, the newest note.
   const lead = dated.find(hasCover) ?? dated[0];
-  const rest = dated.filter((n) => n !== lead);
   const shelved = notes.filter((n) => !dated.includes(n));
   // Under a topic: hide the months and the lead outside it, show its map's link.
+  // Until the client view is built, hide the All view's other rows and folds.
   const topicStyles = [{ id: 0, count: total }, ...topics]
     .map(({ id, count }) => {
       const root = `.blog-index[data-topic="${id}"]`;
       const hidden = id
-        ? `${root} [data-topics]:is(.index-lead, .index-jumps, .index-jumps li):not([data-topics~="${id}"]) { display: none; }\n`
+        ? `${root} [data-topics]:is(.index-lead, .index-jumps, .index-jumps li):not([data-topics~="${id}"]) { display: none; }\n` +
+          `${root} [data-view="all"] li:not([data-topics~="${id}"]), ${root} [data-view="all"] :is(details, section):not(:has(li[data-topics~="${id}"])) { display: none; }\n`
         : "";
       const shown = [
         `${root} [data-topic-link="${id}"]`,
@@ -164,9 +166,10 @@ export default function BlogIndex({ locale }: { locale: BlogLocale }) {
             <style>{".blog-index [data-topic-tabs] { display: none; }"}</style>
             {topicNav(true)}
           </noscript>
+          <script dangerouslySetInnerHTML={{ __html: INITIAL_TOPIC_SCRIPT }} />
         </>
       )}
-      {byMonth(rest).map(([year, months]) => (
+      {byMonth(dated).map(([year, months]) => (
         <nav
           key={year}
           className="index-jumps"
@@ -232,7 +235,13 @@ export default function BlogIndex({ locale }: { locale: BlogLocale }) {
           </NextLink>
         )}
         <div data-view="all">
-          <Timeline notes={rest} locale={locale} topicsOf={topicsOf} fold />
+          <Timeline
+            notes={dated}
+            lead={lead}
+            locale={locale}
+            topicsOf={topicsOf}
+            fold
+          />
           <Shelves notes={shelved} locale={locale} topicsOf={topicsOf} />
         </div>
         <Suspense fallback={null}>

@@ -57,7 +57,12 @@ export default function KeepOpen() {
       if (!target) return;
       event.preventDefault();
       openFolds(target);
-      const focus = target.querySelector("summary") ?? target;
+      // Only a fold hands focus to its line; any other target, the skip link's
+      // included, takes it itself.
+      const focus =
+        target instanceof HTMLDetailsElement
+          ? target.querySelector("summary")!
+          : (target as HTMLElement);
       focus.focus({ preventScroll: true });
       target.scrollIntoView();
     };

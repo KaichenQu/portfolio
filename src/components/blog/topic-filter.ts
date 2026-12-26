@@ -20,3 +20,7 @@ export function syncTopicFilter(root: HTMLElement | null, search: string) {
   else if (tab.right > viewport.right)
     strip.scrollLeft += tab.right - viewport.right;
 }
+
+// The index HTML is static. Set the selection while the page is parsed, so a
+// direct link paints its topic before any script file arrives.
+export const INITIAL_TOPIC_SCRIPT = `(${syncTopicFilter})(document.currentScript.closest("[data-blog-index]"), location.search)`;

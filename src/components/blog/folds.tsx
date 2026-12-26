@@ -41,7 +41,13 @@ function Fold({
 /** Rows the newest month shows before its own toggle. */
 const MONTH_ROWS = 12;
 
-export type Month<T> = { month: string; label: string; items: T[] };
+/** `extra` counts a note of the month shown elsewhere. */
+export type Month<T> = {
+  month: string;
+  label: string;
+  items: T[];
+  extra?: number;
+};
 
 /**
  * Newest first. The newest year is open ground; any earlier one is a line. Only
@@ -60,7 +66,7 @@ export function FoldedYears<T>({
   idPrefix?: string;
 }) {
   return years.map(({ year, months }, y) => {
-    const folds = months.map(({ month, label, items }, m) => {
+    const folds = months.map(({ month, label, items, extra = 0 }, m) => {
       const id = `${idPrefix}m-${month}`;
       const newest = y === 0 && m === 0;
       const shown = newest ? items.slice(0, MONTH_ROWS) : items;
@@ -71,7 +77,7 @@ export function FoldedYears<T>({
           id={id}
           data-month={month}
           label={label}
-          count={items.length}
+          count={items.length + extra}
           open={newest}
           heading="h3"
           className="note-month"
@@ -104,7 +110,10 @@ export function FoldedYears<T>({
         key={year}
         id={`${idPrefix}y-${year}`}
         label={year}
-        count={months.reduce((n, month) => n + month.items.length, 0)}
+        count={months.reduce(
+          (n, month) => n + month.items.length + (month.extra ?? 0),
+          0,
+        )}
         heading="h2"
         className="note-past"
       >

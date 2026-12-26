@@ -258,12 +258,14 @@
 }
 .note-fold > summary::after {
   content: "+";
+  content: "+" / "";
   margin-left: auto;
   color: var(--blog-muted);
   font: 400 16px var(--blog-mono);
 }
 .note-fold[open] > summary::after {
   content: "\2212";
+  content: "\2212" / "";
 }
 .note-fold > summary:hover::after {
   color: var(--blog-accent-ink);
@@ -275,7 +277,7 @@
 .note-shelf.note-fold > summary > h2 {
   min-width: 128px;
 }
-.note-shelf.note-fold:first-of-type {
+.note-shelf.note-fold:not(.note-shelf ~ .note-shelf) {
   margin-top: 28px;
 }
 .index-rows {
