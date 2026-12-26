@@ -92,8 +92,8 @@ export default async function Image({
         width: "100%",
         height: "100%",
         display: "flex",
-        background: "#faf9f5",
-        color: "#141413",
+        background: "#f9fafb",
+        color: "#111827",
         fontFamily: "sans",
         fontSize: 28,
       }}
@@ -107,13 +107,12 @@ export default async function Image({
           justifyContent: "space-between",
         }}
       >
-        <div style={{ display: "flex", fontFamily: "serif", fontSize: 36 }}>
+        <div style={{ display: "flex", color: "#0369a1", fontSize: 36 }}>
           DevLog
         </div>
         <div
           style={{
             display: "flex",
-            fontFamily: "serif",
             fontSize: length > 110 ? 36 : length > 70 ? 42 : 52,
             lineHeight: 1.16,
             letterSpacing: "-0.014em",
@@ -121,7 +120,7 @@ export default async function Image({
         >
           {note.title.replace(/ (\S+)$/, "\u00a0$1")}
         </div>
-        <div style={{ display: "flex", color: "#5e5d59" }}>
+        <div style={{ display: "flex", color: "#4b5563" }}>
           kelsonqu.com/blog
         </div>
       </div>
@@ -130,7 +129,6 @@ export default async function Image({
     {
       ...size,
       fonts: [
-        { name: "serif", data: read("app/blog/[slug]/og-serif.ttf") },
         { name: "sans", data: read("app/blog/[slug]/og-sans.ttf") },
       ],
     },

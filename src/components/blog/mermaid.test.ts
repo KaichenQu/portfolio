@@ -3,7 +3,7 @@ import { readableClasses } from "./mermaid";
 
 it("gives a pale-filled class dark text unless it sets its own", () => {
   expect(readableClasses("  classDef bad fill:#fdd,stroke:#c00;")).toBe(
-    "  classDef bad fill:#fdd,stroke:#c00,color:#141413",
+    "  classDef bad fill:#fdd,stroke:#c00,color:#111827",
   );
   const own = "classDef fix fill:#dfd,color:#030";
   expect(readableClasses(own)).toBe(own);

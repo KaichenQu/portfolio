@@ -31,11 +31,11 @@ async function picture(section: Section, covered: boolean) {
 it("draws a case's cover in the theme's own colours", async () => {
   const { src } = (await picture("Debug cases", true)).props;
   const svg = Buffer.from(src.split(",")[1], "base64").toString();
-  expect(svg).toContain("#e6d8c0");
+  expect(svg).toContain("#fde6d3");
   expect(svg).not.toMatch(/var\(|undefined/);
 });
 
 it("puts a lesson's icon on the lesson tint", async () => {
   const { style } = (await picture("Lessons", false)).props;
-  expect(style.background).toBe("#ecdfb9");
+  expect(style.background).toBe("#fde6d3");
 });

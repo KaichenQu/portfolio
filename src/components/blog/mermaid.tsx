@@ -8,26 +8,28 @@ import { useTheme } from "@/containers/theme-context";
 let seq = 0;
 
 /** The blog's colours and font, read from the page: Mermaid needs values, not CSS variables. */
-function blogTheme(root: Element) {
+function blogTheme(root: Element, dark: boolean) {
   const style = getComputedStyle(root);
   const token = (name: string) => style.getPropertyValue(`--blog-${name}`).trim();
   const [text, surface, border] = ["text", "surface", "border-strong"].map(token);
+  // Label and node fills must be opaque, or the edges show through them.
+  const solid = dark ? "#1b2231" : "#ffffff";
   return {
     fontFamily: style.fontFamily,
     fontSize: "15px",
     background: surface,
     textColor: text,
     lineColor: token("muted"),
-    primaryColor: token("bg"),
+    primaryColor: solid,
     primaryTextColor: text,
     primaryBorderColor: token("faint"),
-    secondaryColor: token("sage-soft"),
+    secondaryColor: token("accent-soft"),
     tertiaryColor: surface,
     tertiaryBorderColor: border,
     clusterBkg: surface,
     clusterBorder: border,
-    edgeLabelBackground: surface,
-    noteBkgColor: token("art-leaf"),
+    edgeLabelBackground: solid,
+    noteBkgColor: token("accent-soft"),
     noteTextColor: text,
     noteBorderColor: border,
     dropShadow: "none",
@@ -44,7 +46,7 @@ export const readableClasses = (source: string) =>
     .replace(/(^\s*(?:classDef|class\s+\S+)\s+|:::)root\b/gm, "$1rootNode")
     .replace(
       /^(\s*classDef (?!.*\bcolor:).*\bfill:.*?);?\s*$/gm,
-      "$1,color:#141413",
+      "$1,color:#111827",
     );
 
 /** Renders every `.mermaid` block inside `#note-body`; mounted only on pages that have one. */
@@ -60,7 +62,10 @@ export default function Mermaid({ locale = "en" }: { locale?: BlogLocale }) {
       // Mermaid sizes boxes by measuring text, so the font has to be there first.
       await document.fonts?.ready;
       if (cancelled || !blocks.length) return;
-      const themeVariables = blogTheme(blocks[0].closest(".blog-root")!);
+      const themeVariables = blogTheme(
+        blocks[0].closest(".blog-root")!,
+        theme === "dark",
+      );
       mermaid.initialize({
         startOnLoad: false,
         securityLevel: "strict",
