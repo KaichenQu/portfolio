@@ -74,10 +74,15 @@ const fontFaces = () =>
  * Lays a link over the drawn diagram, to a standalone page of it, and returns that page's URL.
  * Over it, not around it: a link's name would stand in for the diagram's own text.
  */
-export function linkFullSize(el: HTMLElement, label: string, background: string) {
+export function linkFullSize(
+  el: HTMLElement,
+  locale: BlogLocale,
+  background: string,
+) {
+  const label = locale === "zh-Hans" ? "查看大图" : "Open diagram full size";
   // Mermaid sized each label for the site's font: bring it, and let a label run over its box.
   const style = `body{background:${background}}foreignObject{overflow:visible}${fontFaces()}`;
-  const page = zoomPage(label, el.querySelector("svg")!.outerHTML, style);
+  const page = zoomPage(locale, label, el.querySelector("svg")!.outerHTML, style);
   const url = URL.createObjectURL(new Blob([page], { type: "text/html" }));
   const link = document.createElement("a");
   link.className = "figure-zoom";
@@ -134,7 +139,7 @@ export default function Mermaid({ locale = "en" }: { locale?: BlogLocale }) {
           urls.push(
             linkFullSize(
               el,
-              locale === "zh-Hans" ? "查看大图" : "Open diagram full size",
+              locale,
               theme === "dark" ? "#1b2231" : "#ffffff",
             ),
           );

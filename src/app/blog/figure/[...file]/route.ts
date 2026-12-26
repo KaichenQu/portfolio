@@ -18,12 +18,22 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ file: string[] }> },
 ) {
-  const name = `${(await params).file.join("/")}.svg`;
+  const { file } = await params;
+  const name = `${file.join("/")}.svg`;
   const svg = fs.readFileSync(path.join(DIAGRAMS_DIR, name), "utf8");
-  const title = /<title[^>]*>([^<]*)<\/title>/.exec(svg)?.[1] ?? name;
+  // The SVG's own title is already markup; a file name is not.
+  const title =
+    /<title[^>]*>([^<]*)<\/title>/.exec(svg)?.[1] ??
+    name.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
   const alt = title.replaceAll('"', "&quot;");
+  // Encoded by segment: a `#` or a quote in a name would cut the address short.
+  const src = `/blog/diagrams/${file.map(encodeURIComponent).join("/")}.svg`;
   return new Response(
-    zoomPage(title, `<img src="/blog/diagrams/${name}" alt="${alt}">`),
+    zoomPage(
+      file[0] === "zh" ? "zh-Hans" : "en",
+      title,
+      `<img src="${src}" alt="${alt}">`,
+    ),
     { headers: { "content-type": "text/html; charset=utf-8" } },
   );
 }

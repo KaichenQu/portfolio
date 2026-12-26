@@ -18,12 +18,12 @@ it("lays a link over a drawn diagram, to a page of it that fits a phone", async 
   el.innerHTML =
     '<svg viewBox="0 0 10 10"><foreignObject><div>a<br>b</div></foreignObject></svg>';
 
-  expect(linkFullSize(el, "Open diagram full size", "#ffffff")).toBe("blob:x");
+  expect(linkFullSize(el, "zh-Hans", "#ffffff")).toBe("blob:x");
 
   // Beside the drawing, so the link's name does not replace the drawing's text.
   const link = el.querySelector("svg + a.figure-zoom")!;
   expect(link.getAttribute("href")).toBe("blob:x");
-  expect(link.getAttribute("aria-label")).toBe("Open diagram full size");
+  expect(link.getAttribute("aria-label")).toBe("查看大图");
   expect(link.childNodes).toHaveLength(0);
   expect(blob.type).toBe("text/html");
   const page = await new Promise<string>((done) => {
@@ -31,6 +31,7 @@ it("lays a link over a drawn diagram, to a page of it that fits a phone", async 
     reader.onload = () => done(String(reader.result));
     reader.readAsText(blob);
   });
+  expect(page).toContain('<html lang="zh-Hans">');
   expect(page).toContain('content="width=device-width, initial-scale=1"');
   expect(page).toContain("foreignObject{overflow:visible}");
   expect(page).toContain(
