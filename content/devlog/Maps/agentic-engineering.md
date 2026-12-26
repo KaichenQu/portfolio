@@ -4,7 +4,7 @@ tags: [moc, claude-code, multi-agent, context-engineering, hooks, mcp, llm]
 ---
 # Agentic engineering
 
-21 notes. Cross-cuts `Cases/`, `Agents/`, `Glossary/`.
+23 notes. Cross-cuts `Cases/`, `Agents/`, `Glossary/`.
 
 ![Effective config, hook logs and cross-pane ownership checks expose three different sources of agent failures.](../Diagrams/agentic-engineering.control-surfaces.svg)
 
@@ -39,6 +39,10 @@ A guard that is too broad and a guard that silently does nothing fail identicall
 ## Guardrails that live in the server, not the prompt
 
 - [[post-edit-formatter-drops-an-import-added-before-its-use]] — the hook that turned a two-step edit into a `NameError`
+
+## Model service readiness
+
+- [[probe-every-routed-model-after-deploy]] — send one real request per routed model in deploy and health checks
 
 ## Terms
 

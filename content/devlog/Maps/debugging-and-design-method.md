@@ -4,7 +4,7 @@ tags: [moc, debug, design, method]
 ---
 # Debugging and design method
 
-27 notes, grouped by method: how a failure was narrowed down, how a fix was checked, and what
+29 notes, grouped by method: how a failure was narrowed down, how a fix was checked, and what
 decided a design. The other maps group them by topic.
 
 ![Debugging narrows the suspect range, verification compares the same evidence, and design puts rules at the boundaries that own them.](../Diagrams/debugging-and-design-method.mechanism-groups.svg)
@@ -19,6 +19,7 @@ decided a design. The other maps group them by topic.
 ## Making failures visible
 
 - [[digest-keyed-rules-go-stale-when-the-file-bytes-change]] — a digest lookup can only miss; test with the identity the entry point hands out
+- [[probe-every-routed-model-after-deploy]] — probe every routed model with a real request after deploy instead of trusting container health or login status
 
 ## Design judgement
 

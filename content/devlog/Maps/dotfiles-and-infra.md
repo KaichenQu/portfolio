@@ -4,7 +4,7 @@ tags: [moc, infra, chezmoi, config, shell, cron, macos, security]
 ---
 # Dotfiles and infrastructure
 
-31 notes, the largest cluster. Cross-cuts `Cases/`, `Agents/`, `Glossary/`.
+33 notes, the largest cluster. Cross-cuts `Cases/`, `Agents/`, `Glossary/`.
 
 ![A generated config, the process’s exit or network evidence, and the delivery path need separate checks to explain infrastructure failures.](../Diagrams/dotfiles-and-infra.mechanism-groups.svg)
 
@@ -52,4 +52,8 @@ closed by the accepted-login list; the capacity question is `MaxStartups` agains
 
 - [[2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits]] — 368 ms TCP + TLS floor out of 555 ms live TTFB, precompressed Brotli/gzip assets, proxy re-encoding 206 Range responses despite `no-transform`, and SQLite migration hardening
 - [[sqlite-migrations-must-survive-rollback-and-index-drift]] — idempotent rollback-safe flag refreshes and `sqlite_schema` index reconciliation for `INDEXED BY`
+
+## Timeout budgets and readiness checks
+
+- [[probe-every-routed-model-after-deploy]] — send one real request per routed model in deploy and health checks, and verify the account plan claim before rolling back
 
