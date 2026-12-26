@@ -4,7 +4,7 @@ tags: [moc, debug, design, method]
 ---
 # 调试与设计方法
 
-共 41 篇，收的都是能复用、不绑在某次事故上的做法。其他索引按专题串案例，这里只串方法。
+共 43 篇，收的都是能复用、不绑在某次事故上的做法。其他索引按专题串案例，这里只串方法。
 
 ![调试缩小可疑范围，验证对照相同证据，设计将规则放到负责它的边界。](../Diagrams/debugging-and-design-method.mechanism-groups.svg)
 
@@ -26,6 +26,7 @@ tags: [moc, debug, design, method]
 - [[zh/Cases/Debug/2026-12-21-local-pre-push-gate-fails-under-load-on-two-frontend-tests|2026-12-21-local-pre-push-gate-fails-under-load-on-two-frontend-tests]]：pre-push 关卡只在 CPU 有负载时失败：`beforeAll` 里的懒加载预取算进 `hookTimeout`，真实请求在 teardown 后才落地
 - [[zh/Techniques/vitest-flakes-under-cpu-load|vitest-flakes-under-cpu-load]]：用 busy loop 复现，再给可疑阶段加仪表，而不是调大超时
 - [[zh/Glossary/repro|repro]] · [[zh/Glossary/RCA|RCA]]
+- [[zh/Agents/measure-alternating-pairs-before-calling-a-regression|measure-alternating-pairs-before-calling-a-regression]]：说变慢了之前，两边交替多测几次。
 
 ## 显性失败
 
@@ -45,6 +46,7 @@ tags: [moc, debug, design, method]
 - [[zh/Agents/sqlite-migrations-must-survive-rollback-and-index-drift|sqlite-migrations-must-survive-rollback-and-index-drift]]：SQLite 派生迁移标志每次开库都刷新，带 `INDEXED BY` 的索引对照 `sqlite_schema` 自动删建。
 - [[zh/Cases/Design/2026-12-20-agent-stages-bound-to-tracker-status-and-a-fable-advisor|2026-12-20-agent-stages-bound-to-tracker-status-and-a-fable-advisor]]：跨看板状态保持单会话、按阶段拆分按需规则文件，并用受 guard 约束的只读子代理替代即将弃用的内置 advisor。
 - [[zh/Cases/Design/2026-12-25-blog-redesign-built-by-three-agents-on-one-contract|2026-12-25-blog-redesign-built-by-three-agents-on-one-contract]]：真实浏览器调研、三套可交互 HTML 样稿、代码化确定性 SVG 生成，以及 96 个文件前端改版上的红基线比对验证。
+- [[zh/Cases/Design/2026-12-25-rewriting-seventy-notes-so-a-newcomer-can-follow-them|2026-12-25-rewriting-seventy-notes-so-a-newcomer-can-follow-them]]：脚本查不出语气分量的变化，要靠逐句对照；评文字要换一个模型。
 
 ## 跨请求的先查后做
 

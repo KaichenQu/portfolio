@@ -4,7 +4,7 @@ tags: [moc, debug, design, method]
 ---
 # Debugging and design method
 
-45 notes. The reusable procedure notes that no single incident owns; the case-specific maps
+47 notes. The reusable procedure notes that no single incident owns; the case-specific maps
 link to the cases, this one links to the method.
 
 ![Debugging narrows the suspect range, verification compares the same evidence, and design puts rules at the boundaries that own them.](../Diagrams/debugging-and-design-method.mechanism-groups.svg)
@@ -28,6 +28,7 @@ link to the cases, this one links to the method.
 - [[vitest-flakes-under-cpu-load]] — busy loops to reproduce the flake, then instrument the suspect phase instead of raising the timeout
 - [[test-embedded-ui-under-the-hosts-iframe-sandbox]] — serve embedded UI tests with the host's `Content-Security-Policy: sandbox ...` header so iframe restrictions fail in CI rather than live
 - [[repro]] · [[RCA]]
+- [[measure-alternating-pairs-before-calling-a-regression]] — one run per side is not a slowdown
 
 ## Making failures visible
 
@@ -47,6 +48,7 @@ link to the cases, this one links to the method.
 - [[sqlite-migrations-must-survive-rollback-and-index-drift]] — refresh derived migration flags on every open and repair stale `sqlite_schema` index SQL before pinned `INDEXED BY` queries run
 - [[2026-12-20-agent-stages-bound-to-tracker-status-and-a-fable-advisor]] — keeping one session per issue across tracker statuses, splitting on-demand rules by stage, and replacing a deprecated built-in advisor with a guarded read-only subagent
 - [[2026-12-25-blog-redesign-built-by-three-agents-on-one-contract]] — real-browser research, three live HTML mocks, deterministic SVG generation as code, and red-baseline diff verification on a 96-file front-end redesign
+- [[2026-12-25-rewriting-seventy-notes-so-a-newcomer-can-follow-them]] — a script holds numbers still but a dropped hedge passes it; judge prose on a different model too
 
 ## Check-then-act across requests
 
