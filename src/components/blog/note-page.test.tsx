@@ -33,10 +33,16 @@ const notes = [
 
 vi.mock("@/lib/devlog", () => ({
   getNotes: () => notes,
-  getNote: (slug: string) => notes.find((n) => n.slug === slug),
+  getNote: (slug: string) =>
+    notes.find((n) => n.slug === slug) ??
+    (slug === "related" ? { ...notes[0], slug } : undefined),
   getBacklinks: () => [notes[0], notes[3]],
   renderNote: ({ slug }: Note) => ({
-    html: '<p>One <code>UPDATE</code> waits.</p><h2 id="fix">Fix</h2><figure class="code-block"><pre>x\n</pre><button class="code-copy" aria-label="Copy code"></button></figure>',
+    html:
+      '<p>One <code>UPDATE</code> waits.</p><h2 id="fix">Fix</h2><figure class="code-block"><pre>x\n</pre><button class="code-copy" aria-label="Copy code"></button></figure>' +
+      (slug === "related"
+        ? '<h2 id="related">Related</h2><ul></ul>'
+        : ""),
     toc: [
       { depth: 2, id: "fix", text: "Fix" },
       ...(slug === "middle"
@@ -54,19 +60,19 @@ const show = async (slug: string, locale: BlogLocale = "en") =>
 describe("note page", () => {
   it("heads a case that has a cover with it, and leaves other notes without a picture", async () => {
     const drawn = await show("2026-07-13-stl-viewer-retry-button-does-nothing");
-    const banner = drawn.container.querySelector(".note-head > .note-banner")!;
-    expect(banner).toHaveAttribute("data-kind", "debug");
-    expect(banner).toHaveAttribute("aria-hidden", "true");
-    expect(banner.querySelector("use")).toHaveAttribute(
+    const mark = drawn.container.querySelector(".note-head > .note-mark")!;
+    expect(mark).toHaveAttribute("data-kind", "debug");
+    expect(mark).toHaveAttribute("aria-hidden", "true");
+    expect(mark.querySelector("use")).toHaveAttribute(
       "href",
       expect.stringMatching(/#cover$/),
     );
-    // Without it the banner shrinks the cover instead of cutting it.
-    expect(banner.querySelector("use")).toHaveAttribute("height", "800");
+    // Without it the mark shrinks the cover instead of showing all of it.
+    expect(mark.querySelector("use")).toHaveAttribute("height", "800");
     drawn.unmount();
 
     const { container } = await show("term");
-    expect(container.querySelector(".note-banner")).toBeNull();
+    expect(container.querySelector(".note-mark")).toBeNull();
     expect(container.querySelector(".note-head svg")).toBeNull();
   });
 
@@ -82,8 +88,15 @@ describe("note page", () => {
       "Solved",
       "2026-12-20",
       "4 min read",
-      "#ci",
     ]);
+  });
+
+  it("puts the tags after the text, above Related", async () => {
+    const { container } = await show("related");
+    const order = [...container.querySelectorAll(".note-text h2, .note-end-tags")]
+      .map((e) => e.textContent)
+      .slice(0, 3);
+    expect(order).toEqual(["Fix", "#ci", "Related"]);
   });
 
   it("steps between debug and design cases in time order, skipping other sections", async () => {
@@ -101,7 +114,7 @@ describe("note page", () => {
 
   it("leaves out facts and neighbours a note does not have", async () => {
     const { container } = await show("term");
-    expect(meta(container)).toEqual([expect.any(String), "4 min read", "#ci"]);
+    expect(meta(container)).toEqual([expect.any(String), "4 min read"]);
     expect(
       screen.queryByRole("navigation", { name: "Previous and next" }),
     ).toBeNull();
