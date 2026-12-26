@@ -60,7 +60,7 @@ export type Note = {
   type?: string;
   date?: string;
   tags: string[];
-  /** Recall phrases in this edition's language, searched and never shown as text. */
+  /** Recall phrases in this edition's language: searched, and shown only as a matched snippet. */
   aliases: string[];
   status?: string;
   description: string;
