@@ -14,5 +14,4 @@ Example usage:
 > The attachment cache has `enforceCacheMaxBytes` as a backstop, capped at 512 MB, so it needs no extra GC. kimi's session directory has no cap at all — 13 MB over 5 days — that's where cleanup actually belongs.
 
 ## Related
-- [[2026-08-13-feishu-image-blocked-by-overbroad-guard]]
 - [[TTL]]

@@ -10,7 +10,7 @@ publish: true
 
 The structure assistant proposes CAD edits as cards, and each card the user confirms is submitted through a chain of six steps. If a response gets lost on the way, the browser doesn't know what the server actually created. It has to carry on from there without creating the same request twice.
 
-The browser now saves every id the server returns before it sends the next step, so the ids it holds show the most the server can have. Three decisions follow from that. The card's content is frozen before the first request, giving up on a card asks the server first, and structure edit jobs stop taking the single execution slot each task has. The first two are merged. The third was a separate change, still in progress when I wrote this. The technique has its own note, [[persist-id-before-next-step]].
+The browser now saves every id the server returns before it sends the next step, so the ids it holds show the most the server can have. Three decisions follow from that. The card's content is frozen before the first request, giving up on a card asks the server first, and structure edit jobs stop taking the single execution slot each task has. The first two are merged. The third was a separate change, still in progress when I wrote this.
 
 ## Method
 
@@ -98,7 +98,6 @@ When a regenerated file flips something unrelated, suspect the generator. This t
 
 ## Related
 
-- [[persist-id-before-next-step]]
 - [[regenerated-contract-nondeterministic-enum-order]]
 - [[2026-10-15-structure-run-parallelism-capacity]]
 - [[Idempotency key]] · [[Lease]]

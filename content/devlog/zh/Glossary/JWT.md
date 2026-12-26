@@ -13,7 +13,3 @@ tags: [glossary, auth]
 用例：
 
 > TradingView 的 `auth_token` 是 JWT，实际有效期看 `exp` 声明，文档里写的「约 4 小时」只是估算。
-
-## 相关
-
-- [[zh/Cases/Debug/2026-07-08-tradingview-auth-token-no-longer-a-cookie|2026-07-08-tradingview-auth-token-no-longer-a-cookie]]

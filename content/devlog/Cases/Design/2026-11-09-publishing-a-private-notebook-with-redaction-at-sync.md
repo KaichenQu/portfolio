@@ -91,8 +91,4 @@ An address in a constant is no proof that the host exists. Three pull requests, 
 - [[site-url-constant-is-not-proof-the-host-resolves]]
 - [[npm-ci-eperm-inside-the-command-sandbox]]
 - [[git-add-multi-pathspec-fails-atomically]]
-- [[config-on-disk-is-not-config-in-effect]]
-- [[reproduce-before-fixing-verify-after]]
-- [[yagni-and-designing-for-present-requirements]]
-- [[2026-06-29-chezmoi-plaintext-secrets-to-age-encryption]]
 - [[DNS]] · [[SEO]] · [[PR]]

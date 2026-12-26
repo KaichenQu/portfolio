@@ -13,7 +13,3 @@ tags: [glossary, testing]
 用例：
 
 > UI 改完跑一遍 Playwright e2e 套件，确认新设置对话框和 watchlist 抽屉从头到尾都能用。
-
-## 相关
-
-- [[zh/Cases/Design/2026-07-10-quiet-desk-redesign-four-parallel-agents|2026-07-10-quiet-desk-redesign-four-parallel-agents]]

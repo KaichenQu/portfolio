@@ -51,7 +51,7 @@ Separately, Ubicloud's more expensive premium machines were turned off. Two full
 
 B won because the shared parts in A are where the earlier incidents came from. The four old runners shared one temp directory and one Docker, the temp directory had filled up on 12/01, and 160 leftover Docker volumes had built up before that. GitHub's documentation also recommends one-job runners over permanent ones for autoscaling. C saves almost nothing. The one job worth moving there was the Claude review workflow, which went to GitHub's own runners and the plan's included minutes.
 
-B has a limit. OrbStack machines share one kernel, and its documentation says they "aren't a full security boundary".
+B has a limit. OrbStack machines share one kernel, and its documentation says they "aren't a full security boundary". In the first self-hosted setup, which this one replaced, a probe inside the virtual machine before it was isolated could read the Mac's home folder, and the Mac's system folders were mounted with write access. It could also see the storage of other virtual machines, including databases and a bot's keys.
 
 ## The dropped rescue
 
@@ -125,11 +125,8 @@ A slot taken out of the published count has to keep serving for a while, because
 
 ## Related
 
-- [[2026-10-13-mac-mini-ci-runners-in-an-isolated-orbstack-vm]] (the first self-hosted setup this replaced)
 - [[2026-10-26-self-hosted-ci-on-shared-mac-mini]] (the shared Mac mini and its runner budget)
 - [[2026-10-24-plaid-item-removal-retry-after-verification]] (another design where each review round found a flaw in the last fix)
 - [[2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits]] (parallel workers and independent reviews)
-- [[2026-06-19-teardown-by-prefix-instead-of-exact-name]] (the cleanup side: uninstalling deletes by name prefix and checks what remains)
-- [[look-up-prior-art-before-designing-job-recovery]] · [[test-fixture-must-not-suppress-the-path-under-test]] · [[triage-review-findings-then-recheck-a-closed-list]]
-- [[config-on-disk-is-not-config-in-effect]]
+- [[look-up-prior-art-before-designing-job-recovery]] · [[test-fixture-must-not-suppress-the-path-under-test]]
 - [[CI-CD]] · [[PR]] · [[JIT]] · [[e2e]]

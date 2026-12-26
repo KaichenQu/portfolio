@@ -41,5 +41,3 @@ tree", and `.env.example` is a committed template with no secrets in it at all.
 - Expect this on any hook-driven `git commit`: the failure surfaces as the hook's error
   (`lint-staged` aborting), not as a permission error, so read the whole chain before
   concluding the hook itself is broken.
-
-**Source**: ▒▒▒▒▒▒▒▒ (full case, with the investigation timeline).

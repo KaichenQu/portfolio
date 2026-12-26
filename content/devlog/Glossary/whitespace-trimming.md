@@ -17,4 +17,3 @@ Example usage:
 
 ## Related
 - [[chezmoi]]
-- [[2026-06-29-chezmoi-platform-template-breaks-decryption]]

@@ -82,5 +82,4 @@ Read parallel timings against both baselines. The time of a single run shows wha
 ## Related
 
 - [[2026-11-04-structure-assistant-submit-recovery-and-abandon]]
-- [[yagni-and-designing-for-present-requirements]]
 - [[Lease]] · [[PR]]

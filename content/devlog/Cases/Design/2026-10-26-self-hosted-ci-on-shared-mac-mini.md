@@ -35,7 +35,7 @@ October's usage shows where the free allowance of 2000 minutes a month went. Pul
 | Pull requests, short set of tests | 200 | 2020 | 11 min |
 | Pushes to the main branch, full set | 105 | 1908 | 23 min |
 
-The Mac mini was already in use. It ran the tests of another repository in a virtual machine ([[2026-10-13-mac-mini-ci-runners-in-an-isolated-orbstack-vm]]), with six runners, which are the programs that pick up test jobs. All its virtual machines share one memory pool of 24 GB, out of the machine's 48 GB.
+The Mac mini was already in use. It ran the tests of another repository in a virtual machine, with six runners, which are the programs that pick up test jobs. All its virtual machines share one memory pool of 24 GB, out of the machine's 48 GB.
 
 ## Options
 
@@ -118,5 +118,4 @@ On your own runner, keep tool caches out of the checked-out code and prefer the 
 
 ## Related
 
-- [[2026-10-13-mac-mini-ci-runners-in-an-isolated-orbstack-vm]] (the earlier virtual machine on the same Mac mini)
 - [[CI-CD|CI/CD]] · [[PR]] · [[Playwright]] · [[regression]] · [[e2e]]

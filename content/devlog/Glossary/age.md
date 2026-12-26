@@ -20,4 +20,3 @@ age -d -i key.txt x.age        # decrypt
 
 ## Related
 - [[chezmoi]]
-- [[2026-06-29-chezmoi-plaintext-secrets-to-age-encryption]]

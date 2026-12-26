@@ -13,5 +13,4 @@ tags: [glossary]
 
 ## 相关
 
-- [[zh/Techniques/fail2ban-escalating-ban-formula|fail2ban-escalating-ban-formula]]
 - [[zh/Cheatsheets/process-network|process-network]]

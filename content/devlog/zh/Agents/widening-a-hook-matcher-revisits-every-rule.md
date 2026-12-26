@@ -20,5 +20,3 @@ aliases: [钩子范围扩大出事, 图片突然读不了, 拦截规则误伤, �
 - 脚本里的工具分派要和 matcher 正则一致。没锚定的分支写法会把内部 `case` 匹配不到的名字放进来，留下进了 hook 却无人处理的工具。
 - 拦截提示要指明能走通的路（「read it with ReadMediaFile」），别光给一句拒绝。agent 常先用 `ls` 或 `file` 试探，只收到拒绝就直接放弃。
 - agent 声称缺权限时，以 guard 自己的日志为准，别只看它的措辞：它会把拦截提示改写成一套听着很合理的解释。
-
-**来源**：[[zh/Cases/Debug/2026-08-13-feishu-image-blocked-by-overbroad-guard|2026-08-13-feishu-image-blocked-by-overbroad-guard]]（完整案例，含排查时间线）。

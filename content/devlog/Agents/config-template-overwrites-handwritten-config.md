@@ -18,5 +18,3 @@ aliases: [chezmoi lost age encryption, decrypt encryption not configured, init r
 - For chezmoi age specifically: the recipient can be recovered from the identity with `age-keygen -y <identity-file>` if the private key still exists.
 - Multi-line template control logic: ending every line with `-}}` eats the trailing newline and glues following content (e.g. a `[data]` table header) onto the previous line. Use `{{- end }}` (no trailing dash) where a newline must survive.
 - The same trap in reverse: before editing any deployed dotfile directly, run `chezmoi managed` — if the target is managed, edit the source (or `chezmoi re-add` after) or the next `chezmoi apply` reverts the change. Never `re-add` a target rendered from a `.tmpl` (it would flatten the template); edit the template instead.
-
-**Source**: [[2026-06-29-chezmoi-platform-template-breaks-decryption]], [[2026-07-07-unifying-dual-account-claude-config]] (full cases, with the investigation timelines).

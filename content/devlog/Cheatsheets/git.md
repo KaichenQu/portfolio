@@ -20,7 +20,7 @@ git show <commit>                # what a specific commit actually changed
 ## Locating the commit that introduced a regression
 ```bash
 git bisect start <bad> <good>
-git bisect run <test-cmd>      # automated bisection, see [[locating-regressions-with-git-bisect]]
+git bisect run <test-cmd>      # automated bisection
 git bisect reset
 ```
 
@@ -41,7 +41,6 @@ git revert <commit>            # safely undo a commit that's already published
 ```
 
 ## Related
-- [[locating-regressions-with-git-bisect]]
 - [[bisect]]
 - [[CL]]
 - [[PR]]

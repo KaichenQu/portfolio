@@ -50,7 +50,7 @@ The final version passed Go's static checks and its tests with the race detector
 
 ## Lessons
 
-Before calling a cleanup that can fail, store whatever the cleanup needs. Removal needs the token here, and if the token doesn't outlive a failed removal, one failure leaks the link for good. It's the same rule as [[persist-id-before-next-step]].
+Before calling a cleanup that can fail, store whatever the cleanup needs. Removal needs the token here, and if the token doesn't outlive a failed removal, one failure leaks the link for good. It's the same rule as in [[2026-11-04-structure-assistant-submit-recovery-and-abandon]], where the browser saves every id before it sends the next step.
 
 A retry needs two limits, one that separates temporary errors from permanent ones and one on the number of tries. Without the first, a permanent error loops forever.
 
@@ -70,7 +70,5 @@ When a known gap ships, write down how big it is. The queue is lost on a restart
 
 ## Related
 
-- [[persist-id-before-next-step]]
 - [[2026-11-04-structure-assistant-submit-recovery-and-abandon]]
-- [[yagni-and-designing-for-present-requirements]]
 - [[PR]]

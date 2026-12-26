@@ -17,4 +17,3 @@ tags: [glossary, backend]
 ## 相关
 
 - [[zh/Cases/Design/2026-11-04-structure-assistant-submit-recovery-and-abandon|2026-11-04-structure-assistant-submit-recovery-and-abandon]]
-- [[zh/Techniques/persist-id-before-next-step|persist-id-before-next-step]]

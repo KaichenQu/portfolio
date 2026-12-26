@@ -39,7 +39,6 @@ notices months later that the directory stopped growing.
   the workflow described a follow-up action to `/devlog`, so `/devlog` was a strictly
   better home than a globally-resident file.
 
-**Source**: [[2026-07-25-trimming-claude-md-and-splitting-agents-index]] (full case, with the investigation timeline).
 Related but distinct: [[multi-agent-dead-code-deletion-needs-repo-wide-grep]] — that one is
 about deleting something another *consumer* still needs; this one is about deleting the
 only *copy* of something.

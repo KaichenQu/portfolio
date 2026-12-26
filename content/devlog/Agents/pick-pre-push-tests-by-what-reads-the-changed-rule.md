@@ -15,5 +15,3 @@ aliases: [local tests passed CI failed, chose tests by file name, missed tests a
 - When the change alters what an existing rule returns, as opposed to adding a new path, run the package's whole suite once before the push. It took 14 minutes here; the red CI round cost more.
 - A test that pinned the old rule on purpose is a decision someone made. Change it in its own commit and state in the PR body why the new result is safe.
 - Import-graph selection never helps here: `vp test related` picks tests by what they import, so a repo-wide scan test that reads every source file from disk (and imports none of them) is never selected. It only fails in CI. When a change moves values between files, ask which tests locate them by scanning disk rather than importing.
-
-**Source**: [[2026-12-20-shared-inventory-skips-new-tasks-after-sample-bytes-changed]], [[2026-12-21-local-pre-push-gate-fails-under-load-on-two-frontend-tests]] (the `statusLabels.test.ts` miss after the pre-push hook passed locally)

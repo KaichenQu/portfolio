@@ -22,7 +22,7 @@ git show <commit>                # what a specific commit actually changed
 
 ```bash
 git bisect start <bad> <good>
-git bisect run <test-cmd>      # automated bisection, see [[locating-regressions-with-git-bisect]]
+git bisect run <test-cmd>      # automated bisection
 git bisect reset
 ```
 
@@ -46,7 +46,6 @@ git revert <commit>            # safely undo a commit that's already published
 
 ## 相关
 
-- [[zh/Techniques/locating-regressions-with-git-bisect|locating-regressions-with-git-bisect]]
 - [[zh/Glossary/bisect|bisect]]
 - [[zh/Glossary/CL|CL]]
 - [[zh/Glossary/PR|PR]]

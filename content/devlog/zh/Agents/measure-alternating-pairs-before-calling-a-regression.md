@@ -14,4 +14,4 @@ aliases: [跑一次就说变慢了, 分支和主分支耗时不一样, 性能回
 - 认定回归之前，两边在同一台机器上交替着多测几次。
 - 写结论时说明依据的是几次运行。
 
-**来源**：[[zh/Cases/Design/2026-12-25-rewriting-seventy-notes-so-a-newcomer-can-follow-them|重写七十篇笔记，让没参与的人看得懂]]。构建产物也是同样的做法：[[zh/Agents/check-build-determinism-before-comparing-bundle-bytes|check-build-determinism-before-comparing-bundle-bytes]]。
+构建产物也是同样的做法：[[zh/Agents/check-build-determinism-before-comparing-bundle-bytes|check-build-determinism-before-comparing-bundle-bytes]]。

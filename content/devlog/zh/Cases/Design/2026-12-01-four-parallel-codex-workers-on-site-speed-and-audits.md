@@ -104,7 +104,7 @@ codex -m gpt-6.2-astra -c model_reasoning_effort=high -c service_tier=ultrafast 
 
 报告文件有了内容，还不能说明报告写完了。这次等报告的脚本有两次把没写完的报告当成写完了，以后我会等终端空闲了、报告里也有了收尾的标题，再开始审。
 
-给工具传了新的开关或档位，要看一眼跑着的会话实际用的是什么。Codex 碰到不认识的档位，只出一条警告就把它丢掉，按普通速度跑了（[[zh/Techniques/config-on-disk-is-not-config-in-effect|磁盘上的配置与实际生效的配置]]）。
+给工具传了新的开关或档位，要看一眼跑着的会话实际用的是什么。Codex 碰到不认识的档位，只出一条警告就把它丢掉，按普通速度跑了。
 
 数据库迁移的时候，如果有标志是从别的数据算出来的，以后每次打开数据库都要重新算一遍，这样就算回滚过，也不会留下过期的值。如果查询里指定了索引名，跑之前要先核对索引的定义，不对就修好。
 
@@ -125,13 +125,6 @@ git show <sha> | git patch-id --stable
 
 ## 相关
 
-- [[zh/Cases/Design/2026-07-10-quiet-desk-redesign-four-parallel-agents|PriceAction-AB 的 Quiet Desk 改版：4 个并行 agent 与实际踩坑]]
-- [[zh/Cases/Design/2026-11-21-acceptance-gates-for-a-delegated-ui-redesign|委托另一组 agent 改版界面的验收关卡]]
-- [[zh/Techniques/parallel-claude-code-sessions-with-git-worktrees|git worktree 中并行的 Claude Code 会话]]
-- [[zh/Techniques/config-on-disk-is-not-config-in-effect|磁盘上的配置与实际生效的配置]]
-- [[zh/Techniques/dump-then-grep-strings-from-binaries|二进制字符串的导出与搜索]]
 - [[zh/Agents/watch-worker-idle-and-marker-not-file-size|守候子代理报告要看终端空闲与结束标记]]
 - [[zh/Agents/sqlite-migrations-must-survive-rollback-and-index-drift|SQLite 迁移要扛住回滚与 INDEXED BY 定义漂移]]
-- [[zh/Techniques/yagni-and-designing-for-present-requirements|YAGNI 与当前需求]]
-- [[zh/Techniques/reproduce-before-fixing-verify-after|修复前复现，修复后原样验证]]
 - [[zh/Cheatsheets/git|git]] · [[zh/Cheatsheets/process-network|process-network]] · [[zh/Glossary/SPA|SPA]] · [[zh/Glossary/Playwright|Playwright]] · [[zh/Glossary/worktree|worktree]] · [[zh/Glossary/PR|PR]] · [[zh/Glossary/SSH|SSH]] · [[zh/Glossary/LLM|LLM]]

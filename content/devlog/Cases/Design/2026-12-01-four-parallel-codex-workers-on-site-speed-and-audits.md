@@ -104,7 +104,7 @@ Whether the grade limit without a quote should go from 50 to 40 was left to me, 
 
 Don't start a review on the strength of a report file existing. The watcher fired early twice this time, so I'd wait for both an idle terminal and a closing heading.
 
-After passing a new flag or tier to a tool, look at what the running session says it's using. Codex dropped a tier it didn't know with only a one-line warning and ran at standard speed ([[config-on-disk-is-not-config-in-effect]]).
+After passing a new flag or tier to a tool, look at what the running session says it's using. Codex dropped a tier it didn't know with only a one-line warning and ran at standard speed.
 
 A flag that a migration computes from other data should be refreshed on every open, so a rollback can't leave stale values behind. And if a query names its index, the index's definition has to be checked and repaired before the query runs.
 
@@ -125,13 +125,6 @@ git show <sha> | git patch-id --stable
 
 ## Related
 
-- [[2026-07-10-quiet-desk-redesign-four-parallel-agents]]
-- [[2026-11-21-acceptance-gates-for-a-delegated-ui-redesign]]
-- [[parallel-claude-code-sessions-with-git-worktrees]]
-- [[config-on-disk-is-not-config-in-effect]]
-- [[dump-then-grep-strings-from-binaries]]
 - [[watch-worker-idle-and-marker-not-file-size]]
 - [[sqlite-migrations-must-survive-rollback-and-index-drift]]
-- [[yagni-and-designing-for-present-requirements]]
-- [[reproduce-before-fixing-verify-after]]
 - [[git]] · [[process-network]] · [[SPA]] · [[Playwright]] · [[worktree]] · [[PR]] · [[SSH]] · [[LLM]]

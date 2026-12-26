@@ -35,7 +35,7 @@ recent account payments have failed or your spending limit needs to be increased
 | PR，跑精简的一组测试 | 200 | 2020 | 11 min |
 | 推到主分支，跑完整的一组 | 105 | 1908 | 23 min |
 
-这台 Mac mini 本来就有人在用，上面有台虚拟机在跑另一个仓库的测试（见[[zh/Cases/Design/2026-10-13-mac-mini-ci-runners-in-an-isolated-orbstack-vm|那台虚拟机的搭法]]），里面有六个 runner，也就是专门接测试任务的程序。整机内存 48 GB，所有虚拟机共用其中的 24 GB。
+这台 Mac mini 本来就有人在用，上面有台虚拟机在跑另一个仓库的测试，里面有六个 runner，也就是专门接测试任务的程序。整机内存 48 GB，所有虚拟机共用其中的 24 GB。
 
 ## 选型
 
@@ -118,5 +118,4 @@ CI 一恢复，头一件事就是跑完整测试。CI 停着的那段时间照�
 
 ## 相关
 
-- [[zh/Cases/Design/2026-10-13-mac-mini-ci-runners-in-an-isolated-orbstack-vm|2026-10-13-mac-mini-ci-runners-in-an-isolated-orbstack-vm]]（同一台 Mac mini 上更早的那台虚拟机）
 - [[zh/Glossary/CI-CD|CI/CD]] · [[zh/Glossary/PR|PR]] · [[zh/Glossary/Playwright|Playwright]] · [[zh/Glossary/regression|regression]] · [[zh/Glossary/e2e|e2e]]

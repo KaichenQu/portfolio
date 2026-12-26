@@ -15,5 +15,3 @@ aliases: [重试按钮没用, 点了重试没发请求, 错误边界重置无效
 **以后的规则**：
 - 写重试按钮、重连、刷新这类错误恢复入口，要一路追到真正重新执行副作用的地方。如果数据源走的是 Suspense 或缓存库，直接读 `node_modules` 里装的源码，看它会不会缓存错误、怎么清缓存（这里要调 `useLoader.clear(loader, input)`），文档很少写这一套。
 - 别把 lint/test/build 全绿当成恢复路径能用的证据。要是没测试覆盖、也没法拉起浏览器，就读库的缓存实现来核对，并在报告里写明。
-
-**来源**：[[zh/Cases/Debug/2026-07-13-stl-viewer-retry-button-does-nothing|2026-07-13-stl-viewer-retry-button-does-nothing]]（完整案例，含排查时间线）。

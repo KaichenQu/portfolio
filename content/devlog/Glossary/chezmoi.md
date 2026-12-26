@@ -24,4 +24,3 @@ Templates support functions like `{{ include "..." | decrypt }}` and `{{ keyring
 
 ## Related
 - [[age]]
-- [[2026-06-29-chezmoi-plaintext-secrets-to-age-encryption]]

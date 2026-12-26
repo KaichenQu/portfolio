@@ -22,5 +22,4 @@ git worktree remove <path>
 
 ## 相关
 
-- [[zh/Techniques/parallel-claude-code-sessions-with-git-worktrees|parallel-claude-code-sessions-with-git-worktrees]]
 - [[zh/Glossary/bisect|bisect]]

@@ -13,5 +13,3 @@ aliases: [CLI prints nothing PermissionError, output lost when log write fails, 
 **Rule going forward**:
 - In any CLI that both prints a decision and stamps a log or state file, print and flush the result first, then attempt the write.
 - Catch `OSError` on the state write, report it on stderr, and exit non-zero only when the caller actually depends on the written file (for example, `fable` launches that a guard will verify against the pick file).
-
-**Source**: [[2026-12-20-agent-stages-bound-to-tracker-status-and-a-fable-advisor]] (full case, with the review findings).

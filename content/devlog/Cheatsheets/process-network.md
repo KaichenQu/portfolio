@@ -40,11 +40,10 @@ nc -zv <host> <port>           # test whether a port is reachable (no data sent)
 ## Is a slow download limited per connection or in total
 ```bash
 curl -s --max-time 20 -r 0-9999999 -o /dev/null -w '%{size_download}\n' "$url"   # one flow, 20 s
-# run N of these in parallel on disjoint -r ranges and sum size_download; see the technique note
+# run N of these in parallel on disjoint -r ranges and sum size_download
 curl -sI "$signed_url" | tr '&' '\n' | grep -E '^(st|se)='                      # Azure SAS validity window
 ss -lntp | awk 'NR==1 || /:(3000|3001|53000) /'                                  # Linux: who listens on managed ports
 ```
-Full probe loop and the numbers it produced: ▒▒▒▒▒▒▒▒.
 
 ## SSH auth log triage on a Linux server (no sudo needed if in group adm)
 ```bash
@@ -63,5 +62,4 @@ sudo fail2ban-client status sshd                                                
 ## Related
 - [[search]]
 - [[git]]
-- [[fail2ban-escalating-ban-formula]]
 - [[SSH]]

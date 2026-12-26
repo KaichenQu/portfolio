@@ -67,7 +67,7 @@ CI 失败了，在查清原因之前先不要重跑。这次要是重跑，多�
 
 测试要是在应用还跑着的时候改表结构，就得先把应用的后台循环停掉。写给 agent 看的那条教训在 [[zh/Agents/stop-background-loops-before-migrating-under-a-live-test-app|stop-background-loops-before-migrating-under-a-live-test-app]]。
 
-有些 bug 跟时机有关，平时复现不出来，可以在两次加锁之间加一段等待，逼它出现，再趁这段时间把当时的锁列出来。把同一个测试拿到改动之前的分支上再跑一遍，就能知道是不是手上这个改动引起的。这套办法写在 [[zh/Techniques/widen-the-race-window-to-reproduce-a-timing-bug|widen-the-race-window-to-reproduce-a-timing-bug]]。
+有些 bug 跟时机有关，平时复现不出来，可以在两次加锁之间加一段等待，逼它出现，再趁这段时间把当时的锁列出来。把同一个测试拿到改动之前的分支上再跑一遍，就能知道是不是手上这个改动引起的。
 
 ## 参考
 
@@ -79,9 +79,6 @@ CI 失败了，在查清原因之前先不要重跑。这次要是重跑，多�
 
 ## 相关
 
-- [[zh/Techniques/widen-the-race-window-to-reproduce-a-timing-bug|widen-the-race-window-to-reproduce-a-timing-bug]]
 - [[zh/Agents/stop-background-loops-before-migrating-under-a-live-test-app|stop-background-loops-before-migrating-under-a-live-test-app]]
-- [[zh/Techniques/reproduce-before-fixing-verify-after|reproduce-before-fixing-verify-after]]
 - [[zh/Cases/Debug/2026-11-05-requests-hang-then-fail-in-500-batches|2026-11-05-requests-hang-then-fail-in-500-batches]]
-- [[zh/Cases/Debug/2026-12-20-shared-inventory-skips-new-tasks-after-sample-bytes-changed|2026-12-20-shared-inventory-skips-new-tasks-after-sample-bytes-changed]]
 - [[zh/Glossary/repro|repro]]

@@ -14,5 +14,3 @@ aliases: [改了守卫规则打架, 文档让做钩子不让做, 收紧权限漏
 - 只要改动了会话或主控的模型档位，就全局 grep 所有规则文件和提示词模板里的子代理模型名（`opus`、`fable`、`sonnet`），逐条对照模型阶梯 guard 检查。
 - guard 新增前置要求（票据文件、参数或格式）时，把调用方改动放在同一次上线里，或在交付文档开头写明先改调用方，并让拒绝提示直接打出满足条件所需的命令。
 - hook 覆盖不到的绕过路径（比如 hook 只盯 `Agent` 时 `SendMessage` 可以追问）直接写进规则边界。
-
-**来源**：[[zh/Cases/Design/2026-12-20-agent-stages-bound-to-tracker-status-and-a-fable-advisor|按看板状态拆分代理阶段规则与 Fable 顾问模式]]。

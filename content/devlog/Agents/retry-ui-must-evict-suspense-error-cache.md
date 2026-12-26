@@ -15,5 +15,3 @@ aliases: [retry button does nothing, error card flashes back, error boundary res
 **Rule going forward**:
 - When building any error-recovery affordance (retry button, reconnect, refresh), trace what actually re-executes the failed side effect. If the data source is a Suspense/cache library, read the installed source in `node_modules` to check whether errors are cached and how to evict them (`useLoader.clear(loader, input)` here) — docs rarely state error-cache semantics.
 - Do not treat green lint/test/build as evidence a recovery path works; if no test exercises it and you cannot drive a browser, verify by reading the library's cache implementation and say so in the report.
-
-**Source**: [[2026-07-13-stl-viewer-retry-button-does-nothing]] (full case, with the investigation timeline).

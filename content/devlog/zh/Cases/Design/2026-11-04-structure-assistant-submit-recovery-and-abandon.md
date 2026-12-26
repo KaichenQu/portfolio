@@ -10,7 +10,7 @@ publish: true
 
 结构方案助手会把 CAD 改动做成一张张卡片，用户每确认一张，浏览器要走六步才能把它提交上去。中间只要有一步的回包丢了，浏览器就不知道服务端到底建了什么，可它还得接着往下走，又不能让服务端把同一个请求建两遍。
 
-现在的做法是，服务端每返回一个 id，浏览器都先存下来再发下一步，这样看手里有哪些 id，就知道服务端最多有什么。在这个基础上又定了三件事。第一，卡片内容在发第一个请求之前就冻结。第二，放弃一张卡片之前先问服务端。第三，每个任务只有一个执行槽，也就是只许有一个没跑完的执行，结构类的执行以后不再占这个槽。前两件已经合并，第三件是单独的改动，写这篇的时候还在做。先存 id 这个技巧单独写了一篇，见 [[zh/Techniques/persist-id-before-next-step|下一步之前先存 id]]。
+现在的做法是，服务端每返回一个 id，浏览器都先存下来再发下一步，这样看手里有哪些 id，就知道服务端最多有什么。在这个基础上又定了三件事。第一，卡片内容在发第一个请求之前就冻结。第二，放弃一张卡片之前先问服务端。第三，每个任务只有一个执行槽，也就是只许有一个没跑完的执行，结构类的执行以后不再占这个槽。前两件已经合并，第三件是单独的改动，写这篇的时候还在做。
 
 ## 做法
 
@@ -96,7 +96,6 @@ publish: true
 
 ## 相关
 
-- [[zh/Techniques/persist-id-before-next-step|persist-id-before-next-step]]
 - [[zh/Agents/regenerated-contract-nondeterministic-enum-order|regenerated-contract-nondeterministic-enum-order]]
 - [[zh/Cases/Design/2026-10-15-structure-run-parallelism-capacity|2026-10-15-structure-run-parallelism-capacity]]
 - [[zh/Glossary/Idempotency key|Idempotency key]] · [[zh/Glossary/Lease|Lease]]

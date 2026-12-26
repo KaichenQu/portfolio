@@ -12,6 +12,3 @@ Drives the whole chain from a user-visible entry point (a real browser, real cli
 
 Example usage:
 > After the UI changes, run the Playwright e2e suite to confirm the new settings dialog and watchlist drawer still work end to end.
-
-## Related
-- [[2026-07-10-quiet-desk-redesign-four-parallel-agents]]

@@ -18,5 +18,3 @@ aliases: [cron job never runs, scheduled script stops after first line, cron err
 - Call best-effort functions as `f || log "WARN..."` — the `||` also disables `set -e` inside the function body.
 - To test cron behavior, run with `env -i HOME=... PATH=<crontab PATH>`; but macOS keychain access follows the security session, not env vars, so the keychain-unreachable path needs a separate minimal repro (stub `security` with `false`).
 - When a scheduled job "doesn't trigger", first check whether the scheduler fired (start marker in the log) before blaming cron.
-
-**Source**: [[2026-07-07-cron-job-appears-untriggered-script-died-silently]] (full case, with the investigation timeline).

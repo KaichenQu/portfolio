@@ -61,9 +61,3 @@ file an open PR edits becomes that author's merge conflict.
   requester introduced, in files no open PR touches. Put a teammate's code, or
   anything in a file an open PR touches, on a deferred list with author,
   evidence, reason and the trigger that would make it deletable.
-
-**Source**: [[2026-07-10-quiet-desk-redesign-four-parallel-agents]] (full case, with the investigation timeline).
-The ownership half is from ▒▒▒▒▒▒▒▒.
-The deletion-list half is from ▒▒▒▒▒▒▒▒ — same topic
-(verify before deleting), different failure: not "who else uses it" but "what else is part
-of it".

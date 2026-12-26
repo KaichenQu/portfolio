@@ -49,7 +49,7 @@ KairoTrade 用 Plaid 来验证用户的账户，Plaid 这个服务可以把应�
 
 ## 经验
 
-清理操作有可能失败，所以在调用之前，要先把它需要的东西存好。这次删除连接要用 token，如果删除一失败，token 就跟着没了，那么只要失败一次，这条连接就永远删不掉了。这跟 [[zh/Techniques/persist-id-before-next-step|persist-id-before-next-step]] 讲的是同一个道理。
+清理操作有可能失败，所以在调用之前，要先把它需要的东西存好。这次删除连接要用 token，如果删除一失败，token 就跟着没了，那么只要失败一次，这条连接就永远删不掉了。做多步流程的时候，每拿到服务端给的 id，也要先存下来再走下一步，是同一个道理。
 
 重试要有两个限制，一个是分清临时错误和永久性错误，另一个是限制次数。没有第一个，碰到永久性错误就会一直重试下去。
 
@@ -69,7 +69,5 @@ KairoTrade 用 Plaid 来验证用户的账户，Plaid 这个服务可以把应�
 
 ## 相关
 
-- [[zh/Techniques/persist-id-before-next-step|persist-id-before-next-step]]
 - [[zh/Cases/Design/2026-11-04-structure-assistant-submit-recovery-and-abandon|2026-11-04-structure-assistant-submit-recovery-and-abandon]]
-- [[zh/Techniques/yagni-and-designing-for-present-requirements|yagni-and-designing-for-present-requirements]]
 - [[zh/Glossary/PR|PR]]

@@ -12,5 +12,4 @@ Encrypted remote login and command execution, port 22 by default. Authentication
 ![An SSH connection on port 22 checks the public key against the server’s authorized_keys before opening the encrypted session.](../Diagrams/ssh.remote-auth.svg)
 
 ## Related
-- [[fail2ban-escalating-ban-formula]]
 - [[process-network]]

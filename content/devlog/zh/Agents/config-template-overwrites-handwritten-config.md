@@ -18,5 +18,3 @@ aliases: [chezmoi 加密配置没了, 加密未配置报错, 模板把手写配�
 - 对 chezmoi age，只要私钥还在，可以用 `age-keygen -y <identity-file>` 从 identity 推回 recipient。
 - 多行模板控制逻辑如果每行都以 `-}}` 结尾，会吞掉行末换行，把后面的 `[data]` 表头之类粘到上一行。要保换行的地方用 `{{- end }}`，末尾别加横杠。
 - 反过来也一样：直接改已部署的 dotfile 前先跑 `chezmoi managed`，受管理就改源或改完跑 `chezmoi re-add`，不然下次 `chezmoi apply` 会冲掉改动。但 `.tmpl` 渲染出的目标绝不能 `re-add`（会把模板压平），只能改模板。
-
-**来源**：[[zh/Cases/Debug/2026-06-29-chezmoi-platform-template-breaks-decryption|2026-06-29-chezmoi-platform-template-breaks-decryption]]、[[zh/Cases/Design/2026-07-07-unifying-dual-account-claude-config|2026-07-07-unifying-dual-account-claude-config]]（完整案例，含排查时间线）。

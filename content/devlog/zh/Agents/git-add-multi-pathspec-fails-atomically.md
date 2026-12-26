@@ -16,5 +16,3 @@ aliases: [git add 全没加上, 路径写错整批失败, 提交了旧内容, �
 - 改名后别再把旧名传给 `git add`，只加当前存在的路径。
 - commit 前跑 `git status --short` 核对实际暂存了什么，涉及改名、加密或秘密变动时更要查。
 - 提交移除明文秘密的改动后，直接验提交里的文件树：`git show HEAD:<file> | grep <secret>` 必须为空，`git ls-tree HEAD --name-only | grep <encrypted-file>` 必须有结果。「命令跑过」不等于「提交的内容对」。
-
-**来源**：[[zh/Cases/Design/2026-06-29-chezmoi-plaintext-secrets-to-age-encryption|2026-06-29-chezmoi-plaintext-secrets-to-age-encryption]]（完整案例，含排查时间线）。

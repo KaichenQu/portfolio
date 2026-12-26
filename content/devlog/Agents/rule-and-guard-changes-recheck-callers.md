@@ -14,5 +14,3 @@ aliases: [new guard blocks documented workflow, rules and hooks out of sync, tig
 - Whenever a change alters which model tier a session or controller runs on, grep every rule file and prompt template for subagent model names (`opus`, `fable`, `sonnet`) and verify each against the model-ladder guard.
 - When a guard begins requiring a new prerequisite (a pick file, flag, or format), ship the caller update in the same rollout, or document the exact apply-first order and make the deny message print the command that satisfies it.
 - State any unhooked bypass path (such as `SendMessage` follow-ups when the hook matches `Agent`) directly in the rule.
-
-**Source**: [[2026-12-20-agent-stages-bound-to-tracker-status-and-a-fable-advisor]] (full case, with the review findings).

@@ -19,5 +19,3 @@ aliases: [playwright passes mac fails linux, hover media query never changes, Re
 - Wait for something the mounted app renders, never for the root element having children.
 - Run new pointer, hover or touch tests on the CI platform before reporting done. A Playwright Linux container on the same machine reproduces these failures.
 - When the pull request check is a subset, find the event that runs the full tier (here a push to `integration/**`) and read that run before a release merge.
-
-Source: [[2026-11-21-acceptance-gates-for-a-delegated-ui-redesign]]

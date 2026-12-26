@@ -18,5 +18,4 @@ aliases: [精简 CLAUDE.md, 删配置前查有没有副本, 瘦身常驻上下�
 - 先迁后删，绝不倒过来。把唯一副本移到真正触发它的地方（多步流程该放进触发它的 skill，不要每个会话都加载），确认落位后再动导入。
 - 优先搬到触发条件更准的位置。这条流程写的是 `/devlog` 的后续动作，放进 `/devlog` 比全局常驻合适得多。
 
-**来源**：[[zh/Cases/Design/2026-07-25-trimming-claude-md-and-splitting-agents-index|2026-07-25-trimming-claude-md-and-splitting-agents-index]]（完整案例，含排查时间线）。
 相关但不是一回事：[[zh/Agents/multi-agent-dead-code-deletion-needs-repo-wide-grep|multi-agent-dead-code-deletion-needs-repo-wide-grep]] 讲的是删掉了别的*使用方*还在依赖的东西，这里讲的是删掉了东西的*唯一副本*。

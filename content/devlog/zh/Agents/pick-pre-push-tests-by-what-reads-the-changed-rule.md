@@ -15,5 +15,3 @@ aliases: [本地过了 CI 挂了, 该跑哪些测试, 按文件名挑测试漏�
 - 改动改变的是现有规则的返回值，而不是新增一条路径时，push 前把整个包的测试集跑一遍。这次花了 14 分钟；CI 红一轮，代价更大。
 - 特意钉住旧规则的测试，是有人做过的决定。单独一个提交改它，并在 PR 正文里写明新结果为什么安全。
 - 按 import 图挑测试帮不上这里：`vp test related` 按测试 import 了什么来挑，所以一个从磁盘读所有源文件（而且不 import 它们）的全仓库扫描测试永远选不到。它只在 CI 失败。改动把值在文件之间挪动时，问一句哪些测试是靠扫磁盘而不是靠 import 定位它们的。
-
-**来源**：[[zh/Cases/Debug/2026-12-20-shared-inventory-skips-new-tasks-after-sample-bytes-changed|2026-12-20-shared-inventory-skips-new-tasks-after-sample-bytes-changed]]、[[zh/Cases/Debug/2026-12-21-local-pre-push-gate-fails-under-load-on-two-frontend-tests|2026-12-21-local-pre-push-gate-fails-under-load-on-two-frontend-tests]]（pre-push 钩子本地过了之后 `statusLabels.test.ts` 的漏网）

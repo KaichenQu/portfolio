@@ -12,5 +12,4 @@ Example usage:
 ![Filling in the base URL, key and model makes the app use the user’s LLM provider in place of the default.](../Diagrams/llm.provider-override.svg)
 
 ## Related
-- [[2026-07-10-quiet-desk-redesign-four-parallel-agents]]
 - [[MCP]]

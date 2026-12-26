@@ -14,10 +14,9 @@ tags: [glossary]
 
 > 200 个 commit 里找回归，bisect 8 步就定位到了。
 
-完整流程看 [[zh/Cheatsheets/git|git]] 速查表和 [[zh/Techniques/locating-regressions-with-git-bisect|locating-regressions-with-git-bisect]]。
+完整流程看 [[zh/Cheatsheets/git|git]] 速查表。
 
 ## 相关
 
 - [[zh/Glossary/regression|regression]]
 - [[zh/Cheatsheets/git|git]]
-- [[zh/Techniques/locating-regressions-with-git-bisect|locating-regressions-with-git-bisect]]

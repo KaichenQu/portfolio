@@ -16,5 +16,3 @@ aliases: [hook never triggers, tool input variable is empty, guard not actually 
 - Hook commands must read stdin JSON (`tool_input.command`, `tool_input.file_path`), never a `CLAUDE_*` env var for tool input.
 - After adding or auditing any hook, verify it actually fires: check `~/.claudekit/logs/hook-stats.json` / debug logs, or feed it crafted stdin JSON manually and confirm the deny path triggers.
 - Prefer declarative permission rules (`deny: Write(**/.env*)`) over a hook when they can express the same guard — nothing to silently break.
-
-**Source**: [[2026-07-07-unifying-dual-account-claude-config]] (full case, with the investigation timeline).

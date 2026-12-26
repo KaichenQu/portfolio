@@ -14,8 +14,3 @@ tags: [glossary]
 用例：
 
 > R3F 的 `useLoader` 抛出的错误得靠外层错误边界接住，Suspense 自己不处理真实错误。
-
-## 相关
-
-- [[zh/Cases/Debug/2026-07-13-stl-viewer-retry-button-does-nothing|2026-07-13-stl-viewer-retry-button-does-nothing]]
-- [[zh/Techniques/useloader-failures-are-cached-forever|useloader-failures-are-cached-forever]]

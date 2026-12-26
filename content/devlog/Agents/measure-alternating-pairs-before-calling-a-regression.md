@@ -14,4 +14,4 @@ aliases: [one run says it got slower, test timing differs between branches, fals
 - Before calling something a regression, measure both sides several times, in alternating order, on the same machine.
 - Say how many runs the claim rests on.
 
-**Source**: [[2026-12-25-rewriting-seventy-notes-so-a-newcomer-can-follow-them]]. Same habit for build output: [[check-build-determinism-before-comparing-bundle-bytes]].
+Same habit for build output: [[check-build-determinism-before-comparing-bundle-bytes]].

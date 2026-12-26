@@ -25,6 +25,4 @@ tags: [glossary, llm, infra]
 
 ## 相关
 
-- [[zh/Cases/Debug/2026-06-25-newapi-model-listed-but-unusable|2026-06-25-newapi-model-listed-but-unusable]]
-- [[zh/Techniques/verifying-an-llm-proxy-serves-the-real-model|verifying-an-llm-proxy-serves-the-real-model]]
 - [[zh/Glossary/MCP|MCP]]

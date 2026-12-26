@@ -109,6 +109,4 @@ I'd check what a read path writes, because here a permission check that wrote to
 
 ## Related
 
-- [[reproduce-before-fixing-verify-after]]
-- [[systematic-troubleshooting]]
 - [[Lease]] · [[repro]] · [[PR]]

@@ -14,5 +14,4 @@ Example usage:
 > `/api/spark` results are cached in memory with a 10-minute TTL; within that window, requests for the same batch of symbols hit the cache directly instead of calling Yahoo's API.
 
 ## Related
-- [[2026-07-10-quiet-desk-redesign-four-parallel-agents]]
 - [[p99]]

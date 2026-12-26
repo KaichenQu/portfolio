@@ -24,7 +24,7 @@ Scheduled jobs now make the calls to Yahoo, and pages read only what the server 
 public:<kind>:v<n>:<id>
 ```
 
-On 10/29 a similar store was added for candlestick bars of futures and daily prices. It fills from TradingView, and a daily series falls back to Yahoo when that fails. On the day it shipped the TradingView call was failing and the store stayed empty, which is told in [[2026-10-26-tradingview-intraday-snapshots-stuck-pending]]. A follow-up made every silent return log a reason, stopped remembering an empty result as "no data" for 1 hour, and retried a failed fetch within 5 minutes.
+On 10/29 a similar store was added for candlestick bars of futures and daily prices. It fills from TradingView, and a daily series falls back to Yahoo when that fails. On the day it shipped the TradingView call was failing and the store stayed empty. A follow-up made every silent return log a reason, stopped remembering an empty result as "no data" for 1 hour, and retried a failed fetch within 5 minutes. TradingView's intraday bars also need a token that lives about 4 hours. The service that talks to TradingView now renews it from the login session 10 minutes before it expires, and has an endpoint that reports when that is.
 
 ## Result
 
@@ -94,7 +94,4 @@ Put a version in every cache key, so a format change writes new entries and old 
 
 ## Related
 
-- [[2026-10-26-tradingview-intraday-snapshots-stuck-pending]]
-- [[2026-07-10-quiet-desk-redesign-four-parallel-agents]]
-- [[yagni-and-designing-for-present-requirements]]
 - [[TTL]] · [[SPA]] · [[PR]]
