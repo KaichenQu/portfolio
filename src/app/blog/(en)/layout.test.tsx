@@ -53,6 +53,13 @@ describe("BlogLayout", () => {
     );
   });
 
+  it("puts the skip link to the list before everything else", () => {
+    renderLayout();
+    const [first] = screen.getAllByRole("link");
+    expect(first).toHaveAccessibleName("Skip to notes");
+    expect(first).toHaveAttribute("href", "#index-notes");
+  });
+
   it("offers search from every page but the index, which has the field", () => {
     const { unmount } = renderLayout();
     expect(screen.queryByRole("link", { name: "Search" })).toBeNull();

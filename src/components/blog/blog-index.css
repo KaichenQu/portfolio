@@ -6,25 +6,13 @@
   gap: 20px 56px;
   padding-top: 12px;
 }
-.blog-index-skip {
-  position: absolute;
-  z-index: 30;
-  top: 8px;
-  left: 20px;
-  padding: 8px 12px;
-  background: var(--blog-text);
-  color: #fff;
-  clip-path: inset(50%);
-}
-.dark .blog-index-skip {
-  color: #111827;
-}
-.blog-index-skip:focus-visible {
-  clip-path: none;
-}
 .index-rail,
 .index-main {
   min-width: 0;
+}
+/* The skip link's target takes focus; a ring around the whole list says nothing. */
+.blog-root .index-main:focus-visible {
+  outline: none;
 }
 .blog-index [data-topic-link],
 .blog-index [data-empty-topic] {

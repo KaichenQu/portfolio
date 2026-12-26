@@ -29,6 +29,7 @@ export default function NoteSearch({
   const fetching = useRef(false);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLOListElement>(null);
+  const pending = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   function load() {
     if (fetching.current) return;
@@ -49,13 +50,45 @@ export default function NoteSearch({
   }, []);
 
   /** The query lives in the URL too, so Back brings the results back. */
-  function change(value: string) {
-    setQuery(value);
+  function writeUrl(value: string) {
+    clearTimeout(pending.current);
     const url = new URL(location.href);
     if (value) url.searchParams.set("q", value);
     else url.searchParams.delete("q");
-    history.replaceState(null, "", url);
+    if (url.href !== location.href) history.replaceState(null, "", url);
   }
+
+  // Once typing pauses: Safari throws on a replaceState per keystroke.
+  function type(value: string) {
+    setQuery(value);
+    clearTimeout(pending.current);
+    pending.current = setTimeout(() => writeUrl(value), 300);
+  }
+
+  function clear() {
+    setQuery("");
+    writeUrl("");
+  }
+
+  useEffect(() => () => clearTimeout(pending.current), []);
+
+  // Capture: before a link navigates.
+  useEffect(() => {
+    if (!query) return;
+    function onClick(event: MouseEvent) {
+      const link = (event.target as Element).closest("a");
+      if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      // The Blog link, a topic or a month shows the list again; any other link keeps the query for Back.
+      if (
+        link.getAttribute("href") === blogPath(locale) ||
+        link.closest(".index-rail")
+      )
+        flushSync(clear);
+      else writeUrl(query);
+    }
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  });
 
   const q = query.trim();
   const bySlug = new Map(notes?.map((n) => [n.slug, n]));
@@ -75,7 +108,7 @@ export default function NoteSearch({
     if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     if (event.key === "Escape") {
       event.preventDefault();
-      change("");
+      clear();
       input.current?.focus();
       return;
     }
@@ -90,14 +123,7 @@ export default function NoteSearch({
 
   return (
     <>
-      <aside
-        className="index-rail"
-        // A topic or month link shows the list again. Capture: before the link navigates.
-        onClickCapture={(event) => {
-          if (query && (event.target as Element).closest("a"))
-            flushSync(() => change(""));
-        }}
-      >
+      <aside className="index-rail">
         <form
           role="search"
           className="index-search"
@@ -117,7 +143,7 @@ export default function NoteSearch({
             value={query}
             onFocus={load}
             onChange={(event) => {
-              change(event.target.value);
+              type(event.target.value);
               load();
             }}
           />

@@ -32,6 +32,9 @@ export default function BlogLayout({
 
   return (
     <div lang={zh ? locale : undefined} className={`blog-root ${blogFonts}`}>
+      <a href="#index-notes" className="blog-index-skip">
+        {zh ? "跳到笔记" : "Skip to notes"}
+      </a>
       <header className="blog-top">
         <div className="blog-wrap">
           <NextLink href="/" className="blog-name">

@@ -150,10 +150,7 @@ describe("BlogIndex", () => {
 
   it("skips past the search field and the topics to the list", () => {
     render(<BlogIndex />);
-    const href = screen
-      .getByRole("link", { name: "Skip to notes" })
-      .getAttribute("href")!;
-    const target = document.querySelector<HTMLElement>(href)!;
+    const target = document.querySelector<HTMLElement>("#index-notes")!;
     expect(target).toContainElement(document.querySelector(".index-lead"));
     expect(target).not.toContainElement(screen.getByRole("searchbox"));
     expect(target).toHaveAttribute("tabindex", "-1");

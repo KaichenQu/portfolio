@@ -86,6 +86,28 @@ body:has(.blog-root) > :is(nav, footer, canvas, svg, div.fixed:not(.inset-0)) {
   display: none;
 }
 
+/* Skip link: only on the page with the list. */
+.blog-index-skip {
+  display: none;
+}
+.blog-root:has(#index-notes) > .blog-index-skip {
+  display: block;
+  position: absolute;
+  z-index: 30;
+  top: 8px;
+  left: 20px;
+  padding: 8px 12px;
+  background: var(--blog-text);
+  color: #fff;
+  clip-path: inset(50%);
+}
+.dark .blog-root > .blog-index-skip {
+  color: #111827;
+}
+.blog-root > .blog-index-skip:focus-visible {
+  clip-path: none;
+}
+
 /* Top bar. */
 .blog-top > .blog-wrap {
   display: flex;

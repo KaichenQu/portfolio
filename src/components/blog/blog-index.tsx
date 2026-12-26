@@ -28,7 +28,6 @@ const COPY = {
     title: "DevLog",
     description:
       "An engineering notebook: how a bug was tracked down step by step, and how architecture and design trade-offs were made.",
-    skip: "Skip to notes",
     topics: "Topics",
     all: "All",
     empty: "No notes yet.",
@@ -37,7 +36,6 @@ const COPY = {
   "zh-Hans": {
     title: "工程笔记",
     description: "记录软件故障的排查过程，以及架构和设计中的取舍。",
-    skip: "跳到笔记",
     topics: "主题",
     all: "全部",
     empty: "暂无笔记。",
@@ -203,9 +201,6 @@ export default function BlogIndex({ locale }: { locale: BlogLocale }) {
       data-topic="0"
       suppressHydrationWarning
     >
-      <a href="#index-notes" className="blog-index-skip">
-        {copy.skip}
-      </a>
       <h1 className="sr-only">
         {copy.title}
       </h1>

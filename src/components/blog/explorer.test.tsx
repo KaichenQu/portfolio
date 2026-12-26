@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import NextLink from "next/link";
 import type { IndexedNote } from "@/lib/blog-search-index";
 import NoteSearch from "./explorer";
 
@@ -98,13 +99,34 @@ describe("NoteSearch", () => {
     render(
       <NoteSearch rail={<a href="#m-2026-12">Dec</a>}>timeline</NoteSearch>,
     );
+    type("sta");
     type("stale");
-    expect(location.search).toBe("?topic=frontend&q=stale");
+    // Not on the keystroke, only once typing pauses.
+    expect(location.search).toBe("?topic=frontend");
+    await waitFor(() =>
+      expect(location.search).toBe("?topic=frontend&q=stale"),
+    );
     await waitFor(() => expect(results()).toHaveLength(2));
     fireEvent.click(screen.getByRole("link", { name: "Dec" }));
     expect(field()).toHaveValue("");
     expect(location.search).toBe("?topic=frontend");
     expect(screen.getByText("timeline")).toBeVisible();
+  });
+
+  it("writes the URL before another link is followed, and the Blog link clears", async () => {
+    render(
+      <>
+        <NextLink href="/blog">Blog</NextLink>
+        <a href="#elsewhere">Elsewhere</a>
+        <NoteSearch />
+      </>,
+    );
+    type("stale");
+    fireEvent.click(screen.getByRole("link", { name: "Elsewhere" }));
+    expect(location.search).toBe("?q=stale");
+    fireEvent.click(screen.getByRole("link", { name: "Blog" }));
+    expect(field()).toHaveValue("");
+    expect(location.search).toBe("");
   });
 
   it("walks the results with the arrows and clears with Escape", async () => {
