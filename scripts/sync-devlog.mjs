@@ -209,8 +209,8 @@ const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 /**
  * Drops list items whose links all point at held-back notes, then every
  * section (an ATX heading up to the next heading of the same or a higher
- * level) that had list items and has none left, innermost first; masks every
- * other link to a held-back note.
+ * level) that had list items and has none left, innermost first, but never the
+ * page title's (level 1); masks every other link to a held-back note.
  */
 export function hideUnpublished(text, held, counts) {
   const target = (m) => held.has(slugify(linkStem(m[1])));
@@ -236,7 +236,7 @@ export function hideUnpublished(text, held, counts) {
   }
   const headings = lines
     .map((l, i) => i)
-    .filter((i) => lines[i].level)
+    .filter((i) => lines[i].level > 1)
     .sort((a, b) => lines[b].level - lines[a].level);
   for (const i of headings) {
     if (lines[i].gone) continue;

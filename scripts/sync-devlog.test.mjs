@@ -567,6 +567,15 @@ describe("held-back notes", () => {
     expect(hidden).toEqual({ lines: 1, links: 0, sections: 1 });
   });
 
+  it("keeps the page title and its text when the page's only list is dropped", () => {
+    const { out, hidden } = syncMap(
+      "# HMAC\n\nA keyed hash.\n\n- [[Held Note]]\n",
+    );
+
+    expect(out).toBe("# HMAC\n\nA keyed hash.\n\n");
+    expect(hidden).toEqual({ lines: 1, links: 0, sections: 0 });
+  });
+
   it("keeps a section with one surviving item, and its intro", () => {
     const { out, hidden } = syncMap(
       "# Map\n\n## Mixed\n\nIntro sentence.\n\n- [[Held Note]] summary\n- [[ETag]]\n",
