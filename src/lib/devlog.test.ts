@@ -227,6 +227,12 @@ describe("article markup", () => {
     expect(html).toContain('<td role="cell" data-label="Why">styles</td>');
   });
 
+  it("frames code blocks and diagrams so they can grow past the column", async () => {
+    const { html } = await renderBody("```\nx\n```\n\n```mermaid\nflowchart LR\n```");
+    expect(html).toContain('<div class="bleed"><figure class="code-block">');
+    expect(html).toContain('<div class="bleed"><div class="mermaid">');
+  });
+
   it("labels code blocks, captions lone images and marks quotes", async () => {
     const { html } = await renderBody(
       "## Fix\n\n```python\nx = 1\n```\n\n```\nraw\n```\n\n![Flow of x](a.png)\n\n> Quote",

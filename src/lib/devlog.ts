@@ -910,6 +910,9 @@ function sectionLists(
   }
 }
 
+/** The frame a code block or a diagram grows in when it is wider than the reading column. */
+const bleed = (box: Element) => el("div", { className: ["bleed"] }, box);
+
 /** Lets a long path or identifier in a cell wrap: after its punctuation, else every 20 characters. */
 function breakable(node: Element) {
   node.children = node.children.flatMap((kid): ElementContent[] => {
@@ -981,12 +984,17 @@ function rehypeDevlog(
       }
       if (node.tagName === "blockquote") node.children.unshift(icon("quote"));
       if (node.tagName === "pre" && parent && index !== undefined) {
-        parent.children[index] = codeFigure(node, locale, targets);
+        parent.children[index] = bleed(codeFigure(node, locale, targets));
         return SKIP;
       }
       if (node.tagName === "table" && parent && index !== undefined) {
         stackable(node);
         parent.children[index] = el("div", { className: ["table-wrap"] }, node);
+        return SKIP;
+      }
+      const classes = node.properties.className as string[] | undefined;
+      if (classes?.includes("mermaid") && parent && index !== undefined) {
+        parent.children[index] = bleed(node);
         return SKIP;
       }
       if (node.tagName === "img") {

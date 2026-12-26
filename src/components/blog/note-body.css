@@ -354,7 +354,6 @@
 
 /* Code blocks. */
 .blog-root .code-block {
-  margin: 26px 0;
   overflow: hidden;
   border: 1px solid var(--blog-border);
   border-radius: 12px;
@@ -426,28 +425,48 @@
 }
 
 /*
- * A table never scrolls sideways. It takes the width its content needs, the column's at least, and
- * past that grows into the free space on both sides, up to the page's edges or the contents rail.
- * The two spacers give way first, in proportion to their sides; then the cells wrap.
+ * A table, code block or diagram wider than the reading column takes the width its content needs,
+ * growing into the free space on both sides up to the page's edges or the contents rail. The two
+ * spacers give way first, in proportion to their sides. Past that a table wraps its cells, so it
+ * never scrolls sideways; code and diagrams scroll.
  */
-.blog-root .table-wrap {
+.blog-root :is(.table-wrap, .bleed) {
   --bleed-left: max(0px, (100cqw - var(--blog-measure)) / 2);
   --bleed-right: var(--bleed-left);
   display: flex;
   justify-content: center;
-  margin: 26px calc(-1 * var(--bleed-right)) 26px calc(-1 * var(--bleed-left));
+  margin: 26px calc(-1 * var(--bleed-right)) 26px
+    calc(-1 * (var(--bleed-left) + var(--indent, 0px)));
 }
-.blog-root .table-wrap::before,
-.blog-root .table-wrap::after {
+.blog-root :is(.table-wrap, .bleed)::before,
+.blog-root :is(.table-wrap, .bleed)::after {
   content: "";
-  flex: 0 1000 var(--bleed-left);
+  flex: 0 1000000 calc(var(--bleed-left) + var(--indent, 0px));
 }
-.blog-root .table-wrap::after {
+.blog-root :is(.table-wrap, .bleed)::after {
   flex-basis: var(--bleed-right);
 }
-.blog-root .table-wrap table {
+.blog-root :is(.table-wrap, .bleed) > * {
   flex: 0 1 auto;
-  min-width: calc(100% - var(--bleed-left) - var(--bleed-right));
+  min-width: calc(
+    100% - var(--bleed-left) - var(--bleed-right) - var(--indent, 0px)
+  );
+}
+/* Inside a list the box gets the list's indent back on the left. */
+.blog-root #note-body ul {
+  --indent: 22px;
+}
+.blog-root #note-body ol {
+  --indent: 24px;
+}
+.blog-root #note-body > .note-steps {
+  --indent: 40px;
+}
+/* The frame carries the space around it. */
+.blog-root #note-body .bleed > * {
+  margin-block: 0;
+}
+.blog-root .table-wrap table {
   border: 1px solid var(--blog-border);
   border-collapse: separate;
   border-spacing: 0;
@@ -477,13 +496,16 @@
 }
 /* On a phone each row is a block: its first cell heads it, the rest sit under their column. */
 @media (max-width: 619px) {
-  .blog-root .table-wrap {
+  .blog-root :is(.table-wrap, .bleed) {
     display: block;
     margin-inline: 0;
   }
-  .blog-root .table-wrap::before,
-  .blog-root .table-wrap::after {
+  .blog-root :is(.table-wrap, .bleed)::before,
+  .blog-root :is(.table-wrap, .bleed)::after {
     content: none;
+  }
+  .blog-root .bleed > * {
+    min-width: 0;
   }
   .blog-root .table-wrap :is(table, tbody, tr, td) {
     display: block;
@@ -565,7 +587,6 @@
   line-height: 21px;
 }
 .blog-root #note-body .mermaid {
-  margin: 30px 0;
   font:
     13px/1.7 var(--blog-mono),
     ui-monospace,
@@ -649,7 +670,7 @@
   }
 }
 @media (min-width: 1180px) {
-  .blog-root .table-wrap {
+  .blog-root :is(.table-wrap, .bleed) {
     --bleed-left: 240px;
     --bleed-right: 24px;
   }
