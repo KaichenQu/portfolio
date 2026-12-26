@@ -39,7 +39,7 @@ export default function SidebarNav({ active }: { active: string }) {
                     "text-[13px] font-mono uppercase tracking-[0.2em] transition-colors duration-300",
                     isActive
                       ? "text-gray-900 dark:text-white font-semibold"
-                      : "text-gray-600 dark:text-white/55 group-hover:text-gray-800 dark:group-hover:text-white/85",
+                      : "text-gray-600 dark:text-white/60 group-hover:text-gray-800 dark:group-hover:text-white/85",
                   )}
                 >
                   {link.nameEng}

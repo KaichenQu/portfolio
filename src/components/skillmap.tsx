@@ -185,7 +185,7 @@ function Chip({ skill }: { skill: Skill }) {
 
 function Legend() {
   return (
-    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-mono uppercase tracking-[0.12em] text-gray-600 dark:text-white/55">
+    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-mono uppercase tracking-[0.12em] text-gray-600 dark:text-white/60">
       {(["core", "strong", "proficient", "familiar"] as Level[]).map((l) => (
         <li key={l} className="inline-flex items-center gap-1.5">
           <span className={`h-2 w-2 rounded-full ${LEVEL_STYLES[l].dot}`} />
@@ -214,7 +214,7 @@ export default function SkillMap() {
               <h3 className="text-[16px] font-semibold tracking-tight text-gray-900 dark:text-white">
                 {g.label}
               </h3>
-              <span className="hidden sm:inline text-[12px] text-gray-600 dark:text-white/55 font-mono">
+              <span className="hidden sm:inline text-[12px] text-gray-600 dark:text-white/60 font-mono">
                 {g.caption}
               </span>
               <div className="flex-1 h-px bg-gradient-to-r from-gray-300/70 to-transparent dark:from-white/15" />
@@ -230,7 +230,7 @@ export default function SkillMap() {
 
       {/* Marquee */}
       <div className="mt-10 pt-6 border-t border-gray-100 dark:border-white/[0.06]">
-        <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-gray-600 dark:text-white/55 mb-4">
+        <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-gray-600 dark:text-white/60 mb-4">
           The full toolkit
         </p>
         {/* Decoration: every skill here is in the lists above. */}

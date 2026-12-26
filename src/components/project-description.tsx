@@ -18,11 +18,19 @@ export default function ProjectDescription({
     const el = ref.current;
     // Open, the text always fits: keep the last answer so that "Show less" stays.
     if (!el || open) return;
-    const observer = new ResizeObserver(() =>
-      setCut(el.scrollHeight > el.clientHeight),
-    );
+    let current = true;
+    // The line height is fractional, so an uncut text can measure 1px over.
+    const measure = () => {
+      if (current) setCut(el.scrollHeight > el.clientHeight + 1);
+    };
+    const observer = new ResizeObserver(measure);
     observer.observe(el);
-    return () => observer.disconnect();
+    // A font swap can add a line without resizing the clamped box.
+    document.fonts.ready.then(measure);
+    return () => {
+      current = false;
+      observer.disconnect();
+    };
   }, [open]);
 
   const label = open ? "Show less" : "Show more";

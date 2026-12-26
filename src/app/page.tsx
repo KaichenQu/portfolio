@@ -126,7 +126,7 @@ function ScrollProgress() {
 
 // ── Sidebar ──────────────────────────────────────────────────────────────────
 
-function Sidebar({ resumeUrl }: { resumeUrl: string | null }) {
+function Sidebar({ resumeUrl }: { resumeUrl: string }) {
   const { activeSection } = useActiveSectionContext();
   return (
     <header className="lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:justify-between lg:py-14 pt-24 pb-12">
@@ -194,7 +194,7 @@ function Sidebar({ resumeUrl }: { resumeUrl: string | null }) {
 
       <div className="mt-10 lg:mt-0 flex flex-col items-center gap-6">
         {/* Social links */}
-        <ul className="flex items-center justify-center gap-5 text-gray-600 dark:text-white/55">
+        <ul className="flex items-center justify-center gap-5 text-gray-600 dark:text-white/60">
           <li>
             <a
               href="https://github.com/KaichenQu"
@@ -226,23 +226,21 @@ function Sidebar({ resumeUrl }: { resumeUrl: string | null }) {
               <Mail className="h-5 w-5" />
             </a>
           </li>
-          {resumeUrl && (
-            <li>
-              <a
-                href={resumeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Resume"
-                className="inline-block hover:text-gray-900 dark:hover:text-white hover:-translate-y-0.5 transition-all"
-              >
-                <FileText className="h-5 w-5" />
-              </a>
-            </li>
-          )}
+          <li>
+            <a
+              href={resumeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Resume"
+              className="inline-block hover:text-gray-900 dark:hover:text-white hover:-translate-y-0.5 transition-all"
+            >
+              <FileText className="h-5 w-5" />
+            </a>
+          </li>
         </ul>
 
         {/* Footer */}
-        <div className="w-full text-center text-[11px] text-gray-600 dark:text-white/55 leading-relaxed space-y-1.5">
+        <div className="w-full text-center text-[11px] text-gray-600 dark:text-white/60 leading-relaxed space-y-1.5">
           <div>
             &copy; {new Date().getFullYear()} Kelson Qu. Built with{" "}
             <a
@@ -303,7 +301,7 @@ function Section({
           {label}
         </h2>
       </div>
-      <h2 className="hidden lg:block text-[12px] font-mono font-bold uppercase tracking-[0.22em] text-gray-600 dark:text-white/55 mb-6">
+      <h2 className="hidden lg:block text-[12px] font-mono font-bold uppercase tracking-[0.22em] text-gray-600 dark:text-white/60 mb-6">
         {label}
       </h2>
       {children}
@@ -313,7 +311,7 @@ function Section({
 
 // ── About ────────────────────────────────────────────────────────────────────
 
-function AboutSection({ resumeUrl }: { resumeUrl: string | null }) {
+function AboutSection({ resumeUrl }: { resumeUrl: string }) {
   const focuses = [
     "Full-Stack Engineering",
     "AI Agents",
@@ -321,7 +319,6 @@ function AboutSection({ resumeUrl }: { resumeUrl: string | null }) {
     "Cloud DEV",
   ];
   const [resumeOpen, setResumeOpen] = useState(false);
-  const pdfHref = resumeUrl || "/resume/KaichenQu-Resume.pdf";
 
   return (
     <Section id="about" label="About">
@@ -375,7 +372,7 @@ function AboutSection({ resumeUrl }: { resumeUrl: string | null }) {
           <ArrowUpRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
         </button>
         <a
-          href={pdfHref}
+          href={resumeUrl}
           download
           className="group relative inline-flex items-center text-[12.5px] font-mono uppercase tracking-wider text-gray-700 dark:text-white/70 hover:text-sky-700 dark:hover:text-sky-400 transition-colors"
         >
@@ -394,7 +391,10 @@ function AboutSection({ resumeUrl }: { resumeUrl: string | null }) {
       </div>
 
       {resumeOpen && (
-        <ResumeDialog pdfHref={pdfHref} onClose={() => setResumeOpen(false)} />
+        <ResumeDialog
+          pdfHref={resumeUrl}
+          onClose={() => setResumeOpen(false)}
+        />
       )}
     </Section>
   );
@@ -411,7 +411,7 @@ function ExperienceSection() {
             key={entry.company}
             className="rise-in-view relative grid sm:grid-cols-[130px_1fr] gap-y-3 sm:gap-x-6 sm:p-5 sm:-mx-5 rounded-xl transition-all sm:hover:bg-sky-500/[0.05] sm:hover:shadow-[inset_0_1px_0_0_rgba(148,163,184,0.1)]"
           >
-            <div className="text-[11.5px] font-mono font-semibold uppercase tracking-[0.1em] text-gray-600 dark:text-white/55 sm:pt-1.5 leading-relaxed">
+            <div className="text-[11.5px] font-mono font-semibold uppercase tracking-[0.1em] text-gray-600 dark:text-white/60 sm:pt-1.5 leading-relaxed">
               {entry.period}
             </div>
 
@@ -427,11 +427,15 @@ function ExperienceSection() {
                   <span className="text-gray-400 dark:text-white/40 mx-1">
                     ·
                   </span>{" "}
-                  {entry.company}
-                  <ArrowUpRight className="inline align-baseline ml-1.5 h-3.5 w-3.5 -translate-y-px opacity-50 group-hover/link:opacity-100 group-hover/link:translate-x-0.5 group-hover/link:-translate-y-1 transition-all" />
+                  {/* The arrow never wraps away from the last word. */}
+                  {entry.company.slice(0, entry.company.lastIndexOf(" ") + 1)}
+                  <span className="whitespace-nowrap">
+                    {entry.company.slice(entry.company.lastIndexOf(" ") + 1)}
+                    <ArrowUpRight className="inline align-baseline ml-1.5 h-3.5 w-3.5 -translate-y-px opacity-50 group-hover/link:opacity-100 group-hover/link:translate-x-0.5 group-hover/link:-translate-y-1 transition-all" />
+                  </span>
                 </a>
               </h3>
-              <p className="text-[12px] text-gray-600 dark:text-white/55 mt-1 font-mono">
+              <p className="text-[12px] text-gray-600 dark:text-white/60 mt-1 font-mono">
                 {entry.location}
               </p>
               <p className="mt-3 text-[15px] text-gray-700 dark:text-white/70 leading-[1.6]">
@@ -454,7 +458,7 @@ function ExperienceSection() {
 
       {/* Education */}
       <div className="mt-12 pt-10 border-t border-gray-100 dark:border-white/[0.06]">
-        <h3 className="text-[12px] font-mono font-bold uppercase tracking-[0.22em] text-gray-600 dark:text-white/55 mb-5">
+        <h3 className="text-[12px] font-mono font-bold uppercase tracking-[0.22em] text-gray-600 dark:text-white/60 mb-5">
           Education
         </h3>
         <ol className="space-y-5">
@@ -463,7 +467,7 @@ function ExperienceSection() {
               key={edu.school}
               className="grid sm:grid-cols-[130px_1fr] gap-y-1 sm:gap-x-6 sm:p-3 sm:-mx-3 rounded-lg transition-colors hover:bg-gray-100/60 dark:hover:bg-white/[0.03]"
             >
-              <div className="text-[11.5px] font-mono font-semibold uppercase tracking-[0.1em] text-gray-600 dark:text-white/55 sm:pt-1 leading-relaxed">
+              <div className="text-[11.5px] font-mono font-semibold uppercase tracking-[0.1em] text-gray-600 dark:text-white/60 sm:pt-1 leading-relaxed">
                 {edu.period}
               </div>
               <div>
@@ -478,7 +482,7 @@ function ExperienceSection() {
                 <p className="text-[14px] text-gray-700 dark:text-white/70 mt-1">
                   {edu.degree}
                 </p>
-                <p className="text-[12px] text-gray-600 dark:text-white/55 mt-0.5 font-mono">
+                <p className="text-[12px] text-gray-600 dark:text-white/60 mt-0.5 font-mono">
                   {edu.note}
                 </p>
               </div>
@@ -587,7 +591,7 @@ function ProjectsSection() {
                     </li>
                   ))}
                   {p.tags.length > 4 && (
-                    <li className="text-[11px] font-mono px-2 py-0.5 rounded-md text-gray-600 dark:text-white/55">
+                    <li className="text-[11px] font-mono px-2 py-0.5 rounded-md text-gray-600 dark:text-white/65">
                       +{p.tags.length - 4}
                     </li>
                   )}
@@ -613,7 +617,7 @@ function SkillsSection() {
 
 // ── Contact ──────────────────────────────────────────────────────────────────
 
-function ContactSection({ resumeUrl }: { resumeUrl: string | null }) {
+function ContactSection({ resumeUrl }: { resumeUrl: string }) {
   return (
     <Section id="contact" label="Contact">
       <Contact resumeUrl={resumeUrl} />
@@ -623,10 +627,13 @@ function ContactSection({ resumeUrl }: { resumeUrl: string | null }) {
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 
+// Until /api/resume answers, so that its links neither appear late nor move the page.
+const DEFAULT_RESUME = "/resume/KaichenQu-Resume.pdf";
+
 const SECTIONS = ["about", "projects", "experience", "skills", "contact"];
 
 export default function Home() {
-  const [resumeUrl, setResumeUrl] = useState<string | null>(null);
+  const [resumeUrl, setResumeUrl] = useState(DEFAULT_RESUME);
   useActiveSection(SECTIONS);
 
   useEffect(() => {

@@ -76,6 +76,42 @@ describe("POST /api/send", () => {
     },
   );
 
+  it.each([
+    ["name", { name: "n".repeat(101), message: "hi" }],
+    ["message", { name: "Kelson", message: "m".repeat(5001) }],
+  ])("400s when the %s is longer than the form allows", async (_, body) => {
+    const res = await POST(request(body));
+
+    expect(res.status).toBe(400);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("sends a name and a message at the limits, spaces around them aside", async () => {
+    send.mockResolvedValue({ error: null });
+
+    const res = await POST(
+      request({ name: ` ${"n".repeat(100)} `, message: `${"m".repeat(5000)}\n` }),
+    );
+
+    expect(res.status).toBe(200);
+  });
+
+  it("keeps line breaks out of the subject", async () => {
+    send.mockResolvedValue({ error: null });
+
+    await POST(request({ name: "Bob\r\nBcc: x", message: "hi" }));
+
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({ subject: "Message from Bob Bcc: x" }),
+    );
+  });
+
+  it("refuses a bad request before it needs the API key", async () => {
+    await POST(request({ message: "   " }));
+
+    expect(resendCtor).not.toHaveBeenCalled();
+  });
+
   it("400s when the message is only whitespace", async () => {
     const res = await POST(request({ message: "   " }));
 

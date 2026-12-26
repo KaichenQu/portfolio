@@ -18,7 +18,8 @@ export default function ResumeDialog({
   const close = () => ref.current?.close();
 
   useEffect(() => {
-    ref.current?.showModal();
+    // StrictMode runs this twice, and showModal() can throw on an open dialog.
+    if (!ref.current?.open) ref.current?.showModal();
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {

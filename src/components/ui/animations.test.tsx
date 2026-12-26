@@ -96,6 +96,51 @@ describe("StarsBackground", () => {
   });
 });
 
+describe("a preference changed while the page is open", () => {
+  const flip = (on: boolean) => act(() => media.reduce(on));
+
+  it("stops the stars and starts them again", async () => {
+    sized(400, 400);
+    render(<StarsBackground />);
+    await wait(60);
+    flip(true);
+    ctx.clearRect.mockClear();
+    await wait(100);
+    expect(ctx.clearRect).not.toHaveBeenCalled();
+    flip(false);
+    await wait(100);
+    expect(ctx.clearRect.mock.calls.length).toBeGreaterThan(2);
+  });
+
+  it("removes the shooting star in flight and brings the next", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { container } = render(<ShootingStars />);
+    expect(container.querySelector("rect")).toBeInTheDocument();
+    flip(true);
+    expect(container.querySelector("rect")).not.toBeInTheDocument();
+    expect(vi.getTimerCount()).toBe(0);
+    flip(false);
+    expect(container.querySelector("rect")).toBeInTheDocument();
+  });
+
+  it("applies to an entrance that mounts later", async () => {
+    const entrance = (
+      <motion.p
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 5 }}
+      >
+        late
+      </motion.p>
+    );
+    const { rerender } = render(<Providers>{null}</Providers>);
+    flip(true);
+    rerender(<Providers>{entrance}</Providers>);
+    await wait(80);
+    expect(screen.getByText("late")).toHaveStyle({ opacity: "1" });
+  });
+});
+
 describe("ShootingStars", () => {
   it("leaves no timer behind on unmount", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -146,6 +191,21 @@ describe("InfiniteSlider", () => {
     expect(x()).toBeLessThan(stopped);
   });
 
+  it("stops and resumes with the setting", async () => {
+    mount();
+    act(() => setInView(true));
+    await wait(200);
+    act(() => media.reduce(true));
+    await wait(40);
+    const stopped = x();
+    expect(stopped).toBeLessThan(0);
+    await wait(80);
+    expect(x()).toBe(stopped);
+    act(() => media.reduce(false));
+    await wait(60);
+    expect(x()).toBeLessThan(stopped);
+  });
+
   it("does not move under reduced motion", async () => {
     media.reduce(true);
     mount();
@@ -189,7 +249,7 @@ describe("Providers", () => {
 describe("SlidingNumber", () => {
   // Every digit is 10 tall, so the wheel of a settled value shows it at 0.
   const offset = () => screen.getByText("2").style.transform;
-  const roll = async () => {
+  const roll = async (beforeChange = () => {}) => {
     vi.stubGlobal(
       "ResizeObserver",
       class {
@@ -214,6 +274,7 @@ describe("SlidingNumber", () => {
     const { rerender } = render(<SlidingNumber value={1} />);
     await wait(400);
     expect(offset()).toBe("translateY(10px)");
+    act(beforeChange);
     rerender(<SlidingNumber value={2} />);
     await wait(50);
   };
@@ -226,6 +287,11 @@ describe("SlidingNumber", () => {
   it("switches at once under reduced motion", async () => {
     media.reduce(true);
     await roll();
+    expect(offset()).toBe("none");
+  });
+
+  it("switches at once when the setting changes while it runs", async () => {
+    await roll(() => media.reduce(true));
     expect(offset()).toBe("none");
   });
 });

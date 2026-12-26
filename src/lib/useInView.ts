@@ -1,33 +1,6 @@
 import { useActiveSectionContext } from "../containers/active-section";
 import type { SectionName } from "./types";
-import { useCallback, useEffect, useState } from "react";
-
-export function useSectionInView(sectionName: string, threshold = 0.75) {
-  const [node, setNode] = useState<Element | null>(null);
-  const [inView, setInView] = useState(false);
-  const ref = useCallback((el: Element | null) => setNode(el), []);
-  const { setActiveSection, timeOfLastClick } = useActiveSectionContext();
-
-  useEffect(() => {
-    if (!node) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setInView(entry.isIntersecting),
-      { threshold },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [node, threshold]);
-
-  useEffect(() => {
-    if (inView && Date.now() - timeOfLastClick > 1000) {
-      setActiveSection(sectionName);
-    }
-  }, [inView, setActiveSection, timeOfLastClick, sectionName]);
-
-  return {
-    ref,
-  };
-}
+import { useEffect } from "react";
 
 /** Marks the section under a reading line that slides from 20% to 70% of the viewport as the
     page scrolls: a fixed line would miss the first section on a tall screen, or the last. */

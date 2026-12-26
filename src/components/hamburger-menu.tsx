@@ -119,7 +119,9 @@ const HamburgerMenu: React.FC<HamburgerMenuProps> = ({ links }) => {
                   setIsOpen(false);
                 }}
                 className={clsx(
-                  "flex items-center justify-between px-4 py-2.5 text-[0.82rem] font-medium transition-colors",
+                  "flex items-center justify-between px-4 py-2.5 text-[0.82rem] font-medium transition-colors first:rounded-t-2xl last:rounded-b-2xl",
+                  // Inside the link: the panel clips what lies outside.
+                  "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-600 dark:focus-visible:outline-sky-400",
                   index < links.length - 1 &&
                     "border-b border-gray-100 dark:border-white/[0.05]",
                   isActiveLink(link.hash, activeSection, pathname)

@@ -1,6 +1,6 @@
 "use client";
+import { useReducedMotion } from "@/lib/useReducedMotion";
 import { cn } from "@/lib/utils";
-import { useReducedMotion } from "framer-motion";
 import React, { useEffect, useState, useRef } from "react";
 
 interface ShootingStar {
@@ -58,7 +58,10 @@ export const ShootingStars: React.FC<ShootingStarsProps> = ({
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
-    if (reduceMotion) return;
+    if (reduceMotion) {
+      setStar(null); // one may be in flight when the setting changes
+      return;
+    }
     let timer: ReturnType<typeof setTimeout>;
 
     const createStar = () => {

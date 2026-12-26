@@ -77,4 +77,19 @@ describe("ThemeContextProvider", () => {
     expect(document.documentElement.classList.contains("dark")).toBe(false);
     expect(localStorage.getItem("theme")).toBe("light");
   });
+
+  it("toggles even when the choice cannot be stored", () => {
+    const { result } = renderHook(() => useTheme(), { wrapper: ThemeContextProvider });
+    vi.stubGlobal("localStorage", {
+      setItem: () => {
+        throw new DOMException("blocked", "SecurityError");
+      },
+    });
+
+    act(() => result.current.toggleTheme());
+    vi.unstubAllGlobals();
+
+    expect(result.current.theme).toBe("dark");
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+  });
 });

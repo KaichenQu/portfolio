@@ -3,12 +3,12 @@ import { useEffect } from "react";
 import {
   MotionValue,
   motion,
-  useReducedMotion,
   useSpring,
   useTransform,
   motionValue,
 } from "framer-motion";
 import useMeasure from "react-use-measure";
+import { useReducedMotion } from "@/lib/useReducedMotion";
 
 const TRANSITION = {
   type: "spring" as const,

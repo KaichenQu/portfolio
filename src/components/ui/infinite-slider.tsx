@@ -1,11 +1,11 @@
 "use client";
+import { useReducedMotion } from "@/lib/useReducedMotion";
 import { cn } from "@/lib/utils";
 import {
   useMotionValue,
   animate,
   motion,
   useInView,
-  useReducedMotion,
 } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
 import useMeasure from "react-use-measure";

@@ -2,6 +2,7 @@
 
 import React from "react";
 import { toast } from "react-hot-toast";
+import { MAX_MESSAGE, MAX_NAME } from "@/lib/contact-limits";
 import {
   Mail,
   MapPin,
@@ -25,7 +26,7 @@ function refuseBlank(
   );
 }
 
-export default function Contact({ resumeUrl }: { resumeUrl?: string | null }) {
+export default function Contact({ resumeUrl }: { resumeUrl: string }) {
   const [sending, setSending] = React.useState(false);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -61,7 +62,7 @@ export default function Contact({ resumeUrl }: { resumeUrl?: string | null }) {
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white tracking-tight">
               Let&apos;s build something together
             </h3>
-            <p className="mt-1.5 text-xs text-gray-600 dark:text-white/55 leading-relaxed">
+            <p className="mt-1.5 text-xs text-gray-600 dark:text-white/65 leading-relaxed">
               Open to full-time roles and interesting projects. My inbox is
               always open.
             </p>
@@ -88,7 +89,7 @@ export default function Contact({ resumeUrl }: { resumeUrl?: string | null }) {
             <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-pink-50 dark:bg-pink-500/10 border border-pink-100 dark:border-pink-500/20">
               <Mail className="w-3.5 h-3.5 text-pink-500 dark:text-pink-400" />
             </div>
-            <span className="text-[10px] font-mono uppercase tracking-wider text-gray-600 dark:text-white/55">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-gray-600 dark:text-white/65">
               Email
             </span>
             <ArrowUpRight className="ml-auto h-3 w-3 text-gray-300 dark:text-white/25 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
@@ -112,7 +113,7 @@ export default function Contact({ resumeUrl }: { resumeUrl?: string | null }) {
             <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-500/10 border border-blue-100 dark:border-blue-500/20">
               <Linkedin className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
             </div>
-            <span className="text-[10px] font-mono uppercase tracking-wider text-gray-600 dark:text-white/55">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-gray-600 dark:text-white/65">
               LinkedIn
             </span>
             <ArrowUpRight className="ml-auto h-3 w-3 text-gray-300 dark:text-white/25 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
@@ -132,7 +133,7 @@ export default function Contact({ resumeUrl }: { resumeUrl?: string | null }) {
             <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/10 border border-gray-200 dark:border-white/15">
               <GitHubBrandIcon className="w-3.5 h-3.5 text-gray-700 dark:text-white/80" />
             </div>
-            <span className="text-[10px] font-mono uppercase tracking-wider text-gray-600 dark:text-white/55">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-gray-600 dark:text-white/65">
               GitHub
             </span>
             <ArrowUpRight className="ml-auto h-3 w-3 text-gray-300 dark:text-white/25 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
@@ -147,7 +148,7 @@ export default function Contact({ resumeUrl }: { resumeUrl?: string | null }) {
             <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-500/10 border border-sky-100 dark:border-sky-500/20">
               <MapPin className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400" />
             </div>
-            <span className="text-[10px] font-mono uppercase tracking-wider text-gray-600 dark:text-white/55">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-gray-600 dark:text-white/65">
               Location
             </span>
           </div>
@@ -158,27 +159,25 @@ export default function Contact({ resumeUrl }: { resumeUrl?: string | null }) {
       </div>
 
       {/* Resume CTA */}
-      {resumeUrl && (
-        <a
-          href={resumeUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`${cardBase} group flex items-center gap-3 p-4 hover:border-sky-300/60 dark:hover:border-sky-500/30 hover:bg-sky-50/30 dark:hover:bg-sky-500/[0.04]`}
-        >
-          <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-sky-50 dark:bg-sky-500/10 border border-sky-100 dark:border-sky-500/20 flex-shrink-0">
-            <FileText className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-gray-900 dark:text-white">
-              View My Resume
-            </p>
-            <p className="text-[11px] text-gray-600 dark:text-white/55 mt-0.5">
-              Full-Stack · AI Agents · Distributed Systems
-            </p>
-          </div>
-          <ArrowUpRight className="h-4 w-4 text-gray-400 dark:text-white/40 group-hover:text-sky-500 dark:group-hover:text-sky-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
-        </a>
-      )}
+      <a
+        href={resumeUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`${cardBase} group flex items-center gap-3 p-4 hover:border-sky-300/60 dark:hover:border-sky-500/30 hover:bg-sky-50/30 dark:hover:bg-sky-500/[0.04]`}
+      >
+        <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-sky-50 dark:bg-sky-500/10 border border-sky-100 dark:border-sky-500/20 flex-shrink-0">
+          <FileText className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold text-gray-900 dark:text-white">
+            View My Resume
+          </p>
+          <p className="text-[11px] text-gray-600 dark:text-white/65 mt-0.5">
+            Full-Stack · AI Agents · Distributed Systems
+          </p>
+        </div>
+        <ArrowUpRight className="h-4 w-4 text-gray-400 dark:text-white/40 group-hover:text-sky-500 dark:group-hover:text-sky-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+      </a>
 
       {/* Compact form */}
       <form onSubmit={handleSubmit} className={`${cardBase} p-4 space-y-2.5`}>
@@ -191,7 +190,7 @@ export default function Contact({ resumeUrl }: { resumeUrl?: string | null }) {
         <input
           name="name"
           type="text"
-          maxLength={100}
+          maxLength={MAX_NAME}
           onInput={refuseBlank}
           required
           placeholder="Your name or company"
@@ -201,7 +200,7 @@ export default function Contact({ resumeUrl }: { resumeUrl?: string | null }) {
         <textarea
           name="message"
           required
-          maxLength={5000}
+          maxLength={MAX_MESSAGE}
           onInput={refuseBlank}
           placeholder="Tell me about your project, role, or just say hi..."
           aria-label="Your message"

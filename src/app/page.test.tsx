@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   act,
@@ -13,6 +15,7 @@ import Contact from "@/components/contact";
 import ProjectDescription from "@/components/project-description";
 import SkillMap from "@/components/skillmap";
 import ActiveSectionContextProvider from "@/containers/active-section";
+import ResumeDialog from "@/components/resume-dialog";
 import { projectsData } from "@/lib/data";
 import Home from "./page";
 
@@ -43,7 +46,7 @@ beforeEach(() => {
       document.querySelector<HTMLDialogElement>("dialog[open]")?.close();
   };
   HTMLDialogElement.prototype.showModal = function () {
-    if (this.open) return;
+    if (this.open) throw new DOMException("already open", "InvalidStateError");
     opener = document.activeElement as HTMLElement;
     this.open = true;
     this.querySelector<HTMLElement>("button, a[href]")?.focus();
@@ -68,7 +71,12 @@ async function renderHome() {
     { name: "Your message" },
     { timeout: 5000 },
   );
-  await screen.findByRole("link", { name: /View My Resume/ });
+  await waitFor(() =>
+    expect(screen.getByRole("link", { name: /View My Resume/ })).toHaveAttribute(
+      "href",
+      "/resume/cv.pdf",
+    ),
+  );
 }
 
 describe("Home", () => {
@@ -127,6 +135,23 @@ describe("Home", () => {
     },
   );
 
+  it("opens the resume dialog once when StrictMode repeats the effect", () => {
+    render(
+      <StrictMode>
+        <ResumeDialog pdfHref="/cv.pdf" onClose={() => {}} />
+      </StrictMode>,
+    );
+    expect(screen.getByRole("dialog")).toHaveAttribute("open");
+  });
+
+  it("keeps each experience arrow on the line of the last word", async () => {
+    await renderHome();
+    const last = screen.getByText("Inc.");
+    expect(last).toHaveClass("whitespace-nowrap");
+    expect(last.querySelector("svg")).toBeInTheDocument();
+    expect(last.closest("a")).toHaveTextContent("Backend Engineer Intern · Evenness Inc.");
+  });
+
   it("gives the zoomed resume a scroll area of its zoomed size", async () => {
     await renderHome();
     fireEvent.click(screen.getByRole("button", { name: "View" }));
@@ -171,9 +196,38 @@ describe("ProjectDescription", () => {
   });
 });
 
+describe("ProjectDescription measurement", () => {
+  it("ignores a rounding pixel and measures again after a font swap", async () => {
+    let swapped = () => {};
+    vi.spyOn(document.fonts, "ready", "get").mockReturnValue(
+      new Promise((resolve) => (swapped = () => resolve(document.fonts))),
+    );
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private cb: () => void) {}
+        observe() {
+          this.cb();
+        }
+        disconnect() {}
+      },
+    );
+    const height = vi
+      .spyOn(HTMLElement.prototype, "scrollHeight", "get")
+      .mockReturnValue(1);
+    render(<ProjectDescription title="Physics" text="long" />);
+    expect(screen.queryByRole("button")).toBeNull();
+
+    height.mockReturnValue(21);
+    await act(async () => swapped());
+    expect(screen.getByRole("button", { name: "Show more: Physics" })).toBeVisible();
+    vi.restoreAllMocks();
+  });
+});
+
 describe("Contact form", () => {
   it.each(["Your name", "Your message"])("refuses spaces alone in %s", (label) => {
-    render(<Contact />);
+    render(<Contact resumeUrl="/cv.pdf" />);
     const field = screen.getByRole<HTMLInputElement>("textbox", { name: label });
     fireEvent.input(field, { target: { value: "   " } });
     expect(field.checkValidity()).toBe(false);
@@ -187,7 +241,7 @@ describe("server HTML", () => {
     ["Skills", <SkillMap key="s" />, ["Claude Agent SDK", "PostgreSQL"]],
     [
       "Contact",
-      <Contact key="c" resumeUrl={null} />,
+      <Contact key="c" resumeUrl="/cv.pdf" />,
       ["mailto:", "linkedin.com/in/", "github.com/"],
     ],
   ])(
@@ -209,6 +263,18 @@ describe("server HTML", () => {
       errors.mockRestore();
     },
   );
+
+  it("links a resume that exists before /api/resume answers", () => {
+    const html = renderToString(
+      <ActiveSectionContextProvider>
+        <Home />
+      </ActiveSectionContextProvider>,
+    );
+    const hrefs = [...html.matchAll(/href="(\/resume\/[^"]+)"/g)].map((m) => m[1]);
+    // The sidebar icon, Download in About, and the card in Contact.
+    expect(hrefs).toHaveLength(3);
+    for (const href of hrefs) expect(existsSync(`public${href}`)).toBe(true);
+  });
 
   it("hides nothing until JavaScript runs", () => {
     const html = renderToString(

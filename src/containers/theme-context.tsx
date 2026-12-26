@@ -31,7 +31,11 @@ export default function ThemeContextProvider({
     const next = theme === "light" ? "dark" : "light";
     document.documentElement.classList.toggle("dark", next === "dark");
     setTheme(next);
-    localStorage.setItem("theme", next);
+    try {
+      localStorage.setItem("theme", next);
+    } catch {
+      // Storage is blocked or full: the choice lasts until the next load.
+    }
   };
 
   return (
