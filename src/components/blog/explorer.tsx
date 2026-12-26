@@ -61,6 +61,8 @@ export default function NoteSearch({
   // Once typing pauses: Safari throws on a replaceState per keystroke.
   function type(value: string) {
     setQuery(value);
+    // An emptied field is written at once: a late write would cancel the next navigation.
+    if (!value) return writeUrl("");
     clearTimeout(pending.current);
     pending.current = setTimeout(() => writeUrl(value), 300);
   }

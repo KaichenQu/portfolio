@@ -90,7 +90,8 @@ body:has(.blog-root) > :is(nav, footer, canvas, svg, div.fixed:not(.inset-0)) {
 .blog-index-skip {
   display: none;
 }
-.blog-root:has(#index-notes) > .blog-index-skip {
+/* A class inside :has: an id there would outrank the focus and dark rules below. */
+.blog-root:has(.index-main) > .blog-index-skip {
   display: block;
   position: absolute;
   z-index: 30;

@@ -113,6 +113,13 @@ describe("NoteSearch", () => {
     expect(screen.getByText("timeline")).toBeVisible();
   });
 
+  it("writes an emptied field to the URL at once", async () => {
+    history.replaceState(null, "", "/blog?q=stale");
+    render(<NoteSearch />);
+    type("");
+    expect(location.search).toBe("");
+  });
+
   it("writes the URL before another link is followed, and the Blog link clears", async () => {
     render(
       <>
