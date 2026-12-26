@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { ART_KIND, noteIcon } from "@/lib/blog-art";
 import type { Note } from "@/lib/devlog";
 import CoverArt from "./cover-art";
-import { COVERS, FOCUS } from "./covers";
+import { COVERS } from "./covers";
 
 /** Whether the note has a picture; a note without one is known by its icon. */
 export const hasCover = (note: Pick<Note, "slug" | "cover">) =>
@@ -18,12 +18,9 @@ export const hasCover = (note: Pick<Note, "slug" | "cover">) =>
 export function PostArt({
   note,
   className,
-  banner = false,
 }: {
   note: Note;
   className: string;
-  /** Cut to 2:1 around the cover's own focus. */
-  banner?: boolean;
 }) {
   const frame = {
     className: clsx("note-art", className),
@@ -34,16 +31,12 @@ export function PostArt({
     return (
       <svg
         {...frame}
-        viewBox={
-          banner
-            ? `0 ${(FOCUS[note.slug] ?? 400) - 300} 1200 600`
-            : "0 0 1200 800"
-        }
+        viewBox="0 0 1200 800"
         preserveAspectRatio="xMidYMid slice"
         aria-hidden="true"
         focusable="false"
       >
-        {/* Without a size the cover shrinks to the banner's 600 units. */}
+        {/* Without a size the cover takes the frame's size instead of the view box's. */}
         <use href={`${cover.src}#cover`} width="1200" height="800" />
       </svg>
     );

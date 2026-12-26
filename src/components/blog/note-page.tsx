@@ -164,6 +164,7 @@ export default async function NotePage({
             {relatedHtml && (
               <nav
                 aria-label={zh ? "相关" : "Related"}
+                className="note-related"
                 dangerouslySetInnerHTML={{ __html: relatedHtml }}
               />
             )}

@@ -106,27 +106,3 @@ export const COVERS: Record<string, StaticImageData> = {
   frontend,
   "git-and-history": gitAndHistory,
 };
-
-/**
- * The height, of 800, that an article's 2:1 banner centres on. Only for a cover whose subject the
- * middle 600 would cut; the rest take 400.
- */
-export const FOCUS: Record<string, number> = {
-  "2026-06-19-teardown-by-prefix-instead-of-exact-name": 430,
-  "2026-06-29-chezmoi-plaintext-secrets-to-age-encryption": 430,
-  "2026-06-29-chezmoi-platform-template-breaks-decryption": 445,
-  "2026-07-07-cron-job-appears-untriggered-script-died-silently": 450,
-  "2026-07-07-unifying-dual-account-claude-config": 380,
-  "2026-07-13-stl-viewer-retry-button-does-nothing": 380,
-  "2026-07-25-trimming-claude-md-and-splitting-agents-index": 300,
-  "2026-10-15-structure-run-parallelism-capacity": 375,
-  "2026-10-24-yahoo-request-budget-and-daily-bar-store": 340,
-  "2026-10-26-self-hosted-ci-on-shared-mac-mini": 410,
-  "2026-11-05-requests-hang-then-fail-in-500-batches": 440,
-  "2026-11-21-acceptance-gates-for-a-delegated-ui-redesign": 350,
-  "2026-12-20-agent-stages-bound-to-tracker-status-and-a-fable-advisor": 310,
-  "2026-12-21-local-pre-push-gate-fails-under-load-on-two-frontend-tests": 370,
-  "2026-12-25-blog-redesign-built-by-three-agents-on-one-contract": 380,
-  frontend: 380,
-  "git-and-history": 440,
-};

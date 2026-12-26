@@ -303,6 +303,10 @@
   font: 500 16px/1.5 var(--blog-display);
   text-decoration: none;
 }
+/* Some Related rows go on in plain text, so their links keep the colour links have in the body. */
+.blog-root .note-related a {
+  color: var(--blog-accent-ink);
+}
 .blog-root :is(#note-body, nav) > .note-rows > li > a:hover {
   text-decoration: underline;
   text-decoration-thickness: 1px;

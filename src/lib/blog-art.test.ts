@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 import { Fence, GitBranch, KeyRound, Save } from "lucide-react";
 import { describe, expect, it } from "vitest";
-import { COVERS, FOCUS } from "@/components/blog/covers";
+import { COVERS } from "@/components/blog/covers";
 import { ICONS } from "@/components/blog/note-icons";
 import { ART_KIND, noteIcon } from "./blog-art";
 import { getNotes } from "./devlog";
@@ -40,14 +40,6 @@ describe("covers", () => {
       expect(paint).toMatch(/^(none|var\(--cv-[gmkdo]\))$/);
     expect(svg.match(/var\(--cv-o\)/g)).toHaveLength(1);
   });
-});
-
-it("keeps every banner's 2:1 band inside its cover", () => {
-  for (const [slug, y] of Object.entries(FOCUS)) {
-    expect(slugs).toContain(slug);
-    expect(y, slug).toBeGreaterThanOrEqual(300);
-    expect(y, slug).toBeLessThanOrEqual(500);
-  }
 });
 
 describe("noteIcon", () => {
