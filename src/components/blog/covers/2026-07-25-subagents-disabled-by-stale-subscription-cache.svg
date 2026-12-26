@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" id="cover">
-<rect fill="var(--cv-g)" width="1200" height="800"/>
-<circle fill="var(--cv-m)" cx="290" cy="610" r="780"/>
-<circle fill="var(--cv-k)" cx="190" cy="690" r="210"/>
-<circle fill="var(--cv-d)" cx="363" cy="317" r="132"/>
-<circle fill="var(--cv-d)" cx="611" cy="493" r="92"/>
-<circle fill="none" stroke="var(--cv-o)" stroke-width="84" cx="290" cy="610" r="476"/>
-</svg>

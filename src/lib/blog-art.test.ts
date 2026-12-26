@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { Fence, GitBranch, KeyRound, Save } from "lucide-react";
+import { Fence, GitBranch, KeyRound, Package } from "lucide-react";
 import { describe, expect, it } from "vitest";
 import { COVERS } from "@/components/blog/covers";
 import { ICONS } from "@/components/blog/note-icons";
@@ -59,9 +59,9 @@ describe("noteIcon", () => {
   });
 
   it("takes the note's own topic before its tags", () => {
-    expect(icon("Techniques", ["ci-cd"], "persist-id-before-next-step")).toBe(
-      Save,
-    );
+    expect(
+      icon("Lessons", ["ci-cd"], "npm-ci-eperm-inside-the-command-sandbox"),
+    ).toBe(Package);
   });
 
   it("names only notes that exist, so a renamed note does not lose its icon", () => {

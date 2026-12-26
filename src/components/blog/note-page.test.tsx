@@ -28,7 +28,7 @@ const notes = [
   note("term", "Glossary"),
   note("middle", "Debug cases", { date: "2026-12-20", status: "solved" }),
   note("oldest", "Design cases"),
-  note("2026-07-13-stl-viewer-retry-button-does-nothing", "Debug cases"),
+  note("2026-11-05-requests-hang-then-fail-in-500-batches", "Debug cases"),
 ];
 
 vi.mock("@/lib/devlog", () => ({
@@ -59,7 +59,9 @@ const show = async (slug: string, locale: BlogLocale = "en") =>
 
 describe("note page", () => {
   it("heads a case that has a cover with it, and leaves other notes without a picture", async () => {
-    const drawn = await show("2026-07-13-stl-viewer-retry-button-does-nothing");
+    const drawn = await show(
+      "2026-11-05-requests-hang-then-fail-in-500-batches",
+    );
     const mark = drawn.container.querySelector(".note-head > .note-mark")!;
     expect(mark).toHaveAttribute("data-kind", "debug");
     expect(mark).toHaveAttribute("aria-hidden", "true");
