@@ -360,7 +360,7 @@ function AboutSection({ resumeUrl }: { resumeUrl: string | null }) {
       {resumeUrl && (
         <>
           <div
-            className="rise mt-8 inline-flex items-center gap-3"
+            className="rise mt-8 inline-flex flex-wrap items-center gap-x-3 gap-y-1"
             style={{ animationDelay: "0.2s" }}
           >
             <div className="inline-flex items-center gap-2.5 text-[18px] sm:text-[22px] font-mono font-bold uppercase tracking-[0.2em] text-sky-700 dark:text-sky-400">
