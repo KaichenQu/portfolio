@@ -7,19 +7,15 @@ status: open
 ---
 # TradingView 的 auth_token 提不出来，原因是它已经脱离了 cookie
 
+PriceAction-AB 里有个 Python 辅助进程，负责连 TradingView 的实时行情。它登录靠的是 `auth_token`，从本地浏览器的 cookie 里读出来。这次要写个独立脚本做同样的事，结果换哪个浏览器、哪个用户配置都读不到它。
+
+原因是 TradingView 已经不把这个 token 存成 cookie 了，只在登录请求的响应里给一次，网页拿到以后就放在内存里。查的过程中，干活的 agent 还翻错了 Chrome 的用户配置，因为它自己写的过滤条件把对的那个滤掉了。脚本已经删掉，项目里真正的提取代码还没修，眼下只能手动抓 token。
+
+![第一次查询读错了 Chrome 用户配置，换到对的配置后有登录 cookie，但没有 auth_token。](../../Diagrams/2026-07-08-tradingview-auth-token-no-longer-a-cookie.cookie-assumption.svg)
+
 ## 现象
 
-`al-brooks-realtime`（PriceAction-AB）的 Python sidecar（`src/kairotrade_pa/data_sources/tradingview_feed.py`）用 `browser_cookie3` 从本地浏览器取 `auth_token` cookie，拿它连 TradingView 实时行情。要写个独立脚本复现这段逻辑，结果换哪个浏览器、哪个 profile 都取不到 `auth_token`。
-
-查到最后，是 TradingView 已经不把 `auth_token` 写成 cookie 了，它只在登录接口的响应里出现一次。中间 agent 还因为自己的正则滤掉了 `Default` 目录，查错过账号。脚本删掉了，项目里真正的提取路径还没修。
-
-![第一次查询落在错误的 Chrome 配置中，正确配置含有登录会话 Cookie，但没有 auth_token。](../../Diagrams/2026-07-08-tradingview-auth-token-no-longer-a-cookie.cookie-assumption.svg)
-
-## 复现
-
-```bash
-.venv/bin/python3 scripts/tv-repin.py
-```
+脚本试了四个浏览器，什么都没拿到：
 
 ```
 [tv-repin] Firefox: Could not find Firefox profile directory
@@ -27,78 +23,66 @@ status: open
 [tv-repin] no auth_token found in any browser's tradingview.com cookies...
 ```
 
-Chrome 和 Safari 两个分支都没报错，也没打印匹配项。两边的 cookie 存储都能正常打开，只是里面没有这个名字。
+输出里没提 Chrome 和 Safari，因为这两个没出错。它们的 cookie 都能正常打开，只是里面没有叫这个名字的。
 
-## 排查过程
+## 两次弯路
 
-1. agent 先猜是没登录，列了一下 Chrome 的 profile 目录：
+agent 先猜是没登录。它列了 Chrome 的用户配置，只列出来一个，里面没有 TradingView 的 cookie，Safari 里也没有，于是它断定这两个浏览器都没登录过 TradingView，让我重新登录。我把 Chrome 开发者工具里的 cookie 表贴给了它。会话明明是活的，所以「没登录」判断错了，不过表里确实没有 `auth_token`。
 
-   ```bash
-   ls "$HOME/Library/Application Support/Google/Chrome" | grep -iE "^default$|^profile"
-   ```
+接着 agent 又读了一遍同一个配置，还是 0 条，跟我刚贴的表对不上。这时它怀疑新版 Chrome 换了加密方式，提取用的库解不开了，差点把问题算到这个库头上。
 
-   只返回了 `Profile 3/`。它以为那就是正在用的 profile，查了里面的 cookie 存储，`tradingview.com` 下 0 条记录，Safari 也是 0 条。于是它下结论说「这台机器的两个浏览器都没登录过 TradingView」，让我重新登录确认。
+我问它那个配置是哪里来的，这才找到真正的毛病。当初列配置用的是这条命令：
 
-2. 我从 DevTools 里把完整的 `document.cookie` 和 Application 面板的 cookie 表贴给了它。会话明明是活的（有 `sessionid`、`sessionid_sign` 和一堆分析 cookie），表里也确实没有 `auth_token`。所以第 1 步「没登录」的判断是错的，读不到 token 这个现象是碰巧说中了，原因完全找错了。
+```bash
+ls "$HOME/Library/Application Support/Google/Chrome" | grep -iE "^default$|^profile"
+```
 
-3. 接下来它要用 Playwright 验证会话状态，得先把这些 cookie 写进浏览器上下文。它用 `browser_cookie3` 再从 `Profile 3` 取 `tradingview.com` cookie，结果还是 0 条，跟我刚贴的表对不上。这时它误以为新版 Chrome 换了应用绑定加密、`browser_cookie3` 解不开了，差点把问题归到提取工具上。
+这台机器的 `ls` 会在目录名后面加斜线，而正则要求 default 后面就是行尾，`Default/` 匹配不上，悄无声息就丢掉了。Chrome 其实有 4 个用户配置，它自己的状态文件里写着，最近用的是 Default。agent 一直在读的那个，属于另一个账号。
 
-4. 我问它 `Profile 3` 是哪里来的。回头看第 1 步的命令才发现，这台机器的 `ls` 会在目录名末尾加 `/`，跟 `eza`、`lsd` 的输出一样，而正则写的是 `^default$`。锚定了行尾，`Default/` 就匹配不上 `^default$`，过滤器悄悄把 `Default` 那行筛掉了，只剩下 `Profile 3`。profile 从来就不止一个，是 agent 自己的正则把该看的那个滤掉了。
-
-   不加过滤再查：
-
-   ```bash
-   ls "$HOME/Library/Application Support/Google/Chrome" | grep -iE "default|profile|guest"
-   ```
-
-   这回 4 个 profile 全列出来了。看 Chrome 自己的 `Local State` 就知道当前用的是哪个：
-
-   ```python
-   json.load(open(".../Chrome/Local State"))["profile"]["last_used"]
-   # -> "Default"
-   ```
-
-   `Profile 3` 属于另一个完全不同的账号（「evenness.rocks」），前面所有测试查的都是错的账号。
-
-5. 改从 `Default` 提取，一次拿到 4742 个 cookie，`tradingview.com` 的条目跟我在 DevTools 里看到的完全一致（`sessionid`、`sessionid_sign`、`device_t`、`tv_ecuid` 等）。第 3 步的加密猜测可以排除了，提取器一直没坏，只是之前指错了账号。同时另一半事实也确认了，选对 profile 以后，里面还是没有 `auth_token`。
-
-6. 「没登录」和「工具坏了」都排除以后，只剩两种可能，要么 TradingView 停用了这个 cookie，要么它只在登录那一瞬间出现，从不落盘。我直接在 DevTools 控制台给 XHR 挂钩子，拦截 URL 包含 `signin` 的请求：
-
-   ```js
-   const _send = XMLHttpRequest.prototype.send;
-   XMLHttpRequest.prototype.send = function() {
-     this.addEventListener("load", function() {
-       if (this._url.includes("signin")) {
-         const data = JSON.parse(this.responseText);
-         const token = data?.user?.auth_token;
-         if (token) console.log("[CAPTURED] auth_token:", token);
-       }
-     });
-     return _send.apply(this, arguments);
-   };
-   ```
-
-   `Object.keys(localStorage)` 和 `Object.keys(sessionStorage)` 返回的也都是空数组。
+改从 Default 读，一次拿到 4742 个 cookie，TradingView 的那几条跟我在开发者工具里看到的一致，所以提取库从来没坏过。另一半也确认了，就算配置选对，里面还是没有 `auth_token`。
 
 ## 根因
 
-TradingView 不再把 `auth_token` 写成 cookie 了。它只在登录接口（URL 包含 `signin`）的 JSON 响应里出现一次，字段是 `data.user.auth_token`，前端只把它放在内存里，不写 cookie，也不写 `localStorage` 或 `sessionStorage`。所以凡是靠读浏览器 cookie 存储的方案全都拿不到，`browser_cookie3`、项目里的 `tradingview_feed.py`、已经删掉的 `scripts/tv-repin.py` 都一样，换浏览器、profile 或加密方案也没用。变的是 TradingView 服务端的行为，本地环境没出问题。
+这样就只剩两种可能，要么 TradingView 停用了这个 cookie，要么它只在登录那一下出现，从来不保存。我在浏览器控制台里给网页的网络请求挂了钩子，等登录响应回来的时候直接读：
 
-「没登录」和「提取器坏了」这两次弯路，犯的其实是同一个错，本地读出来是空的，先去怀疑数据源或者工具，没先核对读的是不是该读的身份和路径。带锚点的 `grep` 又因为末尾那个斜线悄无声息吞掉一行。静默过滤比直接报错危险，因为人很容易拿着缺了一截的结果下定论。
+```js
+const _send = XMLHttpRequest.prototype.send;
+XMLHttpRequest.prototype.send = function() {
+  this.addEventListener("load", function() {
+    if (this._url.includes("signin")) {
+      const data = JSON.parse(this.responseText);
+      const token = data?.user?.auth_token;
+      if (token) console.log("[CAPTURED] auth_token:", token);
+    }
+  });
+  return _send.apply(this, arguments);
+};
+```
+
+token 只在登录响应的正文里出现一次。网页把它放在内存里，不写进 cookie，浏览器的 local storage 和 session storage 查下来也都是空的。所以凡是靠读浏览器 cookie 的办法都拿不到，换浏览器、换配置、换加密方式都没用。变的是 TradingView 的服务端，本地环境没有问题。
 
 ## 修复
 
-`scripts/tv-repin.py` 删掉了（没提交过，直接从磁盘删除）。它照搬了 `tradingview_feed.py::_extract_browser_token()`，前提已经被推翻，给不出正确结果，留着只会误导下次排查。
+独立脚本删掉了。它原样照搬了项目里的提取代码，两边依据的前提都已经推翻，留着只会误导下一次排查。
 
-`tradingview_feed.py` 里的提取路径（`_extract_browser_token` / `_ensure_token`）还没修。这条路径其实一直拿不到 token，部署的 sidecar 很可能一直在匿名模式下跑，没人发现。这轮只查清了根因，留了个手动办法，先退出再登录，用控制台钩子抓 `signin` 响应。自动提取留到下一次专门重写。
+项目自己的提取代码还没修。它其实一直都读不到 token，所以部署出去的那个进程很可能一直在匿名模式下跑，没人发现。这一轮只查清了原因，留了个手动办法：先退出，再登录，用上面的钩子抓登录响应。自动提取要另外找时间重写。
 
 ## 经验
 
-本地提取或者查询返回空的时候，应该先确认读的是不是自己以为的目标，再怀疑数据存不存在，最后才怀疑工具。这次 agent 把顺序走反了，多绕了两圈。
+本地查出来是空的，先确认读的是不是自己以为的那个地方，再怀疑数据存不存在，最后才怀疑工具。这次 agent 把顺序走反了，多绕了两圈。
 
-脚本依赖第三方网站的某个字段或者 cookie，能不能一直用就看它的实现细节变不变，所以以后我会隔段时间用真实的浏览器流量（DevTools Network/Console）核对一遍，不能只信写脚本那天看到的情况。
+悄悄丢掉内容的过滤比报错更危险，因为人会拿着缺了一截的结果放心下结论。这次就是末尾那个斜线，藏掉了唯一该看的配置。
 
-给 XHR 挂钩子看响应体，比翻 cookie 表直接，不用猜数据落进了哪种存储，盯住它经过的地方就行。下次遇到某个 token「应该在客户端某处」，可 cookie、`localStorage`、`sessionStorage` 里都找不到，我会直接抓流量，省得逐个排除。
+脚本要是依赖别人网站上的某个字段或者 cookie，对方的实现一变它就失效。以后我会隔段时间拿真实的浏览器流量核对一遍，不能只信写脚本那天看到的情况。
+
+token 应该在浏览器里、cookie 里却找不到，下次我会直接去看网络流量。在它进来的路上截住，就不用猜它存到哪里去了。
+
+## 参考
+
+- 项目里还没重写的提取代码：`src/kairotrade_pa/data_sources/tradingview_feed.py` 的 `_extract_browser_token` 和 `_ensure_token`
+- 提取 cookie 用的库：`browser_cookie3`
+- token 出现的位置：URL 包含 `signin` 的请求，JSON 响应里的 `data.user.auth_token`
+- 查 Chrome 正在用哪个配置：Chrome 的 `Local State` 文件里的 `["profile"]["last_used"]`
 
 ## 相关
 

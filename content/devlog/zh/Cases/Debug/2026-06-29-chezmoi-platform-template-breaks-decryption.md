@@ -7,110 +7,73 @@ status: solved
 ---
 # chezmoi 加上平台模板后报 decrypt: encryption not configured
 
+我的 dotfiles 用 [[zh/Glossary/chezmoi|chezmoi]] 管理，它拿源仓库里的模板渲染出各个配置文件。为了区分 macOS 和 Termux，我又加了份模板，用来生成 chezmoi 自己的配置，跑完 init 一验证，接连碰到两个错。起初所有文件都渲染不出来，修好以后，shell 配置末尾的 API key 又解不开了。
+
+两个错都是这份模板惹的。模板的空白裁剪把段标题粘到了注释行末尾，两个平台变量就没进到 chezmoi 里。init 又按模板重写了整份配置，而我以前手写的加密设置不在模板里，就这么抹掉了。把注释挪个位置，再把加密设置写进模板，就都好了。
+
+![改写模板时，段标题粘到了注释后面，手写的加密设置也抹掉了，于是出了两个互不相干的故障。](../../Diagrams/2026-06-29-chezmoi-platform-template-breaks-decryption.generated-config.svg)
+
 ## 现象
 
-我给 [[zh/Glossary/chezmoi|chezmoi]] 加平台判断（macOS / Termux）的时候，新建了配置模板 `.chezmoi.toml.tmpl` 来算 `isDarwin` 和 `isTermux`，跑完 `chezmoi init` 一验证，接连碰到两个错。后来查出来是同一次模板重写惹的两件事，一是模板的空白裁剪把 `[data]` 标题粘到了注释行末尾，二是 `chezmoi init` 重写配置时抹掉了我手写的 `[age]` 段，把注释挪个位置、再把加密配置写进模板就好了。
-
-![一次模板重写把数据段标题粘到注释后，又删掉手写的 age 段，造成两个独立故障。](../../Diagrams/2026-06-29-chezmoi-platform-template-breaks-decryption.generated-config.svg)
-
-起初所有文件都渲染不出来，报错如下：
+第一个错说新模板里的变量不存在：
 
 ```
 chezmoi: template: .chezmoiignore:6:10: executing ".chezmoiignore" at <.isDarwin>: map has no entry for key "isDarwin"
 ```
 
-修好后又冒出第二个错：
+修好以后冒出第二个：
 
 ```
 chezmoi: .zshrc: template: dot_zshrc.tmpl:200:40: executing "dot_zshrc.tmpl" at <decrypt>: error calling decrypt: encryption not configured
 ```
 
-`.zshrc` 末尾用 `{{ include "encrypted_secrets.sh.age" | decrypt }}` 解密 API key，这时候解密配置却突然没了。
-
-## 复现
-
-源仓库 `~/.local/share/chezmoi` 原本没有配置模板，配置手写在 `~/.config/chezmoi/chezmoi.toml` 里，带着上篇 [[zh/Cases/Design/2026-06-29-chezmoi-plaintext-secrets-to-age-encryption|2026-06-29-chezmoi-plaintext-secrets-to-age-encryption]] 留下的 `[age]` 块。加上 `.chezmoi.toml.tmpl` 后执行：
-
-```bash
-chezmoi init        # regenerates ~/.config/chezmoi/chezmoi.toml from the template
-chezmoi cat ~/.zshrc
-```
-
-## 排查过程
-
-1. 第一个错是 `map has no entry for key "isDarwin"`，说明 `.isDarwin` 没进到 data 里，可是 `chezmoi init` 并没有报错，所以去查生成出来的配置：
-
-   ```bash
-   cat ~/.config/chezmoi/chezmoi.toml
-   chezmoi data --format=json | python3 -c "import json,sys; d=json.load(sys.stdin); print({k:d.get(k) for k in ['isDarwin','isTermux']})"
-   ```
-
-   输出如下：
-
-   ```
-   # ...com.termux/files/usr).[data]
-       isDarwin = true
-       isTermux = false
-   ```
-   ```
-   {'isDarwin': None, 'isTermux': None}
-   ```
-
-   原来 `[data]` 粘到了注释行末尾。模板开头是几行用 `{{- ... -}}` 写的平台判断，后面跟着注释，最后的 `{{- end -}}` 用 `-}}` 把后面的换行也吞掉了，`[data]` 就直接接在 `# ...usr).` 后面。TOML 把整行当注释，下面两个 key 成了未知的顶层 key，data 里自然没有这两项，访问 `.isDarwin` 就报找不到。也就是说，是 chezmoi 模板的 [[zh/Glossary/whitespace-trimming|whitespace-trimming]]（去掉标记两侧的空白和换行）把结构吃掉了。
-
-2. 接着改模板，我把注释放到判断逻辑之后、`[data]` 之前，末尾改用 `{{- end }}`，前面的 `-` 留着消掉上方空行，后面的 `-` 去掉保住换行。然后重跑：
-
-   ```bash
-   chezmoi init
-   chezmoi data --format=json | grep -E 'isDarwin|isTermux'   # isDarwin=true isTermux=false, correct now
-   zsh -n <(chezmoi cat ~/.zshrc)
-   ```
-
-   第一个错消失了，第二个错露出来，就是 `decrypt: encryption not configured`。
-
-3. 这时候得回头看那两次 `chezmoi init` 到底干了什么。它按新模板重写了整份 `~/.config/chezmoi/chezmoi.toml`，而模板里只有 `[data]`，原来手写的 `[age]` 不在里面，recipient 和 identity 都没了，所以报错说没配解密，一点没错。
-
-4. 剩下的就是恢复 age 配置。identity 文件 `key.txt` 还在 `~/.config/chezmoi/`，能从它重新推导出 recipient：
-
-   ```bash
-   age-keygen -y ~/.config/chezmoi/key.txt
-   # age1uf6w080k5sqjv48ey20ykklkljx7lmp8pjtrvga4c3498rwch4zqkav84h
-   ```
-
-   又查了一下 git，确认旧配置从来没入过库，里面也没有别的设置，只在加密那次提交里引入过：
-
-   ```bash
-   git log --oneline -- '*chezmoi.toml*'   # empty, never tracked
-   ```
+shell 配置末尾有一行，负责解密存着 API key 的文件。这套加密设置是[[zh/Cases/Design/2026-06-29-chezmoi-plaintext-secrets-to-age-encryption|上一篇]]里留下来的，这时候却突然没了。
 
 ## 根因
 
-「加配置模板再跑 `chezmoi init`」这一下同时触发了两个独立的问题。
+init 自己没报错，所以第一个错要去看它生成出来的配置：
 
-模板的 [[zh/Glossary/whitespace-trimming|whitespace-trimming]]（`-}}`）把 `[data]` 表头拉到了注释行末尾，TOML 按错的位置解析，data 就丢了两个 key。
+```
+# ...com.termux/files/usr).[data]
+    isDarwin = true
+    isTermux = false
+```
 
-另外，`chezmoi init` 会用配置模板重写整份生成的配置，而我的旧配置是手写的，新模板没带 `[age]`，跑一次 init 就把加密配置抹掉了。旧文件没进 git，从 git 里找不回来，recipient 只能用 `key.txt` 重算。
+`[data]` 这个段标题跑到了注释行末尾。chezmoi 模板的右括号里带短横线，就会把后面的空白和换行一起去掉，我的平台判断最后一行正好是这么写的，换行也给吞了。TOML 把整行当成注释，下面两个 key 成了不认识的顶层 key，chezmoi 的数据里自然没有它们。
+
+第二个错要等第一个修好了才露出来。init 会按模板重写整份配置，而我的模板里只有平台那一段，手写的加密那段没了，所以报错说没配加密，一点没错。旧文件从来没进过 git，也没法从 git 里找回来。
 
 ## 修复
 
-在 `~/.local/share/chezmoi/.chezmoi.toml.tmpl` 改两处：
+1. 注释挪到平台判断之后、`[data]` 之前，判断的结尾从 `{{- end -}}` 改成 `{{- end }}`。前面的短横线留着，用来消掉上方的空行，后面的去掉，换行就保住了。
+2. 加密设置放到模板最上面。TOML 的顶层 key 必须写在所有段标题之前，所以打开加密的那一行要排在两个段的前面。
 
-- 注释挪到判断逻辑之后、`[data]` 之前，逻辑用 `{{- end }}` 收尾（见排查第 2 步）。
-- 把 `encryption = "age"` 和 `[age]` 放到模板顶部。identity 写 `{{ .chezmoi.homeDir }}/.config/chezmoi/key.txt`，recipient 恢复为 `age1uf6w0...`。TOML 的顶层 key 必须写在所有表头之前，所以 `encryption` 要排在 `[age]` 和 `[data]` 前面。
+丢掉的设置里有 recipient，就是加密时用的公钥。私钥文件还在机器上，可以从它重新推出来：
 
-重跑 `chezmoi init` 后，`chezmoi cat ~/.zshrc` 解密正常，`zsh -n` 也过了。用临时配置模拟 `isDarwin=false` / `isTermux=true`，渲染也能正确走 Termux 分支。
+```bash
+age-keygen -y ~/.config/chezmoi/key.txt
+```
+
+再跑一次 init，shell 配置解密正常，语法检查也过了。用临时配置假装成 Termux 来渲染，走的也是正确的 Termux 分支。
 
 ## 经验
 
-给原先手写配置的工具加模板，等于把配置的唯一来源挪到了模板里。下次迁移之前，我会先把旧文件里的各段都搬过去（这次漏的是 `[age]`），不然第一次 `init` 就会把它丢掉。见 [[zh/Techniques/merge-old-config-before-templating|merge-old-config-before-templating]]。
+给原先手写配置的工具加模板，要先把旧文件里的每一段都搬进去。从那以后模板就是配置的唯一来源，模板里没有的，第一次 init 就会丢掉，这次我漏的是加密那段。
 
-生成的配置看着没问题，还得验它生没生效。这次文件里明明写着 `isDarwin = true`，但 `[data]` 放错了位置，data 就读不到。见 [[zh/Techniques/config-on-disk-is-not-config-in-effect|config-on-disk-is-not-config-in-effect]]。
+生成的配置看着没问题，还得验它生没生效。这次文件里明明写着 macOS 变量为真，可上面的段标题放错了位置，chezmoi 就读不到。
 
-age 的 recipient 丢了，可以用 `age-keygen -y <identity>` 从 identity 推回来，只要私钥还在，以前的密文就都还能解开。见 [[zh/Glossary/age|age]]。
+age 的 recipient 丢了，可以从私钥推回来，只要私钥还在，以前的密文就都还能解开。
+
+## 参考
+
+- 配置模板：源仓库里的 `.chezmoi.toml.tmpl`，生成 `~/.config/chezmoi/chezmoi.toml`
+- 抹掉的设置：`[age]` 段里的 identity 和 recipient，现在跟 `encryption = "age"` 一起写在模板里
+- 查 chezmoi 实际拿到了哪些变量：`chezmoi data --format=json`
+- 看渲染结果：`chezmoi cat ~/.zshrc`，再用 `zsh -n` 查语法
 
 ## 相关
 
-- [[zh/Glossary/chezmoi|chezmoi]] [[zh/Glossary/age|age]] [[zh/Glossary/whitespace-trimming|whitespace-trimming]]
-- [[zh/Cases/Design/2026-06-29-chezmoi-plaintext-secrets-to-age-encryption|2026-06-29-chezmoi-plaintext-secrets-to-age-encryption]]，上一篇配好的 age 配置正是这次丢掉的那份
+- [[zh/Glossary/chezmoi|chezmoi]] · [[zh/Glossary/age|age]] · [[zh/Glossary/whitespace-trimming|whitespace-trimming]]
+- [[zh/Cases/Design/2026-06-29-chezmoi-plaintext-secrets-to-age-encryption|2026-06-29-chezmoi-plaintext-secrets-to-age-encryption]]：上一篇，这次抹掉的加密设置就是那时配好的
 - [[zh/Techniques/config-on-disk-is-not-config-in-effect|config-on-disk-is-not-config-in-effect]]
 - [[zh/Techniques/merge-old-config-before-templating|merge-old-config-before-templating]]

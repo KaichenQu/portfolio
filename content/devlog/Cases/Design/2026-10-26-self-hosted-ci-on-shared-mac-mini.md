@@ -8,13 +8,13 @@ publish: true
 ---
 # Moving a locked GitHub Actions pipeline onto a shared Mac mini
 
-## Background and constraints
+On 2026-10-26 every automated test run (CI) of a trading desk app failed within seconds, without executing a single step. The code wasn't the problem. A payment had failed, GitHub had locked my account, and every job on the machines it rents out had stopped.
 
-On 2026-10-26 every CI run for three [[PR|PRs]] and for `main` failed without executing a single step, because my GitHub account had been locked for a failed payment and every GitHub-hosted job had stopped. The tests moved to a self-hosted runner on a Mac mini. The deploy jobs didn't move, and they still fail.
+The tests moved to a Mac mini, into a virtual machine of their own, and the full browser suite went from 17.8 minutes to 4.1 with more tests in it. The deploy jobs stayed on GitHub's machines, so that the production credentials never sit on a computer shared with another repository. The price is that deploys still fail until the billing is fixed. The first full run on the Mac mini also found 11 failures that had got in while the tests were locked out.
 
-A GitHub-hosted runner is a machine GitHub rents out per minute, and a self-hosted runner is GitHub's runner agent on a machine you own, which takes the jobs that ask for its label.
+![Tests run in a virtual machine on the Mac mini, while deployment stays on GitHub's machines and fails because of the billing lock.](../../Diagrams/2026-10-26-self-hosted-ci-on-shared-mac-mini.lanes.svg)
 
-The repository is `kairotrade-desk`, a trading desk app with a Vite frontend and a Go API. Its CI has two tiers, which are named sets of tests, with a smoke tier on pull requests and a full tier on pushes to `main`.
+## Background
 
 The lock first showed up as a failure with no obvious cause:
 
@@ -22,147 +22,101 @@ The lock first showed up as a failure with no obvious cause:
 run fails in 1 to 3 seconds, zero steps executed
 ```
 
-A run with zero steps never reached the code, so the cause was in the account. This is the lock reason GitHub gave:
+A run with zero steps never reached the code, so the cause was in the account. GitHub gave this reason:
 
 ```text
 recent account payments have failed or your spending limit needs to be increased
 ```
 
-October's usage shows where the free allowance went:
+October's usage shows where the free allowance of 2000 minutes a month went. Pull requests alone used more than that.
 
-| Item | Value |
-| --- | --- |
-| Runs in October | 305 |
-| Pull request runs | 200 runs, 2020 minutes |
-| Push runs | 105 runs, 1908 minutes |
-| Free allowance | 2000 minutes per month |
-| One PR run, smoke tier | 11 min, of which [[Playwright]] 196 tests 6.2 min |
-| One `main` push, full tier | 23 min, of which Playwright 611 tests 17.8 min |
-
-Pull requests alone used more than the monthly allowance.
-
-These were the hard constraints:
-
-- The Mac mini is shared. It already runs the `ci-runner` VM for another repository, `▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒`, inside OrbStack, a macOS app that runs lightweight Linux machines. That setup, its isolation and its scripts are in [[2026-10-13-mac-mini-ci-runners-in-an-isolated-orbstack-vm]].
-- All OrbStack VMs share one global memory pool of 24 GB, out of the machine's 48 GB.
-- The billing problem was mine to fix, and it was still open when the work ended.
-
-## Candidate options
-
-Codex, as an adversarial reviewer from another vendor, reviewed the migration plan. Its verdict was `SHIP WITH CHANGES`, with four changes, and each one replaced a part of the draft.
-
-### Option A, the draft
-
-The draft ran the new runner inside the existing `ci-runner` VM, left the six `▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒` runners as they were, moved every job, deploys included, to the Mac mini, and let the nightly run stand in for the full tier on `main`. It needed no new VM and moved all the jobs at once. In exchange, two repositories would share one user and one Docker daemon, memory would be oversold (see below), production credentials would sit on the shared machine, and `main` would have no working full-tier gate.
-
-The draft itself isn't on record, so I've reconstructed this option from what the four changes reversed.
-
-### Option B, the reviewed plan
-
-| Change | Content |
-| --- | --- |
-| 1 | Do not share `ci-runner`. Create a separate VM, `kairo-ci`, with its own user and its own Docker |
-| 2 | The six `▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒` runners had historical memory peaks of 3.6, 5.2, 3.6, 5.3, 0.2 and 5.5 GB, which oversold the 24 GB pool. Cut them to 2 and set a limit |
-| 3 | Keep the `deploy`, `vercel-settings` and `vercel` jobs on GitHub-hosted runners. Production credentials stay off the Mac mini |
-| 4 | Keep the full tier on `main`. The nightly run had failed on each of the last two nights, so it cannot serve as the gate |
-| Other | Keep `workers` at 2, keep the `integration/**` trigger, and turn on `cancel-in-progress` for pull requests only |
-
-`cancel-in-progress` is a concurrency setting, so a new run in the same group cancels the older one that's still running. Because it's only on for pull requests, a push to `main` is never cancelled halfway.
-
-## Decision
-
-I went with option B. Tests run on a dedicated VM on the Mac mini, deploys stay on GitHub-hosted runners, and `main` keeps the full tier.
-
-Memory and credentials decided it. The measured peaks oversold the shared 24 GB pool, so the runner count had to come from the peaks. And keeping deploys on GitHub-hosted runners keeps production credentials off the Mac mini.
-
-The cost of change 3 shows in both `main` runs recorded since. The deploy job still depends on GitHub billing, so it'll keep failing until the account is fixed.
-
-![Verification runs in the Mac mini VM, while deployment stays on GitHub-hosted workers and failed under the billing lock.](../../Diagrams/2026-10-26-self-hosted-ci-on-shared-mac-mini.lanes.svg)
-
-## Module breakdown
-
-The Mac mini after the change:
-
-| Scope | Runners | CPU | Memory |
+| | Runs in October | Minutes | One run |
 | --- | --- | --- | --- |
-| OrbStack global pool (machine: 18 cores, 48 GB) | 3 | 10 cores | 24 GB |
-| `kairo-ci` (Ubuntu 26.04 arm64, user `kairo`, runner `kairo1`, label `kairo-mac-mini`) | 1 | 4 | 8 GB |
-| `ci-runner` (`▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒`; `r1` and `r2` kept, `r3` to `r6` stopped) | 2 | 4 | 12 GB |
-| Docker infrastructure (postgres, redis, mongo, mysql, a team bot) | 0 | 2 | 3 GB |
+| Pull requests, short set of tests | 200 | 2020 | 11 min |
+| Pushes to the main branch, full set | 105 | 1908 | 23 min |
 
-`kairo-ci` has its own user and its own Docker, so the VM separates the two repositories and they no longer share either one.
+The Mac mini was already in use. It ran the tests of another repository in a virtual machine ([[2026-10-13-mac-mini-ci-runners-in-an-isolated-orbstack-vm]]), with six runners, which are the programs that pick up test jobs. All its virtual machines share one memory pool of 24 GB, out of the machine's 48 GB.
 
-## Data flow
+## Options
 
-[[PR]] #110 (written by claude2, merged as `51ff5c3`) moved the test jobs, and it took four runs on `kairo1`:
+A reviewer from another vendor, Codex, was asked to attack the migration plan. It approved the plan with four changes, and each one replaced a part of the draft. The draft itself isn't on record, so I've reconstructed that column from what the four changes reversed.
 
-| Run | Commit | Result | verify time | Cause |
-| --- | --- | --- | --- | --- |
-| `40448801349` | `acbc0bc` | failed | 47 s | the interpreter from `setup-python` lacked `LD_LIBRARY_PATH` inside test subprocesses |
-| `40449760584` | `289d076` | passed | 4 min 24 s | the venv now uses the machine's own Python 3.14 |
-| `40450404304` | `0f03ee6` | failed | 6 s | the repository's `.cache/go-mod` is read-only; checkout cannot clean it in the persistent work directory |
-| `40450640862` | `a3451f8` | passed | 4 min 37 s | Go cache moved to `$HOME/.cache/kairo-go` |
+| | Draft | After the review (picked) |
+| --- | --- | --- |
+| Where the tests run | Inside the other repository's virtual machine | In a new virtual machine with its own user and its own Docker |
+| The other repository's runners | All six stay | Cut to two, with a memory limit |
+| Deploy jobs | Move to the Mac mini too | Stay on GitHub's machines |
+| Full tests on the main branch | Replaced by the nightly run | Kept |
 
-The second failure comes from how self-hosted runners work, which is that the work directory persists between runs. A GitHub-hosted runner starts clean each time, but `kairo1` keeps whatever the last run left behind. The first failure came from the interpreter that `setup-python` installs, which didn't work in test subprocesses on this machine, while the machine's own Python did.
+The draft needed no new virtual machine and moved everything at once. Memory and credentials decided against it. The six existing runners had peaked at 3.6, 5.2, 3.6, 5.3, 0.2 and 5.5 GB, which oversold the shared 24 GB pool, so the number of runners had to come from those peaks. And with deploys left where they were, the production credentials stay off the Mac mini.
 
-## Regressions found on main
+The nightly run couldn't stand in for the full tests, because it had failed on each of the last two nights.
 
-The first full-tier run on `main` after the move found 11 failures that had got in while CI was locked.
+## Result
+
+| | Before, on GitHub | After, on the Mac mini |
+| --- | --- | --- |
+| Pull request | 11 min, whole run | 3 min 25 s and 3 min 32 s, test job only |
+| Main branch, full tests | 23 min, whole run | 5 min 12 s and 5 min 13 s, test job only |
+| Browser tests in the full set | 611 tests in 17.8 min | 639 tests in 4.1 min |
+
+The first two rows don't compare exactly, because the times before are for whole runs and the times after are only for the test job. The browser tests can be compared directly.
+
+The Mac mini's memory is now divided like this:
+
+| | Runners | CPU cores | Memory |
+| --- | --- | --- | --- |
+| New virtual machine for this app | 1 | 4 | 8 GB |
+| The other repository's virtual machine | 2 | 4 | 12 GB |
+| Databases and a team bot in Docker | 0 | 2 | 3 GB |
+
+It took four runs to get the tests passing on the new machine, and two of them failed:
+
+- The Python that GitHub's setup step installs didn't work in the processes the tests start. The machine's own Python did.
+- The Go cache sat inside the checked-out code and was read-only, so the next run couldn't clean it up. GitHub's machines start clean every time, but this one keeps its work directory between runs. The cache moved to the home directory.
+
+## Failures on the main branch
+
+The first full run on the main branch after the move found failures that had got in during the lock:
 
 ```text
 618 passed, 11 failed, 5.2 min
 ```
 
-The cause was PR #108, merged earlier the same day while every Actions run was failing at zero steps. #108 moved the search form into the watchlist panel, and after that two inputs carried the same label, 「股票代码」 ("stock symbol"). Separately, the fixtures of three trading-note tests returned 503 for `/api/bars`.
+They came from one pull request, merged earlier the same day while every run was failing at zero steps. It had moved the search form into the watchlist panel, and after that two inputs carried the same label, "stock symbol". Separately, the test data of three trading-note tests returned a 503 error.
 
-PR #111 (written by Codex, merged as `8cbca84`) fixed it. The only product change was a rename, so the add-to-watchlist input is now 「添加自选代码」 / "Symbol to add to watchlist".
+The only change to the product was a rename. The input that adds to the watchlist is now called "Symbol to add to watchlist". After the fix was merged, the full tests on the main branch passed, with 630 browser tests.
 
-| Check | Result |
-| --- | --- |
-| Local, five changed test files | 87 passed |
-| Local, full tier | 630 passed, 3 skipped |
-| Unit tests | 218 passed |
-| `tsc` | passed |
-| PR CI on `kairo1` | verify passed, 212 s |
-| `main` full tier after merge, run `40453063622` | verify passed, 313 s; Playwright 630 passed in 4.1 min; Go coverage 82.3% |
-| `deploy` job in the same run | failed in 2 s (billing lock) |
+## Open items
 
-## Durations before and after
+- I didn't fix the billing as part of this, since that step is mine as the account owner. Until it's done, the API in production stays at the version it was on, and the frontend is deployed by hand.
+- The nightly run was left alone. Its first run on the Mac mini was scheduled for after this work.
 
-| Run | Runner | Time |
-| --- | --- | --- |
-| PR, smoke tier, before | GitHub-hosted | 11 min (whole run) |
-| `main`, full tier, before | GitHub-hosted | 23 min (whole run); Playwright 611 tests 17.8 min |
-| PR #111 | `kairo1` | verify 212 s |
-| `main` after #111, run `40453063622` | `kairo1` | verify 313 s; Playwright 630 tests 4.1 min |
-| PR #113 (2026-10-27) | `kairo1` | verify 3 min 25 s |
-| `main` after #113, run `40475446872` | `kairo1` | verify 5 min 12 s; Playwright 639 tests 4.1 min |
+## Lessons
 
-The "before" rows are whole runs and the "after" rows are only the verify job, so the two halves don't match exactly. The Playwright figures can be compared, though, and the full tier went from 17.8 min to 4.1 min with more tests.
+When a run fails in seconds with zero steps, check the account and the billing before reading the workflow. The run never reached the code.
 
-On 2026-10-27 the `deploy` job of run `40475446872` again failed in 2 s on the billing lock. That feature was frontend-only, so nothing it shipped was waiting on that job.
+Size runners from measured memory peaks against the pool they share. The six runners' peaks oversold the 24 GB pool, and two capped runners replaced them.
 
-## Out of scope (YAGNI)
+Keep deploy jobs and the production credentials they hold off a shared machine. The price is that they still depend on GitHub's billing, which here meant a deploy that failed in 2 s.
 
-I didn't fix GitHub billing as part of this, since that step is mine as the account owner. Until it's done, the Go API on production stays at `4f579e6`, and the frontend is deployed by hand with the Vercel CLI.
+Don't let a check that's already failing stand in for another one. The nightly run had been red for two nights, so the main branch kept its full tests.
 
-The nightly Playwright step was left alone too. It had failed on GitHub two nights in a row, and its first run on `kairo1` was scheduled for the next 03:00 UTC, after this work.
+Run the full tests first thing when CI comes back. Merging while it's down builds up [[regression|regressions]], and here the first run found 11 failures from one earlier pull request.
 
-## Lessons and small tricks
+On your own runner, keep tool caches out of the checked-out code and prefer the machine's own interpreter. The work directory survives between runs, and here a cache left inside it and an interpreter installed by a setup step each failed a run.
 
-A run that fails in 1 to 3 seconds with zero steps never reached your code, so I'd check the account and billing before reading the workflow.
+## References
 
-Size runners from measured memory peaks, against the pool they share. The six `▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒` runners' peaks oversold the 24 GB pool, and two capped runners replaced them.
-
-I'd keep deploy jobs, and the production credentials they hold, on GitHub-hosted runners and off a shared self-hosted machine. The price is that they still depend on hosted billing, which here showed up as a deploy failing in 2 s.
-
-A gate that's already failing can't stand in for another one. The nightly had been red for two nights, so `main` kept its full tier.
-
-Merging while CI is down builds up a backlog of [[regression|regressions]]. Run the full tier first thing when CI comes back. Here it found 11 failures from one earlier PR.
-
-A self-hosted runner keeps its work directory, so tool caches belong under `$HOME` and not inside the checkout, and the machine's own interpreter is a safer pick than one a setup action unpacks.
+- The move: `kairotrade-desk` PR #110
+- The pull request behind the 11 failures: PR #108; the fix: PR #111
+- Later run used for the timings: PR #113
+- The Python failure: `setup-python`, missing `LD_LIBRARY_PATH`
+- The three tests' failing request: `/api/bars`
+- The Go cache: from `.cache/go-mod` to `$HOME/.cache/kairo-go`
+- `cancel-in-progress` is on for pull requests only, so a push to `main` is never cancelled halfway
 
 ## Related
 
-- [[2026-10-13-mac-mini-ci-runners-in-an-isolated-orbstack-vm]] (the earlier `ci-runner` VM on the same Mac mini)
+- [[2026-10-13-mac-mini-ci-runners-in-an-isolated-orbstack-vm]] (the earlier virtual machine on the same Mac mini)
 - [[CI-CD|CI/CD]] · [[PR]] · [[Playwright]] · [[regression]] · [[e2e]]

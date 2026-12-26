@@ -7,96 +7,45 @@ status: solved
 ---
 # Feishu 群里发图，kimi 说读不了，根因是我写的 guard 规则拦得太宽
 
-## 现象
+我往飞书群里发了张截图，群里的机器人回我说看不了，因为存附件的目录在它的运行环境里读不到。纯文字没问题，文档附件也一样读不了。这个回答很误导人，听着像是沙箱或者容器挂载出了问题。
 
-我往 Feishu 群里发截图，机器人回：
+其实拦住它的是我自己写的规则。机器人每次调用工具，都要先过一遍负责拦截的脚本，我有条规则把存加密密钥的整棵目录树都封了，而聊天附件也存在这棵树里。修法是只让只读工具打开附件目录，树里别的地方照旧不许碰。在容器里测过，现在真实的附件能放行，密钥库还是拦着。
 
-> Sorry, I can't view this image — the media directory where the bridge stores attachments is unreadable from my runtime, so the image content never reaches me. Please send it another way: if the image is text, paste or type the text directly.
+## 排查
 
-这段回复很误导人，听着像沙箱或者容器挂载出了问题，其实是我写的 guard 规则拦得太宽，一条子串规则把存附件的目录连同密钥库整棵树都封了。修法是给只读工具单独开一个 media 目录的例外。
+机器人分两部分：桥接程序负责收飞书消息、存附件，AI 代理 kimi 负责回答，两个都跑在 Docker 容器里。我本地还有一套同样的桥接程序，接的代理是 Claude，我先查的是本地这套。
 
-## 复现
+文件权限没问题，附件目录里的东西都可读。然后我走了两段弯路：
 
-给 `lark-team-bot`（跑在 docker 里的 lark-channel-bridge 加 kimi）发任何图片，次次复现。纯文字正常，`.md` 附件一样读不了。
+- 我以为是 Claude Code 限制了能读哪些目录，因为正好有个已知问题跟这个症状对得上。可是 Claude 打开本地的附件一切正常，之前 4 个会话里每次读图也都正常。
+- 我又怀疑扩展名，因为有几个附件存成了通用的扩展名。结果那几个是幻灯片，图片本来就是 JPEG。
 
-## 排查过程
+这两步查的都是本地那套，报错的却是容器里那套。容器里的拦截脚本会写日志，答案就在日志里：
 
-1. 我先找附件实际存在哪，`lark-channel-bridge` 的 README 里有状态目录表：
+```
+2026-08-11T08:33:17Z  blocked: ... off limits
+  tool_name:"ReadMediaFile"  path:"/data/lark-channel/profiles/team/media/c5698cbe….jpg"
+2026-08-13T19:15:53Z  blocked: ... off limits
+  tool_name:"Bash"  command:"file /data/lark-channel/profiles/team/media/54b2e413….jpg"
+```
 
-   ```bash
-   grep -n -A8 "附件" /opt/homebrew/lib/node_modules/lark-channel-bridge/README.zh.md
-   ```
+最后一条的时间对得上我刚发的图。代理想用 shell 命令看看这是什么文件，脚本一拦，它就放弃了。两天前那次它走得更远，shell 命令没放行，它 12 秒之内就换成了专门读图的工具，这是对的，可脚本还是给拦了。
 
-   `README.zh.md:232` 写着附件缓存在 `~/.lark-channel/profiles/<profile>/media/`。
+## 原因
 
-2. 接着怀疑文件权限，快速查了一下：
+有条规则，只要路径里带桥接程序的目录名就拦：
 
-   ```bash
-   ls -la ~/.lark-channel/profiles/claude/media/
-   ```
+```sh
+case "$P" in
+  *lark-channel*)
+    block "blocked: /data/lark-channel is the bridge's encrypted keystore, ..." ;;
+```
 
-   目录 755、文件 644，都可读，所以不是 POSIX 权限的事。
+附件目录就在这棵树里，所以跟密钥一起封掉了。
 
-3. 第一个弯路是我以为卡在 Claude Code 的路径边界上。media 目录在工作区 cwd 外面，`~/.claude/settings.json` 的 `additionalDirectories` 只列了 `/tmp` 和 `~/Desktop`，而且正好有个已知 issue 对得上这个症状（`anthropics/claude-code#29013`：`additionalDirectories` 不给 Read 工具授权，报 EPERM）。
+这条规则以前没出过这种事。2026-08-10 之前，脚本只管 shell 命令，读文件不经过它，图片一直能看。后来脚本扩大到也管文件工具，从那天起，原本写给 shell 命令的规则开始套到单个文件路径上，可没人把规则重新审一遍。
 
-   可是用 Read 读本地 media 目录里的 jpg，图片正常显示。再翻 bridge 的会话记录：
-
-   ```bash
-   grep -l "profiles/claude/media" ~/.claude/projects/-Users-kelsonqu--lark-channel-workspaces-claude-default/*.jsonl
-   ```
-
-   4 个会话里，每次 `Read` 读图都返回正常的 `tool_result`，格式是 `{"type":"image","source":{"type":"base64",...}}`。也就是说这条路一直是通的，Claude Code 这边没出问题。
-
-4. 第二个弯路是怀疑扩展名。media 目录里混着几个 `.bin`，看着像是 bridge 认不出 MIME 类型就回退成 `.bin`，读图工具也就认不出来。
-
-   ```bash
-   cd ~/.lark-channel/profiles/claude/media && for f in *.bin; do file -b "$f"; done
-   ```
-
-   结果 3 个全是 `Zip archive data`，其实是 pptx，图片本来就是 `.jpg`，这条也排除了。
-
-5. 于是回到最初的提示：「去看 kimi 的 docker」。前面查的都是本地的 Claude bridge，报错来自另一套：
-
-   ```bash
-   docker ps -a --format '{{.Names}}\t{{.Status}}'
-   ```
-
-   输出是 `lark-team-bot  Up 26 hours`。容器里跑着同样的 bridge，只是 agent 换成了 kimi，靠 `kimi-as-claude.mjs` 把 kimi 伪装成 `claude` 二进制，让 bridge 照常调。`Dockerfile` 配的是 `LARK_CHANNEL_HOME=/data/lark-channel` 和 `WORKDIR=/data/workspace`。
-
-6. 然后读 guard。`kimi-guard.sh` 是 kimi 的 `config.toml` 注册的 PreToolUse hook，也就是工具调用执行前先过一遍的脚本。看 `kimi-guard.sh:72` 附近：
-
-   ```sh
-   case "$P" in
-     *lark-channel*)
-       block "blocked: /data/lark-channel is the bridge's encrypted keystore, ..." ;;
-   ```
-
-   一条子串规则封了整棵目录树，附件缓存 `profiles/<p>/media/` 正好就在里面。
-
-7. 决定性的证据在 guard 日志里，它的 `block()` 会打日志：
-
-   ```bash
-   docker exec lark-team-bot sh -c 'grep media /data/kimi-guard.log | tail -3'
-   ```
-
-   ```
-   2026-08-11T08:33:05Z  blocked: ... off limits
-     tool_name:"Bash"  command:"ls -la /data/lark-channel/profiles/team/media/c5698cbe….jpg"
-   2026-08-11T08:33:17Z  blocked: ... off limits
-     tool_name:"ReadMediaFile"  path:"/data/lark-channel/profiles/team/media/c5698cbe….jpg"
-   2026-08-13T19:15:53Z  blocked: ... off limits
-     tool_name:"Bash"  command:"file /data/lark-channel/profiles/team/media/54b2e413….jpg"
-   ```
-
-   最后一条的时间戳对得上我刚发的图，kimi 先用 Bash 的 `file` 探测类型，被拦了就放弃了。08-11 的两条记录更完整，guard 拦下 `ls` 之后不到 12 秒它就改调正确的 `ReadMediaFile`，guard 还是给拦掉了。
-
-## 根因
-
-bridge 把聊天附件下进了加密密钥库所在的那棵目录树，guard 用 `*lark-channel*` 一条子串规则封了整棵树，附件也就跟着打不开。
-
-时间线也对得上。`kimi-guard.sh` 的注释记着，2026-08-10 之前 hook 的 matcher 只有 `Bash`，Read / Write / Edit 不走 guard，图片一直能看。matcher 扩到 `Bash|Edit|Write|Read` 那天，原本写给 Bash 命令字符串的规则开始套到单个文件路径上，影响范围变了，可没人重新审一遍。
-
-还有个细节，`ReadMediaFile` 没命中 guard 里精确匹配的 `Read|Edit|Write)` 分支，一路落到匹配整份事件 JSON 的兜底规则上被拦下。matcher 是没加锚点的正则（`new RegExp("Bash|Edit|Write|Read").test(name)`），放进了 `ReadMediaFile`，脚本里却没有分支接它。
+脚本里还有个空档。决定哪些工具要过脚本的那条匹配，只要名字里有一部分对上就算，所以读图工具也进来了，但脚本里没有分支接它，它就一路落到了兜底规则上。
 
 ```mermaid
 flowchart TB
@@ -113,9 +62,7 @@ flowchart TB
 
 ## 修复
 
-改了 3 个文件，对应 commit `fff71f0` 和 `bbbfd21`。
-
-从 `kimi-guard.sh:68` 开始，我把 `ReadMediaFile` 加进文件工具分支（核对过 kimi 二进制里的 zod schema，输入字段也叫 `path`），只给只读工具开明确的例外：
+我把读图工具加进脚本里处理文件工具的分支，再给两个只读工具开了例外：
 
 ```sh
 case "$TOOL:$P" in
@@ -124,38 +71,34 @@ case "$TOOL:$P" in
 esac
 ```
 
-例外只放行 media 这一层，路径带 `..` 照样拦，`Write` / `Edit` 也照旧拦截。Bash 仍然碰不了整棵树，因为它能跑任意 shell 命令，靠分析字符串管不住，guard 的注释也是这么写的。不过拦截提示现在会指明改用 `ReadMediaFile`，因为 kimi 习惯先用 `file` 或 `ls` 试探，看到「off limits」就放弃，不提示它不会换工具。
+用两个点往上跳出目录的路径照样拦，写文件也照样拦。shell 命令还是完全碰不了这棵树，因为 shell 什么都能跑，靠分析字符串管不住。拦截提示里现在写明了该改用哪个工具，因为代理习惯先拿 shell 命令试探，一看到「off limits」就整个放弃。代理自己的说明文档里原来写着整棵树都不能读，我也补上了例外，不然它读完可能连试都不试。
 
-`AGENTS.md:285` 原来写的是整棵 `/data/lark-channel` 禁读，我补上了 media 例外。文档要是不同步，kimi 读完可能连试都不试。
+顺便查了容器里有没有东西要清理。
 
-`entrypoint.sh` 这边顺带查了要不要做 GC（清理过期数据），结论是附件不用，kimi 的会话目录需要。
+| 目录 | 增长 | 上限 |
+| --- | --- | --- |
+| 附件 | 6 天 1.2 MB | 512 MB，桥接程序会执行 |
+| 代理的会话 | 5 天 13 MB | 没有 |
 
-| 目录 | 增长量 | 上限 |
-|-|-|-|
-| `profiles/*/media/` | 6 天 1.2 MB | 有，`enforceCacheMaxBytes` 限制为 512 MB |
-| `.kimi-code/sessions/` | 5 天 13 MB | 无 |
-
-bridge 每收到附件都会执行 `cacheMaxBytes`，容量兜住了。配置里的 `cacheTtlMs: 24h` 只在解析时读过一次，后面没地方用，所以按时间清理根本没做。这项我没补，磁盘没压力，真加上反而会让「昨天那张图」读不到，不划算。
-
-会话目录是一个会话一个、从不回收，我把清理放到了启动时：
-
-```sh
-find "$S" -mindepth 2 -maxdepth 2 -type d -name 'session_*' -mtime +30 -prune -exec rm -rf {} +
-```
-
-30 天跟 shim（那层伪装脚本）的 `.kac-tier` 标记有效期一致，过期后本来就 resume 不了，删掉的全是已经恢复不了的旧会话。镜像里没装 cron，就放在启动时跑。
-
-跑完 `docker compose build && up -d`，在容器里直接给 guard 传测试事件验证，`ReadMediaFile` 读真实附件退出码是 0，`Read` 读密钥库配置退出码是 2，`Bash file` 查同一张图也是 2。
+附件有容量上限，但不会按时间清理，因为桥接程序配置里的过期时间只读过一次，后面没有用上。这项我没补，磁盘没压力，加了反而会读不到昨天那张图。会话从来没人回收，所以现在容器启动的时候会删掉 30 天以上的，放到那么久的会话本来也恢复不了。
 
 ## 经验
 
-agent 说「我没有权限读 X」的时候，那只是它转述的说法，不是原始报错。下次我会直接翻 hook 或 guard 日志里的拦截记录，`tool_name` 和完整的 `tool_input` 都在里面，比猜 agent 的措辞快得多。见 [[zh/Techniques/check-hook-logs-when-an-agent-claims-no-permission|check-hook-logs-when-an-agent-claims-no-permission]]。
+代理说自己没有权限读什么，先看拦截脚本的日志，别急着信它的说法。那句话是它转述的，日志里才有工具名和完整的输入。下次我会直接去翻日志，见 [[zh/Techniques/check-hook-logs-when-an-agent-claims-no-permission|Agent 报权限不足时的 hook 日志]]。
 
-我用路径子串写拒绝规则，等于默认整棵目录树都是敏感内容，可缓存目录和凭据共用 `HOME` 很常见，所以写规则前应该先 `ls` 看一眼目录结构。
+写规则封整棵目录树之前，先列出来看看里面有什么。我按路径里的一段字去匹配，等于把底下所有东西都当成敏感内容，可缓存和凭据放在同一个主目录下是很常见的。
 
-扩大 hook matcher 覆盖的工具范围，现有规则的意思也会跟着变，原本匹配 shell 命令字符串的规则套到单个文件路径上，影响面完全是两回事。
+拦截脚本管的工具变多，原有规则的意思也会跟着变。写给 shell 命令字符串的规则，套到单个文件路径上，管到的完全是另一回事。
 
-没加锚点的 matcher 正则还会吸进意料之外的工具名，比如 `Read` 匹配到 `ReadMediaFile`。脚本里如果按精确名字分派，就会出现工具进来了却没分支接的空档。
+匹配工具名的正则不加锚点，会放进意料之外的工具。这次 `Read` 也匹配到了 `ReadMediaFile`，而脚本后面是按精确名字分派的，于是工具进来了，却没有分支接。
+
+## 参考
+
+- 提交：`fff71f0` 和 `bbbfd21`
+- 拦截脚本：`kimi-guard.sh`，在 kimi 的 `config.toml` 里注册成 PreToolUse hook，日志在 `/data/kimi-guard.log`
+- 扩大的匹配范围：从 `Bash` 到 `Bash|Edit|Write|Read`
+- 桥接程序：`lark-channel-bridge`，附件在 `profiles/<profile>/media/`
+- 一开始怀疑的 Claude Code 问题：`anthropics/claude-code#29013`
 
 ## 相关
 

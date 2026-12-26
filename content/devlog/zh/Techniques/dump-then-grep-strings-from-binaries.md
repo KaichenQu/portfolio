@@ -6,11 +6,9 @@ aliases: [grep 二进制太慢, 二进制里搜字符串, 逆向查打包后的 
 ---
 # 二进制字符串的导出与搜索
 
-要查几十 MB 的原生二进制里某段字符串的上下文，我不会直接拿 `grep -a` 扫，因为回溯型正则对着原始二进制跑，动辄几分钟。我会先用 `strings` 导成文本文件，后面每次查都不到一秒，还能用 `-A` / `-B` 看上下文、随时调匹配模式。
+要查几十 MB 的原生二进制里某段文字的上下文，直接搜二进制很难受，因为回溯型正则对着原始二进制跑，动辄几分钟。我会先跑一次 `strings` 命令，把二进制里能打印的文字导成文本文件，后面都搜这份文本。这样每次查都不到一秒，还能看匹配处前后的行，随时调匹配模式。
 
-![一次提取可打印字符串后，后续 grep 直接查文本，无需反复扫描二进制。](../Diagrams/dump-then-grep-strings-from-binaries.reusable-dump.svg)
-
-另外 BRE/ERE 的 `{n}` 上限是 255，`grep -oE ".{280}<pattern>"` 会直接报 `maximum repetition exceeds 255`，碰到这个报错也该改走导出加 `-B`。
+![先把能打印的文字导出一次，以后每次搜索都只读文本文件，不用再碰二进制。](../Diagrams/dump-then-grep-strings-from-binaries.reusable-dump.svg)
 
 ```bash
 strings -n 6 ./some-binary > "$TMPDIR/bin.strings"   # once, a few seconds
@@ -18,7 +16,9 @@ grep -n -B4 "string you're looking for" "$TMPDIR/bin.strings"   # every query af
 grep -o -E 'function myFunc.{0,250}' "$TMPDIR/bin.strings"
 ```
 
-对打包的 JS（比如 bun/deno 编译出的二进制）尤其好用，因为源码是以完整字符串留在里面的，函数体和三元表达式直接可读。
+查打包过的 JavaScript 尤其好用，比如 Bun 或 Deno 编译出来的二进制。源码是以完整字符串留在里面的，函数体和三元表达式直接就能读。
+
+让 grep 连匹配处前面的字符一起取出来，会碰到上限。grep 的基本正则和扩展正则（BRE/ERE）里，重复次数最多 255，想取前面 280 个字符就会直接报 `maximum repetition exceeds 255`。看到这个报错，也该改成先导出文本，再像上面第二条命令那样看匹配处前面的几行。
 
 ## 相关
 

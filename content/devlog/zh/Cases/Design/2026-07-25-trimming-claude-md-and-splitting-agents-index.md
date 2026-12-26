@@ -7,61 +7,53 @@ status: solved
 ---
 # 上下文工程下的 CLAUDE.md 精简与 AGENTS.md 入口拆分
 
-## 背景与约束
+Claude Code 每开一个会话，都会先加载 CLAUDE.md 这份指令文件，里面写的每一行都占模型的上下文。我想精简自己这份，是因为读了 Anthropic 2026-07-24 的文章 [The new rules of context engineering for Claude 5 generation models](https://claude.com/blog/the-new-rules-of-context-engineering-for-claude-5-generation-models)。文章说，给高档模型用的 Claude Code 系统提示词删掉 80% 以上，没测出表现下降。
 
-我想精简 CLAUDE.md，起因是 Anthropic 2026-07-24 的文章 [The new rules of context engineering for Claude 5 generation models](https://claude.com/blog/the-new-rules-of-context-engineering-for-claude-5-generation-models)，里面给了个硬数字：给高档模型用的 Claude Code 系统提示词删掉 80% 以上，没测出表现下降。文中 5 项转变里有 3 项跟我本地的配置直接相关，分别是规则改判断原则、删重复内容、按需逐层披露。
+我没有照着这个数字砍，因为它量的是 Claude Code 自己的提示词，不是用户写的文件。我只删了 4 项跟 Claude Code 自带提示重复的内容，又把只在这个笔记库里用得上的说明移出了全局加载，每个会话加载的内容从 183 行降到 150 行。中间差点弄丢一套只写在一处的工作流，所以先给它找好新位置，才动别的。
 
-最后我没照着这个数字砍，只删了跟 harness（套在模型外面、自带系统提示词的那层程序，这里就是 Claude Code）重复的 4 项，又把 `AGENTS.md` 里只在这个 vault 用得上的部分移出了全局导入。动手前差点漏掉一段只写在 `AGENTS.md` 里的工作流，先把它搬进了 `/devlog` 才改导入。
+## 起点
 
-官方记忆文档给了另一条更具体的线：
+我量了一下每个会话加载多少，一共 11 KB：
 
-> **Size: target under 200 lines per CLAUDE.md file.** Longer files consume more context and **reduce adherence**.
+| 文件 | 行数 |
+| --- | --- |
+| 我的 CLAUDE.md | 90 |
+| RTK.md，由 CLAUDE.md 导入 | 27 |
+| 这个笔记库的 AGENTS.md，由 CLAUDE.md 导入 | 66 |
+| 合计 | 183 |
 
-我量了一下，每个会话加载 183 行 / 11 KB，是 `~/.claude/CLAUDE.md` 的 90 行、`RTK.md` 的 27 行，再加 `DevLog/AGENTS.md` 的 66 行，后两份用 `@` 导入。文档明确写着导入的文件启动时会全部进上下文，所以光拆文件省不了上下文。
+光拆文件省不了上下文，因为官方文档写明了，导入的文件启动时也会全部进上下文。
 
-两项硬约束：
+能动的地方有两条限制。官方建议每份 CLAUDE.md 不超过 200 行，这几个文件都没过线，按这个标准本来就不算长。AGENTS.md 是我特意留的入口，Cursor、Codex 和 Copilot 都按约定读这个文件名，不能为了省上下文把它拆没了。
 
-- 单个文件都没过 200 行，本来就没超标。博客里的「80%」说的是 Claude Code 自己的系统提示词，不是用户的 CLAUDE.md，这个数字套不过来。
-- `AGENTS.md` 是我特意留的跨工具入口，Cursor、Codex 和 Copilot 按约定读这个文件名，不能为了省上下文把它拆没。
+## 选型
 
-## 候选方案
+| | 做法 | 好处 | 代价 |
+| --- | --- | --- | --- |
+| A | 一刀切删 80%，压到约 30 行 | 省得最多 | 会删掉官方建议保留的内容 |
+| B | 只删 Claude Code 自带提示已经覆盖的 | 有据可依，不会误伤 | 省得不多 |
+| C（选定） | 在 B 之外，把不是全局要用的内容移出全局导入 | 去掉 27 行在 95% 的会话里都是噪音的内容 | 要动笔记库的结构 |
 
-### 方案 A：一刀切删 80%
+A 是动手前查过文档才否掉的。我那 8 条压啰嗦的规则，正好是 Anthropic 给 Opus 5 推荐的做法。它的提示词指南说，调低 effort 能让模型少想，但不保证回答变短，要控制长度得在提示词里明说。所以删掉这些规则反而对我不利。代码风格里有两条，不为不可能的情况写错误处理、不为一次性操作做抽象，跟 Fable 5 迁移指南推荐的提示词几乎一字不差，也留下了。
 
-这个做法是把 CLAUDE.md 压到约 30 行，只留个人语言偏好、git 格式和 DevLog 触发条件，省得最多。可它会删掉文档明确建议留着的规则。我动手前查了一遍，Response style 里那 8 条压啰嗦的规则正是 Anthropic 给 Opus 5 推荐的对策，`prompting-claude-opus-5` 原文写着：
+B 的好处比省下的行数大，因为官方文档说，重复或者冲突的指令会让模型更不听话。
 
-> The effort parameter controls how much the model **thinks** rather than how much it **says**: lowering effort can reduce thinking volume without reliably shortening the visible response. To control response length, prompt for it explicitly.
+C 多处理了 AGENTS.md 那 66 行。前 27 行讲这个笔记库是什么、怎么用，只有在库里干活才用得上。后 39 行是 8 条踩坑教训的索引，在哪里都用得上。导入只能整份导，不能只导半份，要去掉那 27 行就得拆文件。
 
-这一代模型的输出长度只能靠提示词压，调 `effort` 管不了，所以删掉这些规则反而对我不利。
+## 结果
 
-### 方案 B：只删跟 harness 重复的内容
+CLAUDE.md 里删了 4 项，每项都找得到对应的内容：
 
-这个做法是把 CLAUDE.md 跟当前系统提示词逐行对照，只删内置提示词已经覆盖的条目。它有据可依，不会误伤，而且官方文档说重复或冲突的指令会降低遵从度，所以去重省的不只是行数。缺点是减不下来多少。
+| 删掉的 | 已经有的 |
+| --- | --- |
+| 前一天刚加的 6 行，讲什么时候该派子代理 | Claude Code 里有三处意思相同的指令 |
+| `Don't add comments... to code I didn't change` | 自带规则要求注释密度跟周围代码一致 |
+| `Don't add features beyond what was asked` | 自带提示里有一整段讲怎么交付 |
+| 这个笔记库的写作约定 | 写笔记的命令里有，逐字相同 |
 
-### 方案 C：在 B 基础上，把非全局内容移出全局导入
+还有一项改写后留下了。原来写的是不要加「再检查一遍」这类指令，现在改成看到就删掉。因为 Opus 5 指南说的是把它们删掉，写成新的禁令，方向就反了。
 
-这个方案在 B 之外再处理 `AGENTS.md` 的 66 行。前 27 行是 vault 说明，讲 vault 是什么、`Agents/` 干什么、经验笔记怎么写，只有进 DevLog 仓库才用得上，后 39 行是 8 条经验索引，在哪里都用得上。前 27 行在 95% 的会话里纯属噪音，挪出去是最实在的收益，代价是要动 vault 结构，因为 `@` 导入只能整份导，不能只导半份。
-
-## 决定
-
-我选了方案 C。
-
-A 淘汰掉是因为官方建议保留，照着砍 80% 会删掉 Anthropic 明文让人留的内容。这点我是查过才确认的，先翻 `prompting-claude-opus-5` 确定 Response style 得留，再看 Fable 5 迁移指南，发现 Code style 剩下的两条（不为不可能的情况写错误处理、不为一次性操作做抽象）几乎一字不差对应官方推荐提示词，就一并留下了。
-
-最后 CLAUDE.md 只删了 4 项，每项在 harness 里都找得到对应内容：
-
-| 删除内容 | 已有覆盖 |
-|---|---|
-| 昨天新加的 6 行 When to delegate 段 | harness 里有三处同义指令：Agent 工具说明、会话级指令、Workflow 工具文档 |
-| `Don't add comments... to code I didn't change` | harness 内置 `Write code that reads like the surrounding code: match its comment density, naming, and idiom`，正是博客的「after」示例 |
-| `Don't add features beyond what was asked` | harness 整段 `# Delivering work` |
-| DevLog 段的写作约定（emoji / 时间线 / Glossary） | `/devlog` 第 25、28 和 38-41 行，逐字对应 |
-
-另外有一项我改写了，没有删。原来写的是「never add double-check instructions」，我改成了「strip verification scaffolding when you find it」，因为 Opus 5 指南的原话是 `**Delete** verification instructions`，让人删掉已有的脚手架，要是写成一条新禁令，方向就反了。
-
-## 模块划分
-
-`AGENTS.md` 拆成两份，各管一头：
+AGENTS.md 拆成了两份。使用说明留在原来的文件名下，继续给别的工具当入口。教训的索引搬到教训文件旁边。这两份里，现在每个会话都加载的只有索引。
 
 ```mermaid
 flowchart LR
@@ -75,45 +67,34 @@ flowchart LR
     end
 ```
 
-- `AGENTS.md`（31 行）留住完整的跨工具入口职责，Index 段收成一句话指到 `Agents/INDEX.md`。
-- `Agents/INDEX.md`（47 行）只放 8 条经验索引，跟经验文件同目录，链接改成同级相对路径，Obsidian 照样解析。
-- `~/.claude/CLAUDE.md` 的导入从 `AGENTS.md` 切到 `Agents/INDEX.md`。
-- `/devlog` 补第 7 步，接手旧 `AGENTS.md` 里的 Agents/ 工作流。
+## 只有一份的内容
 
-常驻行数从 183 行降到 150 行。
+我原来打算直接把 AGENTS.md 从导入里拿掉。动手前先扫了一眼写笔记的命令，发现它的步骤里根本没提教训目录。「写完案例再提炼教训」这套工作流只写在 AGENTS.md 里，而且正好在马上不再加载的那一半。
 
-## 数据流
+照原计划改，不会报任何错，只是教训目录从此不再长新文件，可能几周都没人发现。
 
-最有意思的是差点漏掉的那一环。我原计划直接把 `AGENTS.md` 移出全局导入，动手前扫了眼 `/devlog`，发现第 1 到第 7 步根本没提 `Agents/`，「写完案例再提炼英文经验」这套工作流只写在 `AGENTS.md:22-26` 里。
+所以我把顺序调了过来，先把工作流写进那条命令，成为它的第 7 步，再改导入。它本来也该在那里，因为讲的就是写完笔记以后的事，官方文档也说多步骤的流程应该搬进 skill。改完检查了一遍，8 条教训从索引都能点到。
 
-照原计划改不会报任何错，只是 `Agents/` 从此不再长新文件，可能几周都没人发现。
+## 没动的地方
 
-所以我把顺序调换了，先把工作流搬进 `/devlog` 第 7 步，再改导入。挪过去也更顺理成章，因为它管的是 `/devlog` 跑完后的事，本来就不该占常驻上下文。记忆文档正好有这么一条：
-
-> If an entry is a **multi-step procedure** or only matters for one part of the codebase, move it to a **skill** or a path-scoped rule instead.
-
-改完跑了完整性检查，8/8 个链接都可达，没有孤立的经验笔记：
-
-```bash
-for f in Agents/*.md; do b=$(basename "$f"); [ "$b" = "INDEX.md" ] && continue
-  grep -q "($b)" Agents/INDEX.md || echo "  ORPHAN $b"; done
-```
-
-## 未做事项（YAGNI）
-
-经验摘要我没压。每条 3 到 5 行看着长，可摘要本身就是用来预防的触发器，读到它就已经拿到教训了，不用点开文件。要是压成光秃秃的标题（「grep anchor vs ls trailing slash」），读者根本想不到该点开看，触发效果就没了。47 行自己踩出来的坑值得占上下文，27 行「这个 vault 是什么」不值。
-
-`DevLog/CLAUDE.md` 我也没建。官方的做法是文件里只放一行 `@AGENTS.md`，在 vault 里自动加载，但绝大多数 `/devlog` 是在别的项目会话里调的，根本加载不到它，建了也是摆设。
-
-带 `paths` frontmatter 的 `~/.claude/rules/` 同样没用上。8 条经验里只有 5 条能按路径划（chezmoi / hooks / shell / React / CSS），另外 3 条（`git add` pathspec、grep 锚点、MCP 配置位置）是按话题触发的，套不上路径范围。为省几百 token 引入一套符号链接加 frontmatter 的机制，不划算。
+- 教训的摘要没有压短，每条还是 3 到 5 行。读到摘要就已经拿到教训了，不用点开文件；只剩标题的话，根本想不到这个文件值得点开。
+- 没在笔记库里另建 CLAUDE.md。绝大多数笔记是在别的项目的会话里写的，根本加载不到它。
+- 没用按文件路径加载的规则。8 条教训里只有 5 条能对应到路径，另外 3 条是按话题触发的，为省几百 token 引入一套新机制不划算。
 
 ## 经验
 
-动结构之前我会先 grep 一下，确认要搬的内容有没有第二份，因为只有一处的东西挪错了会悄无声息地消失。这次删的 4 项里有 3 项是先在 harness 或 skill 里找到逐字副本才动手的，Agents/ 工作流是孤本，靠多做一次 `Read` 才没丢。详见 [[zh/Agents/trimming-config-files-needs-a-sole-copy-check|trimming-config-files-needs-a-sole-copy-check]]。
+动结构之前，先查要搬的内容有没有第二份。只有一处的东西挪错了，会悄无声息地消失。这次删的 4 项里有 3 项，是先在别处找到逐字相同的内容才删的。教训那套工作流是孤本，靠动手前多读了一个文件才没丢。规则记在[[zh/Agents/trimming-config-files-needs-a-sole-copy-check|精简配置前先查孤本]]里。
 
-官方给的数字量的到底是什么，得先看清楚。「删 80%」说的是 Claude Code 系统提示词，「低于 200 行」说的是用户的 CLAUDE.md，搞混了就会删错，所以读文档要把发布日期和指标对象一起看。
+用官方的数字之前，先看清它量的是什么。80% 说的是 Claude Code 自己的系统提示词，200 行说的是用户的 CLAUDE.md，搞混了就会删错。所以我读文档会把发布日期和衡量的对象一起看。
 
-去重的好处不只是省 token，因为官方说重复或冲突的指令会拉低遵从度，「don't dispatch subagents carelessly」换着法说 3 遍，模型不会更听话，只会稀释信号。
+去重不只是为了省 token，也是为了让模型听话。「别随便派子代理」换着说法写三遍，模型不会更听话，只会稀释信号。
+
+## 参考
+
+- Opus 5 的提示词指南：`prompting-claude-opus-5`
+- 涉及的文件：`~/.claude/CLAUDE.md`、`RTK.md`、`AGENTS.md`（拆分后 31 行）、`Agents/INDEX.md`（47 行）
+- 写笔记的命令：`/devlog`
+- 没采用的做法：只写一行 `@AGENTS.md` 的 `DevLog/CLAUDE.md`，以及带 `paths` frontmatter 的 `~/.claude/rules/`
 
 ## 相关
 

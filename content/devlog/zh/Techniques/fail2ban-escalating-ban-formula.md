@@ -6,9 +6,13 @@ aliases: [SSH 暴力破解封 IP, 封禁时间越来越长, 指数递增封禁, 
 ---
 # fail2ban 的递增封禁公式
 
-fail2ban 配上 `bantime.increment` 和 `bantime.formula` 里的 Python 表达式，就可以让同一个 IP 每次再来时封得更久。`ban.Count` 是这个 IP 此前被封的次数，`ban.Time` 是基础 `bantime`，`bantime.maxtime` 管上限。下面这套写法前两次按基础时长，从第 3 次起指数增长：
+fail2ban 这个工具可以把 IP 封上一段时间。同一个 IP 再来，它还可以一次比一次封得久，时长用自己写的公式来算。
+
+这里的公式前两次都封 1 小时，从第 3 次起按指数涨，8 小时、16 小时、32 小时这样往上，最长 30 天。想让它跨过没人来试的安静期，还有一项设置要跟着改，因为 fail2ban 默认只记一天，过后就忘了这个 IP，再来又从第 1 次算起。
 
 ![前两次封禁各一小时，之后升至 8、16 和 32 小时，最终达到 30 天上限。](../Diagrams/fail2ban-escalating-ban-formula.ban-duration.svg)
+
+## 公式
 
 ```ini
 [DEFAULT]
@@ -18,7 +22,7 @@ bantime.maxtime = 30d
 bantime.formula = ban.Time * (1 if ban.Count < 2 else 2 ** min(ban.Count + 1, 20))
 ```
 
-对应的封禁时长：
+公式是 Python 表达式，`ban.Time` 是基础时长，`ban.Count` 是这个 IP 以前封过几次：
 
 | 第几次封禁 | `ban.Count` | 时长 |
 |---|---|---|
@@ -29,24 +33,39 @@ bantime.formula = ban.Time * (1 if ban.Count < 2 else 2 ** min(ban.Count + 1, 20
 | 5 | 4 | 32 h |
 | n | n-1 | 2^n h，从第 10 次起封顶 30 d |
 
-有两道上限，所以 `ban.Count` 再大结果也有界，`min(..., 20)` 限指数，`bantime.maxtime` 限乘积。计数别重置，也别取模，它只是 fail2ban 的 sqlite 库里每个 IP 存的一个小整数，重置等于让反复来犯的 IP 重新从短封禁开始。
+同一个 IP 来多少次，结果都不会没完没了地涨，因为有两道上限，一道限指数，一道限最后的时长。次数别清零，也别循环着算。它只是 fail2ban 数据库里每个 IP 存的一个小整数，清零等于让反复来犯的 IP 重新从短封禁开始。
 
-`dbpurgeage` 默认 1 天，过期就清空 IP 历史，再来又从第 1 次算，所以想让递增封禁跨过安静期，得把这项调高。它是 daemon（后台常驻进程）级的配置，不是 `jail.local` 里的分服务配置，写在 `jail.local` 的 `[DEFAULT]` 下会被静默忽略，`fail2ban-client -d` 照样打 `dbpurgeage 1d`。要写进 `/etc/fail2ban/fail2ban.local`：
+## 封禁记录
+
+fail2ban 记多久由 `dbpurgeage` 决定，默认一天，要调长的就是它。
+
+容易踩坑的是写在哪里。它管的是整个后台进程，不是某一项服务的规则。跟上面的封禁设置一起写在 `jail.local` 的 `[DEFAULT]` 下，它不报错，也不生效。要写进 `/etc/fail2ban/fail2ban.local`：
 
 ```ini
 [Definition]
 dbpurgeage = 60d
 ```
 
-`systemctl restart fail2ban` 不会丢封禁历史，启动日志里能看到 `Restore Ban`。
+重启 fail2ban 不会丢记录，启动日志里能看到它在恢复之前的封禁。
 
-想确认 daemon 实际会加载什么，直接导出解析后的配置，这条命令只读文件，不用 sudo，daemon 也不用起着：
+## 检查
+
+下面这条命令打印后台进程会加载的设置。它只读文件，不用 sudo，后台进程没起来也能跑：
 
 ```bash
 fail2ban-client -d | grep -E "formula|maxtime|increment|purgeage"
 ```
 
-在 v1.0.2 上，就算公式已经生效，`sudo fail2ban-client get sshd bantime.formula` 也会打 `None`，所以拿它验不准。重启之后，要用到 socket 的 `fail2ban-client` 查询得稍等两三秒再跑：`sudo systemctl restart fail2ban && sleep 3 && sudo fail2ban-client status sshd`。
+记录时长要是写错了文件，这里显示的还是一天。
+
+直接去问正在跑的后台进程公式是什么，验不出来。v1.0.2 上就算公式已经生效，它也回 `None`。另外刚重启完要稍等一下，再向它查东西。
+
+## 参考
+
+- 会回 `None` 的查询：`sudo fail2ban-client get sshd bantime.formula`
+- 重启、等一下再查：`sudo systemctl restart fail2ban && sleep 3 && sudo fail2ban-client status sshd`
+- 启动日志里恢复封禁的那一行：`Restore Ban`
+- 写错文件时检查命令打印的内容：`dbpurgeage 1d`
 
 ## 相关
 

@@ -8,66 +8,59 @@ publish: true
 ---
 # tradingview MCP server configured but absent from /mcp
 
-I was wiring a local tradingview MCP server (`~/mcp-servers/tradingview-mcp`) into Claude Code. The config went into `~/.claude/.mcp.json` by hand, and after a session restart `/mcp` listed six servers, several claude.ai connectors plus `claude_design` and `computer-use`, but no `tradingview` and no error.
+I wanted Claude Code to use a TradingView server that runs on my own machine, so I wrote its entry into a config file by hand and restarted the session. The server never showed up in Claude Code's list of [[MCP]] servers, which are the outside tools it can call, and there was no error to go on.
 
-It turned out Claude Code never reads the hand-written file. Global MCP config lives in `.claude.json` under `CLAUDE_CONFIG_DIR`, and registering with `claude1 mcp add` fixed it.
+The cause was the file I'd picked. Claude Code never reads `~/.claude/.mcp.json`, and it keeps the servers registered for a whole account in a different file. Registering the server with Claude Code's own command put the entry in the right place, and it connected.
 
-![The TradingView MCP entry stayed invisible in the hand-written file, but user-scope registration wrote to the active account and the server appeared.](../../Diagrams/2026-06-22-tradingview-mcp-not-registering.config-read-path.svg)
+![The hand-written entry was never read, and registering through the command wrote it to the active account's config, where the server appeared.](../../Diagrams/2026-06-22-tradingview-mcp-not-registering.config-read-path.svg)
 
 ## Symptom
-The `/mcp` panel opens, and the built-in `claude_design` and `computer-use` both display normally. The newly added `tradingview` just doesn't appear, with no error.
 
-## Reproduction
-Write the `mcpServers.tradingview` config into `~/.claude/.mcp.json`, restart Claude Code, open `/mcp`, and the entry is missing every time.
+After the restart the server panel opened normally and listed six servers, several claude.ai connectors plus two built-in ones. TradingView was missing every time, with no error.
 
-## Investigation timeline
+## Cause
 
-1. First the config file itself was ruled out. `cat ~/.claude/.mcp.json` showed valid JSON with a complete `mcpServers.tradingview` entry, and `command` and `args` were both correct, so the problem was somewhere else.
+The first thing to rule out was the file's contents. It was valid JSON with a complete entry, and the command and arguments were both correct, so the problem was somewhere else.
 
-2. Then suspicion moved to whether Claude Code reads global MCP config from this path at all, so the next check was whether `~/.claude.json` had a top-level `mcpServers` field:
-   ```bash
-   python3 -c "
-   import json
-   d = json.load(open('/Users/kelsonqu/.claude.json'))
-   print('mcpServers' in d, d.get('mcpServers'))
-   "
-   ```
-   The output was `False None`, so there's no such key at the top level. `grep -o '"mcpServers"[^}]*}' ~/.claude.json` then turned up a pile of `"mcpServers": {}`, all empty and scattered under individual project entries. So global MCP config lives somewhere else, and Claude Code never reads `~/.claude/.mcp.json`.
+The next question was whether Claude Code reads that path at all. Claude Code's other config file, `~/.claude.json`, had no server list at its top level, only empty ones scattered under individual projects, so the list for the whole account had to live somewhere else.
 
-3. Rather than keep guessing at file locations, the next step was the official command. `claude mcp list` failed, because in this shell `claude` is aliased to a reminder:
-   ```
-   claude is an alias for echo 'Use: claude1 or claude2'
-   ```
-   `claude1` and `claude2` correspond to `CLAUDE_CONFIG_DIR=~/.claude` and `~/.claude-account2`, two separate accounts. So the next run was `claude1 mcp list`:
-   ```
-   claude.ai Robinhood: ... ! Needs authentication
-   claude.ai Google Drive: ... ! Needs authentication
-   claude.ai Gmail: ... ! Needs authentication
-   claude.ai Google Calendar: ... ! Needs authentication
-   claude_design: ... ✔ Connected
-   ```
-   There was still no `tradingview`, which confirmed step 2. The server had never been registered, and the hand-written config file did nothing at all.
+Then came the official command that lists registered servers. It didn't run at first, because on this machine `claude` is only an alias that prints a reminder to use one of two real commands, one for each of two accounts with separate config directories. Run for the right account, it showed the connectors and still no TradingView, so the server had never been registered.
 
-4. Finally came registration through the official path with `claude1 mcp add`:
-   ```bash
-   claude1 mcp add tradingview --scope user -- node /Users/kelsonqu/mcp-servers/tradingview-mcp/src/server.js
-   ```
-   The output was `File modified: /Users/kelsonqu/.claude/.claude.json`, which is the correct target, `.claude.json` under `CLAUDE_CONFIG_DIR` and not `.mcp.json`. `claude1 mcp list` now showed `tradingview: node ... - ✔ Connected`.
-
-## Root cause
-Claude Code stores global (user-scope) MCP server config in the top-level `mcpServers` field of `CLAUDE_CONFIG_DIR/.claude.json`, and `~/.claude/.mcp.json` isn't on its read path. A file hand-written to the wrong path raises no error and is never read, which looks exactly like having configured nothing, so neither `/mcp` nor the tool list gains anything.
+Claude Code keeps account-wide servers in the top-level `mcpServers` field of `.claude.json`, inside that account's config directory. A file written to the wrong path raises no error and is never read, which looks exactly like having configured nothing.
 
 ## Fix
-Re-register with `claude1 mcp add tradingview --scope user -- node /Users/kelsonqu/mcp-servers/tradingview-mcp/src/server.js` so the CLI writes to the correct `~/.claude/.claude.json`. Delete the dead `~/.claude/.mcp.json` so it doesn't look load-bearing later. The session also needs a restart after registering, because new tools only load into a fresh session's tool list.
+
+The fix was to register the server through the command and let it choose the file:
+
+```bash
+claude1 mcp add tradingview --scope user -- node /Users/kelsonqu/mcp-servers/tradingview-mcp/src/server.js
+```
+
+It printed which file it had changed, and the list then showed TradingView as connected.
+
+```
+File modified: /Users/kelsonqu/.claude/.claude.json
+```
+
+Two things go with it. The dead file has to be deleted so it doesn't look load-bearing later, and the session needs another restart, because new tools only load into a fresh session.
 
 ## Lessons
-I guessed a path and hand-wrote the config, and it looked right while never being read, without any error message. Next time I add or change global tool config I'll reach for the tool's own `add` or `register` command, which knows which file and which field the current version and scope actually use. See [[config-on-disk-is-not-config-in-effect]].
 
-With multiple accounts or multiple `CLAUDE_CONFIG_DIR`s, I need to check which config the CLI itself points at first. Here `claude` is only an alias for a reminder and the usable binaries are `claude1` and `claude2`, so assuming plain `claude` works leaves you stuck at step one.
+Add global tool config through the tool's own add or register command. I guessed a path and wrote the file by hand, and it looked right while never being read. The command knows which file and which field the current version uses. The general form of this is in [[config-on-disk-is-not-config-in-effect]].
 
-I'd chase a "config written but not in effect" problem the way I'd do [[binary-search-fault-localization]]. I'd rule out a malformed file, then a wrong read path, narrowing step by step, and not keep editing the file contents and retrying.
+With several accounts on one machine, check first which config the command line points at. Here the plain command was only a reminder, so assuming it works leaves you stuck at step one.
+
+When a config is written but has no effect, narrow it down in order. I'd rule out a malformed file first and a wrong path second, and not keep editing the contents and retrying.
+
+## References
+
+- The file that is never read: `~/.claude/.mcp.json`
+- The file that is: `.claude.json` under `CLAUDE_CONFIG_DIR`, here `~/.claude/.claude.json`
+- The two accounts: `claude1` uses `~/.claude`, `claude2` uses `~/.claude-account2`
+- Listing what is registered: `claude1 mcp list`, or `/mcp` inside a session
 
 ## Related
+
 - [[MCP]]
 - [[config-on-disk-is-not-config-in-effect]]
 - [[binary-search-fault-localization]]

@@ -8,161 +8,98 @@ publish: true
 ---
 # Acceptance gates for a UI redesign built by another agent team
 
-I had the web UI of `kairotrade-desk` redone with four depth levels and a motion kit. A Codex lead and its workers wrote all the code, and the controller, a Claude session, wrote the issue and the brief and then handled acceptance, merge and deploy. What came back had 248 screenshot pairs, six review rounds and a green local run behind it, and it still carried five visible defects and two tests that fail on the CI platform.
+I had the whole web interface of kairotrade-desk redone by a team of AI agents. They wrote all the code, and a separate agent session, the controller, wrote the instructions and then handled acceptance, merge and deploy. What came back had 248 before-and-after screenshot pairs, six rounds of its own review and a green local test run behind it, and it still carried five defects anyone could see and two tests that fail on the CI machine.
 
-Other gates caught what the worker's own checks missed. The controller opened the screenshots and found the five defects, the full test tier on Linux turned up the two failures, and the vendored kit files were also compared by hash and matched. The release, commit `a4938a7b` on `main`, went out after the fixes and production serves it. Below is what each gate caught, and two decisions that went against the plan.
+Other checks caught what the worker's own checks missed. The controller opened the screenshots itself and found the five defects, and the full test suite, run on Linux, turned up the two failures. Everything was fixed before the release, and production serves the new version.
 
-![The controller opened screenshots, ran the full Linux tier and compared vendored hashes, finding five visual defects and two platform-specific test failures.](../../Diagrams/2026-11-21-acceptance-gates-for-a-delegated-ui-redesign.evidence-gates.svg)
+## Method
 
-## Background and constraints
+My request was one sentence: redo the pages after a design site and its motion kit, which has 26 effects and two exploded figures, using only Codex, then merge and deploy without asking. The API, the page addresses, what each feature does, the colours and the type scale all had to stay the same, and pages could not load scripts from any new host.
 
-My request was one sentence, to redo the pages after the ▒▒▒▒ Design site (Motion Kit 0.1.0, 26 effects and two exploded figures) using Codex only, and then to merge and deploy without asking.
+The controller and the worker each had their own [[worktree|working directory]] of the same repository and talked through files. The worker never merges, the controller does. Some of the checks below ran before a merge and some after it.
 
-| Item | Value |
-| --- | --- |
-| Scope | every route in `web/`, four widths (1440, 1024, 681, 390), light and dark |
-| Unchanged by rule | Go API, routes, feature behaviour, colours, type scale |
-| Content Security Policy | `script-src 'self' https://cdn.plaid.com`, no new host allowed |
-| Pull request tier | smoke subset, 5 specs |
-| Push tier on `main` and `integration/**` | full Chromium tier on a self-hosted Linux arm64 runner |
-| Frontend deploy | Vercel CLI by hand; the API deploys from the `main` workflow |
-| Merge rights | workers never merge; the controller does |
+![The controller opened the screenshots, had the full suite run on Linux and compared the copied files, which turned up five visible defects and two failing tests.](../../Diagrams/2026-11-21-acceptance-gates-for-a-delegated-ui-redesign.evidence-gates.svg)
 
-The controller and the worker lead each ran in their own [[worktree|worktrees]], separate working directories checked out from the same repository, and talked through files. There was a brief, a one-line progress file, a screenshot folder and a report ending in a marker string (`DEPTH-REPORT-COMPLETE`), and a background loop waited for that marker.
-
-## Pipeline
-
-| Gate | Who runs it | What it checks | What it caught here |
+| Check | Who ran it | What it looked at | What it caught |
 | --- | --- | --- | --- |
-| Worker's local tier | Codex | unit tests, typecheck, full Chromium tier on macOS, a pre-push review script | 6 rounds of its own findings, among them a stale index quote and a lost exit animation |
-| [[PR]] check | CI | smoke tier | nothing |
-| Diff boundaries | controller | `git diff --stat` over paths the brief forbids | nothing; `internal/`, `cmd/`, `scripts/`, `.github/`, `vercel.json` and the package files were untouched |
-| Vendored bytes | controller | SHA-256 of the kit files against upstream | nothing; equal |
-| Screenshots | controller | nine `after` files opened and looked at | 5 defects |
-| Integration push | CI | full Chromium tier on Linux | 2 failing tests |
-| Production | controller | `version.json`, kit hashes, the policy header, a headless load of two pages | nothing |
+| Worker's own checks | Codex | unit tests, type check, full browser suite on macOS, review before each push | 6 rounds of its own findings |
+| Pull request check | CI | a short set of browser tests | nothing |
+| Forbidden areas | controller | whether the change touched anything the instructions ruled out | nothing |
+| Copied kit files | controller | their hashes against the original | nothing, they were equal |
+| Screenshots | controller | nine "after" pictures, opened and looked at | 5 defects |
+| Push to the integration branch | CI | full browser suite on Linux | 2 failing tests |
+| Production | controller | the version, the kit's hashes, the security header, two pages loaded | nothing |
 
-## Candidate options
+The motion kit was copied into the repository instead of loaded from the design site. Allowing that site's host would have been a one-line change, but then every later release of the kit would run in production without a review. So the copy is compared with the original by hash, once at review and once more in production.
 
-### Option A, four pull requests
+## Result
 
-The plan in the brief was to merge the foundation first, then shell and home, then desk and research, then the remaining pages and figures, with each PR near 400 changed lines and none near 1000. Each one would be small enough to read line by line. The trouble is that the shared primitives (`Motion`, `Number`, `OverlayPresence`, `routeMotion.tsx`) keep changing while the pages that use them are being built, so the first PR would have been merged before anything proved it right.
+The worker's report said the redesign was done and reviewed. These are the five defects the controller found in nine screenshots:
 
-### Option B, one pull request
-
-What the lead actually delivered was a single PR #290, +5773/-392 over 117 files, head `9a6d0488` and later `afe3877e`. The primitives and every page using them were verified together, with one screenshot set and one full-tier run, but it went far past the repository's split line and nobody read the 5773 lines one by one.
-
-## Decision
-
-The single PR was accepted anyway, because splitting it after the fact would have meant redoing 248 screenshot pairs and four full-tier runs to arrive at the same tree. Nobody was going to read it line by line, so narrower checks stood in for that:
-
-```bash
-R=origin/integration/▒▒▒▒▒▒▒▒▒▒▒▒...origin/feat/depth-1-foundation
-git diff --stat $R -- internal cmd src scripts .github supabase vercel.json web/package.json web/package-lock.json package.json package-lock.json
-git diff -U0 $R -- tests/settings.spec.js tests/unit/pwa-worker.test.js tests/chart-studio.spec.js tests/monetization.spec.js tests/workspace-navigation.spec.js
-```
-
-The first command printed nothing, so none of the forbidden paths had been touched. The second lists every changed line in the tests that already existed, so a weakened assertion would show. The largest new modules were read whole, starting with `web/src/lib/routeMotion.tsx` (334 lines) because it replaces the router's history object.
-
-The exception is written on the issue with its reason, and the repository rule that a PR stays near 400 lines didn't change.
-
-## Vendored kit
-
-The policy header allows scripts from the site itself and one payment host. Adding the design site's host would have been a one-line change, but then every later kit release would run in production unreviewed, so the kit is copied to `web/public/kit/0.1.0/` and compared by hash at review and again in production. The output follows the loop, `motion.css` then `motion.js`:
-
-```bash
-for f in motion.css motion.js; do curl -sS "https://design.▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒.com/kit/0.1.0/$f" | shasum -a 256; done
-```
-
-```text
-5930dd92e525a8f300386d9fcf86401f9944cb9b6651ac41ce8e53a58c76b48e  -
-584386622ed9a1ef9e6d82ed5a72d72f5f9b88b59b51195e54cb8c0861354a45  -
-```
-
-This shell has a command wrapper, and a size check through it reported the same byte count for both files. That number was the wrapper's own output and didn't describe the files, so only the hashes were used as evidence.
-
-## Screenshots
-
-The report said the redesign was done and reviewed. The controller opened nine `after` files and found five defects in them:
-
-| Screenshot | Defect |
+| Page | Defect |
 | --- | --- |
-| `desk-1440-dark-after.png` | the chart toolbar covered the top tick of the price axis |
-| `desk-1440-dark-after.png` | the change figure sat about 170 px away from the price |
-| `home-1440-light-after.png` | one index tile had a white ground and three a grey one |
-| `plans-dialog-1440-light-after.png` | plan cards had no padding, and the figure pushed the prices down |
-| `login-1440-dark-after.png` | the exploded figure was collapsed by default |
+| Trading desk, dark | the chart toolbar covered the top tick of the price axis |
+| Trading desk, dark | the change figure sat about 170 px away from the price |
+| Home, light | one index tile had a white ground and three a grey one |
+| Plans dialog, light | plan cards had no padding, and the figure pushed the prices down |
+| Login, dark | the exploded figure was collapsed by default |
 
-All five passed every automated check, because the tests only assert the geometry rules the worker thought of, and these weren't among them. A second brief listed the files and the five defects and nothing else. A fresh lead fixed them in about 40 minutes with 11 commits, and the controller opened the same files again before the merge.
+All five passed every automated check, because the tests only assert the geometry rules the worker thought of, and these weren't among them. A second set of instructions listed the files and the five defects and nothing else. A fresh worker fixed them in about 40 minutes, and the controller opened the same pictures again before the merge.
 
-## Linux full tier
+The two failing tests only showed up on a push. The pull request's check was green, but the push to the integration branch, which runs the full suite on Linux, went red. In both tests the test itself was assuming something that isn't true:
 
-The PR check on #290 was green and so was the release PR's own check, but the push run on the integration branch went red:
+- One took any content in the page's root element as proof that React had started. The app writes a placeholder there first, and the motion kit only attaches once React has mounted.
+- The other expected a mouse pointer to come back after touch emulation is switched off. It does on macOS, but headless Chromium on Linux then reports no hover and no pointer at all, so the event the test waits for never fires.
 
-```text
-44976906277  pull_request  success  a5b9812f
-44976896498  push          failure  a5b9812f
+The fix changed only that test file and removed no assertion. The first test now waits for the app's own preview helper, and the second switches a setting that fires a real event on every platform.
 
-1) [chromium] › tests/motion-kit.spec.js:54:1 › late body portal receives kit initialization once
-    Error: expect(received).toBe(expected) // Object.is equality
-    Expected: 1
-    Received: 0
-```
+| Run | Passed | Failed | Skipped |
+| --- | --- | --- | --- |
+| Linux, first push to the integration branch | 1196 | 2 | 3 |
+| Linux, after the fix | 1198 | 0 | 3 |
+| macOS, local | 1198 | 0 | 3 |
 
-A Codex worker diagnosed both failures and reproduced them in a [[Playwright]] Linux arm64 container on the same Mac. In both, the test was assuming something that isn't true:
+The branch was actually red before any of this, because one test depended on the date. Pinning the date fixed it, and later results were read against that starting point ([[baseline-diff-verification-on-a-red-baseline]]).
 
-| Test | Assumption | Fact |
+## Options
+
+The plan was to deliver in four pull requests. The worker delivered one.
+
+| | Four pull requests | One pull request (accepted) |
 | --- | --- | --- |
-| `late body portal receives kit initialization once` | a non-empty `#root` means React has mounted | `web/src/main.tsx:52` writes a placeholder into `#root` before `initializeSupabase()` resolves, and the kit's observer on `body` is attached on mount |
-| `strategy tilt and spotlight reset on live touch and unmount` | ending touch emulation over the DevTools protocol restores a fine pointer | headless Chromium on Linux goes to `hover: none` and `pointer: none` afterwards, so the `change` event the test waits for never fires; macOS returns to `hover: hover` and `pointer: fine` |
+| Size | near 400 changed lines each, none near 1000 | 5,773 lines added and 392 removed, in 117 files |
+| For it | each is small enough to read line by line | shared components and every page using them are checked together, with one screenshot set and one full test run |
+| Against it | the shared components keep changing while the pages are built, so the first would be merged before anything proved it right | far past the repository's limit, and nobody read every line |
 
-Commit `50379810` fixed both, with 13 lines added and 7 removed, all in `tests/motion-kit.spec.js`. The portal test now waits for the app's own preview helper. The tilt test maps the hover and pointer queries onto `prefers-contrast` with `page.addInitScript` and switches that with `page.emulateMedia`, so a real `MediaQueryList` event fires on every platform. No assertion was removed.
-
-| Run | Platform | Passed | Failed | Skipped |
-| --- | --- | --- | --- | --- |
-| 44976896498 | Linux arm64, first integration push | 1196 | 2 | 3 |
-| 44979169479 | Linux arm64, after `50379810` | 1198 | 0 | 3 |
-| local | macOS | 1198 | 0 | 3 |
-
-The baseline was actually red before any of this, because the run on the untouched integration branch failed on a date-dependent test, `tests/ticker-tape.spec.js:332`. Pinning the fixture date fixed it, that change went in with #290, and later results were read against this baseline ([[baseline-diff-verification-on-a-red-baseline]]).
+The single one was accepted, because splitting it after the fact would have meant redoing 248 screenshot pairs and four full test runs to arrive at the same code. Narrower checks stood in for reading it all. One listed changes in the forbidden areas and came back empty. Another listed every changed line in the tests that already existed, so a weakened assertion would show. The largest new modules were read whole, starting with the one that replaces the router's history object. The exception is written on the issue with its reason, and the repository's limit didn't change.
 
 ## Wrong turns
 
-### A model id from a rules file
+The worker didn't start on the newer model. Its rules file named models with version numbers, and the launch used the one written there. 17 minutes in I asked why, and the install's own list turned out to have it. The rules now name only model families, and the exact version is read from that list at launch ([[config-on-disk-is-not-config-in-effect]]).
 
-The worker's rules file named its models with version numbers, and the launch used the id written there. 17 minutes after the launch I asked why the lead wasn't on the newer model, and it turned out the install's own list had it:
+Switching the model in the running session also rewrote the default for every later session on the machine, so that line was restored by hand. The switch command was also sent with an automatic Enter, which confirmed the first entry in the list, and one turn ran on it.
 
-```bash
-jq -r '.models[] | select(.visibility=="list") | .slug' ~/.codex/models_cache.json
-```
+One acceptance rule was stricter than it needed to be. It said new motion may change only position, size, rotation, opacity and clipping, but two hover effects changed colour. Changing colour doesn't move the layout and existing controls did the same, so the rule was reworded on the issue with the reason and wasn't just ticked as written.
 
-The rules now name only model families, and the exact id is read from that file at launch ([[config-on-disk-is-not-config-in-effect]]).
+## Lessons
 
-### A picker that saves the default
+Open a sample of the screenshots yourself before merging delegated visual work. A worker's pass counts only show that its own checks ran, and five visible defects got through all of them ([[review-delegated-visual-work-by-opening-the-screenshots]]).
 
-Switching the running lead through its `/model` picker also rewrote the global default in `~/.codex/config.toml`, which every later session on the machine would have inherited, so the line was restored by hand. The same step had a second trap, where `/model` was sent with an automatic Enter, which confirmed the first entry in the list, and one turn ran on it.
+A test that emulates touch or a pointer isn't done until it has run on the CI platform. This one passed on macOS and failed on headless Linux ([[pointer-media-after-touch-emulation-differs-on-linux-headless]]).
 
-### An acceptance criterion stricter than the code
+When the pull request and the push run different sets of tests, a release has to wait for the push run. Everything on the pull request was green this time and the push still went red.
 
-The issue said new motion may change only translate, scale, rotate, opacity and clip-path, but two hover states, a heatmap tile and a scan table row, transition colour through a token the project already had. Changing colour doesn't move the layout and existing controls did the same, so the criterion was reworded on the issue with the reason and wasn't just ticked as written.
+When something goes differently from the plan, write it down where the plan lives, with the reason, the same day.
 
-## Out of scope (YAGNI)
+Keep a second round to one short brief with file names and a fixed list of defects. This one took about 40 minutes, while the first round took about four and a half hours from launch to its pull request check.
 
-- Restoring focus by strategy identity after the list reorders (`routeMotion.tsx` restores by position). It waits for a report that focus landed elsewhere.
-- The case where `motion.js` loads and `motion.css` does not, in the redeem dialog. It goes with the next change to that dialog or to the offline cache.
-- Replacing `UNSAFE_createBrowserHistory`. It needs a full browser-tier run before any router upgrade, not a rewrite now.
+## References
 
-## Lessons and small tricks
-
-A worker's pass counts only show that its own checks ran, and five visible defects got through all of them. So the controller has to open a sample of the screenshots itself before the merge ([[review-delegated-visual-work-by-opening-the-screenshots]]).
-
-A test that emulates touch or pointer capability can pass on macOS and fail on headless Linux, so it isn't done until it has run on the CI platform ([[pointer-media-after-touch-emulation-differs-on-linux-headless]]).
-
-The PR check and the push check run different test tiers in this repository, so a release has to wait for the push run on the integration branch even when everything on the PR is green.
-
-When something goes differently from the plan, it gets written down where the plan lives, with the reason, the same day.
-
-I keep a second round to one short brief with file names and a fixed list of defects. This one took about 40 minutes, while the first round took about four and a half hours from launch to its PR check.
+- The redesign: PR #290, released as `a4938a7b`
+- The two platform-dependent tests are in `tests/motion-kit.spec.js`; the second now uses `page.emulateMedia` to switch `prefers-contrast`
+- The copied kit: `web/public/kit/0.1.0/`
+- The module that replaces the router's history: `web/src/lib/routeMotion.tsx`
+- Codex's own model list: `~/.codex/models_cache.json`; the default that the `/model` picker rewrites: `~/.codex/config.toml`
 
 ## Related
 

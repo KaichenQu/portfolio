@@ -8,104 +8,73 @@ publish: true
 ---
 # decrypt: encryption not configured after adding a chezmoi platform template
 
+My dotfiles are managed by [[chezmoi]], which renders them from templates in a source repo. To tell macOS from Termux I added one more template, for chezmoi's own config file, and after running its init command I hit two errors one after the other. At first no file would render at all, and once that was fixed, the API keys at the end of my shell config could no longer be decrypted.
+
+Both came from that one template. Its whitespace trimming had glued a section header onto the end of a comment line, so the two platform variables never reached chezmoi. And init had rebuilt the whole config from the template, which didn't have the encryption settings I'd once written by hand. Moving the comment and putting the encryption settings into the template fixed it.
+
+![Rewriting one template glued a section header to a comment and erased the hand-written encryption settings, which caused two separate failures.](../../Diagrams/2026-06-29-chezmoi-platform-template-breaks-decryption.generated-config.svg)
+
 ## Symptom
-I was adding platform detection (macOS / Termux) to [[chezmoi]], which meant a new config template, `.chezmoi.toml.tmpl`, that computes `isDarwin` and `isTermux`. When I verified it after `chezmoi init`, I hit two errors one after the other. Both came from that one template rewrite: whitespace trimming had glued the `[data]` header onto a comment line, and `chezmoi init` had regenerated the config without my hand-written `[age]` block. Moving the comment and putting the encryption settings into the template fixed it.
 
-![A single template rewrite glued the data header to a comment and erased the hand-written age block, causing two separate failures.](../../Diagrams/2026-06-29-chezmoi-platform-template-breaks-decryption.generated-config.svg)
-
-At first no file would render at all:
+The first error said a variable from the new template didn't exist:
 
 ```
 chezmoi: template: .chezmoiignore:6:10: executing ".chezmoiignore" at <.isDarwin>: map has no entry for key "isDarwin"
 ```
 
-Once I'd fixed that, the second error appeared:
+Once I'd fixed that, the second one appeared:
 
 ```
 chezmoi: .zshrc: template: dot_zshrc.tmpl:200:40: executing "dot_zshrc.tmpl" at <decrypt>: error calling decrypt: encryption not configured
 ```
 
-`.zshrc` ends with `{{ include "encrypted_secrets.sh.age" | decrypt }}` to decrypt the API keys, and the decryption config had suddenly vanished.
+The shell config ends with a line that decrypts a file of API keys. The settings for that came from [[2026-06-29-chezmoi-plaintext-secrets-to-age-encryption|the previous entry]], and now they had suddenly vanished.
 
-## Reproduction
-The source repo `~/.local/share/chezmoi` had no config template to begin with. The config was hand-written at `~/.config/chezmoi/chezmoi.toml`, with the `[age]` block left there by the previous entry, [[2026-06-29-chezmoi-plaintext-secrets-to-age-encryption]]. After adding `.chezmoi.toml.tmpl`:
+## Cause
 
-```bash
-chezmoi init        # regenerates ~/.config/chezmoi/chezmoi.toml from the template
-chezmoi cat ~/.zshrc
+Init hadn't reported anything, so for the first error the next thing to look at was the config it had generated:
+
+```
+# ...com.termux/files/usr).[data]
+    isDarwin = true
+    isTermux = false
 ```
 
-## Investigation timeline
+The `[data]` header sits at the end of a comment. In a chezmoi template, a dash inside the closing braces removes the whitespace and newline that follow, and the last line of my platform check was written that way, so it ate the newline too. TOML then reads that whole line as a comment, the two keys below it become unknown top-level keys, and chezmoi's data gets neither.
 
-1. The first error, `map has no entry for key "isDarwin"`, meant `.isDarwin` never reached data, but `chezmoi init` hadn't reported anything, so the next thing to look at was the generated config:
-
-   ```bash
-   cat ~/.config/chezmoi/chezmoi.toml
-   chezmoi data --format=json | python3 -c "import json,sys; d=json.load(sys.stdin); print({k:d.get(k) for k in ['isDarwin','isTermux']})"
-   ```
-
-   It printed this:
-
-   ```
-   # ...com.termux/files/usr).[data]
-       isDarwin = true
-       isTermux = false
-   ```
-   ```
-   {'isDarwin': None, 'isTermux': None}
-   ```
-
-   So `[data]` had been glued onto the end of a comment line. My template starts with a few lines of `{{- ... -}}` detection logic followed by a comment, and the `-}}` on the last `{{- end -}}` had eaten the newline after it too, which put `[data]` directly behind `# ...usr).`. TOML reads the whole line as a comment, the two keys turn into unknown top-level keys, data gets neither of them, and `.isDarwin` has no entry. In short, chezmoi template [[whitespace-trimming]] had eaten the structure.
-
-2. I fixed the template by moving the comment after the detection logic and before `[data]`, and changing the last end to `{{- end }}`. The leading `-` stays so the blank line above goes away, and the trailing `-` goes so the newline survives. Then I ran it again:
-
-   ```bash
-   chezmoi init
-   chezmoi data --format=json | grep -E 'isDarwin|isTermux'   # isDarwin=true isTermux=false, correct now
-   zsh -n <(chezmoi cat ~/.zshrc)
-   ```
-
-   The first error was gone, and the second one showed up, `decrypt: encryption not configured`.
-
-3. That sent me back to what those two `chezmoi init` runs had actually done. They rewrote the whole of `~/.config/chezmoi/chezmoi.toml` from my new template, and the template only had `[data]`, not the `[age]` block I'd written by hand. Recipient and identity were both gone, so the error was right that decryption wasn't configured.
-
-4. Then I had to get the age config back. The identity file `key.txt` was still in `~/.config/chezmoi/`, so I could derive the recipient from it again:
-
-   ```bash
-   age-keygen -y ~/.config/chezmoi/key.txt
-   # age1uf6w080k5sqjv48ey20ykklkljx7lmp8pjtrvga4c3498rwch4zqkav84h
-   ```
-
-   Git also confirmed that the old config had never been tracked and held no other settings, it had only been introduced in the encryption commit:
-
-   ```bash
-   git log --oneline -- '*chezmoi.toml*'   # empty, never tracked
-   ```
-
-## Root cause
-Adding a config template and then running `chezmoi init` set off two independent problems at once.
-
-Template [[whitespace-trimming]] (`-}}`) pulled the `[data]` table header onto the end of a comment line, so TOML parsed it in the wrong place and data lost both keys.
-
-Separately, `chezmoi init` rewrites the whole generated config from the config template. My config had been hand-written and the template had no `[age]` block, so one init run wiped out the encryption settings. The hand-written file wasn't in git, so git couldn't bring it back, and the recipient had to be rebuilt from `key.txt`.
+The second error only showed once the first was gone. Init rewrites the whole generated config from the template, and my template only had the platform section. The encryption section I'd written by hand was gone, so the error was right that encryption wasn't configured. The old file had never been in git either, so git couldn't bring it back.
 
 ## Fix
-In `~/.local/share/chezmoi/.chezmoi.toml.tmpl`:
 
-- Comment after the logic, before `[data]`; `{{- end }}` at the end (see timeline step 2).
-- Put `encryption = "age"` and `[age]` at the top of the template. The identity is `{{ .chezmoi.homeDir }}/.config/chezmoi/key.txt` and the recipient is restored to `age1uf6w0...`. TOML top-level keys must come before any table header, so `encryption` goes above both `[age]` and `[data]`.
+1. The comment now comes after the platform check and before the `[data]` header, and the check ends in `{{- end }}` where it used to end in `{{- end -}}`. The leading dash stays to remove the blank line above, and the trailing one goes so the newline survives.
+2. The encryption settings are now at the top of the template. TOML wants top-level keys before any section header, so the line that turns encryption on has to come before both sections.
 
-After rerunning `chezmoi init`, `chezmoi cat ~/.zshrc` decrypts correctly and `zsh -n` passes. Rendering with a temporary config that simulates `isDarwin=false` / `isTermux=true` gives the correct Termux branch too.
+One of the lost settings was the recipient, the public key that files are encrypted to. The private key file was still on the machine, so the recipient could be derived from it again:
+
+```bash
+age-keygen -y ~/.config/chezmoi/key.txt
+```
+
+After another init the shell config decrypts correctly and passes a syntax check. Rendering with a temporary config that pretends to be Termux gives the correct Termux branch too.
 
 ## Lessons
-When you add a template to a tool whose config you used to write by hand, the template becomes the only source of that config. Next time I'll copy every section of the old file into it before switching (the one I missed here was `[age]`), otherwise the first `init` drops it. See [[merge-old-config-before-templating]].
 
-A generated config that looks fine still has to be checked for whether it takes effect. This one plainly said `isDarwin = true`, but `[data]` was in the wrong place, so data never saw it. See [[config-on-disk-is-not-config-in-effect]].
+Before adding a template to a tool whose config was written by hand, copy every section of the old file into it. From then on the template is the only source of that config, and the first init drops whatever it lacks. Here I missed the encryption section.
 
-If you lose an age recipient, `age-keygen -y <identity>` derives it from the identity again, and as long as the private key survives, old ciphertext can still be decrypted. See [[age]].
+A generated config that looks fine still has to be checked for whether it takes effect. This one plainly set the macOS variable to true, but the header above it was in the wrong place, so chezmoi never saw it.
+
+A lost age recipient can be derived from the private key again, and as long as the private key survives, old ciphertext can still be decrypted.
+
+## References
+
+- Config template: `.chezmoi.toml.tmpl` in the source repo, which generates `~/.config/chezmoi/chezmoi.toml`
+- Settings that were wiped: the `[age]` section with its identity and recipient, now in the template together with `encryption = "age"`
+- Which variables chezmoi really has: `chezmoi data --format=json`
+- Render check: `chezmoi cat ~/.zshrc`, then `zsh -n` on the result
 
 ## Related
-- [[chezmoi]] [[age]] [[whitespace-trimming]]
-- [[2026-06-29-chezmoi-plaintext-secrets-to-age-encryption]] — the previous entry; the age config it set up is exactly what got wiped here
+
+- [[chezmoi]] · [[age]] · [[whitespace-trimming]]
+- [[2026-06-29-chezmoi-plaintext-secrets-to-age-encryption]]: the previous entry, which set up the encryption settings that got wiped here
 - [[config-on-disk-is-not-config-in-effect]]
 - [[merge-old-config-before-templating]]

@@ -6,15 +6,31 @@ aliases: [set -e kills script, script exits with no error, grep no match aborts 
 ---
 # Command substitution failure kills the script silently under set -e
 
-Under `set -euo pipefail`, if any stage inside `var="$(a | b | c)"` returns non-zero, the assignment fails and the whole script exits immediately without printing any error message, even in the normal case of `grep` returning 1 on no match. So I append `|| true` to a pipeline that's allowed to fail, and I call a function that's allowed to fail as `f || <fallback>`, which also happens to disable `set -e` inside that function's body.
+A shell script that's set to stop on any error, including a failure anywhere in a pipeline, can also stop without printing anything. It happens when a variable is filled from a pipeline and one stage of that pipeline fails, even in a harmless way. One example is `grep`, which reports failure when it simply finds no match.
 
-![A grep no-match makes the substitution fail under pipefail, so set -e exits at the assignment.](../Diagrams/command-substitution-failure-kills-script-under-set-e.exit-propagation.svg)
+The way out is to mark what is allowed to fail. I end such a pipeline with `|| true`, and I give a function that may fail a fallback to run instead.
+
+![A search with no match makes the whole pipeline count as failed, so the script exits at the line that sets the variable.](../Diagrams/command-substitution-failure-kills-script-under-set-e.exit-propagation.svg)
+
+## Cause
+
+These two lines together are enough. The first makes any failed command end the script and any failed stage fail its whole pipeline. In the second, a failure in `a`, `b` or `c` makes the assignment itself fail, so the script exits right there with no error message.
+
+```bash
+set -euo pipefail
+var="$(a | b | c)"
+```
+
+## Fix
 
 ```bash
 result="$(security dump-keychain | grep -oE '...' | head -n1 || true)"
 sync_creds || log "WARN: sync failed; continuing"
 ```
 
+The second form has a side effect. Calling a function with a fallback also turns off `set -e` inside that function's body.
+
 ## Related
+
 - [[pipefail]]
 - [[2026-07-07-cron-job-appears-untriggered-script-died-silently]]

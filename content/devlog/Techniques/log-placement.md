@@ -6,7 +6,7 @@ aliases: [where to add print statements, debug without a debugger, what to log]
 ---
 # Log placement
 
-Adding log lines is the most basic and most effective debugging tool there is, but in the wrong place they don't help at all.
+Adding log lines is the most basic and most effective debugging tool there is, but in the wrong place they don't help at all. I put them at the boundaries first, where data goes into or comes out of a function, a call or a loop, and print the actual values, which shows the step where the data starts going wrong.
 
 ![Logging before and after a boundary with the same request ID shows where a value changed.](../Diagrams/log-placement.boundary-values.svg)
 

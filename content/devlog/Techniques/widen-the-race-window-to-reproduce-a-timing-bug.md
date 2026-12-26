@@ -8,7 +8,7 @@ aliases: [reproduce a deadlock reliably, add sleep to trigger race, flaky only o
 
 When a deadlock or race shows up once on a slow machine and never locally, I don't loop the test hoping to hit it. I find the two steps the other party has to land between, and I hold the first party there with a sleep. The window goes from milliseconds to seconds and the failure becomes deterministic ([[repro]]).
 
-For a PostgreSQL deadlock, patch the call that sits between the two lock acquisitions, sleep, and print who holds what before continuing. The scratch file from the source case was not kept, so the code below is a sketch.
+For a PostgreSQL deadlock the two steps are the two moments where the first party takes a lock. I patch the call that sits between them so that it sleeps, then prints who holds which lock, and only then carries on. The scratch file from the source case was not kept, so the code below is a sketch.
 
 ```python
 def held_drop_index(self, index, **kw):
@@ -22,7 +22,7 @@ def held_drop_index(self, index, **kw):
         ).all())
 ```
 
-The dump names the other process by its query text, which a `deadlock detected` message does not.
+The printed rows show which query the other process was running, and that's how I find out who it is. The `deadlock detected` error doesn't say.
 
 Then run the same forced test twice more.
 

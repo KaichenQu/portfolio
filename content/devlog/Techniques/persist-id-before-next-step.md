@@ -6,54 +6,54 @@ aliases: [page refresh mid upload, resume multi step requests, save server id in
 ---
 # Persist id before next step
 
-In a multi-step chain that the client drives, I write each server-assigned id to durable local storage before sending the request that depends on it. Durable local storage is client storage that outlives the page's memory, such as `sessionStorage`.
+Some jobs take a chain of requests, where each one needs the id that the server returned for the one before. If the page crashes or reloads between two of them, the client has to decide whether to pick the chain up again or abandon it, and it can only act on ids it still has.
 
-The ids the client holds then bound what the server can hold, so recovery and abandon decisions can be read off local state, and they need a server read only in the one ambiguous case.
+So I save each id the server gives me before I send the request that depends on it, in storage that outlives the page's memory. The saved ids then tell the client the most the server can be holding. It can decide from its own storage whether to recover or give up, and it has to ask the server in only one case.
 
 ## Trigger scenario
 
-The client sends a chain of requests, and each step needs the id that the previous step returned. A crash or reload can land between any two steps. Afterwards the client must decide whether to recover the chain or abandon it, and it can only act on ids it still has.
+The client drives the chain, each step needs an id from the previous step, and a crash or reload can land between any two steps.
 
-## Procedure
+## Steps
 
-1. Generate the client-side [[Idempotency key]] and freeze the request payload. An idempotency key is a unique value the client attaches to a request, so the server treats a retry as the same request. Persist both before the first request. If the write fails, send nothing.
-2. When step k returns id_k, persist id_k before sending step k+1.
-3. Retries reuse the persisted keys and ids. They never mint new ones.
+1. Before the first request, make an [[Idempotency key]], a unique value the client attaches so the server treats a retry as the same request. Fix the content of the request too, and save both. If saving fails, send nothing.
+2. When a step returns an id, save it before sending the next step.
+3. On a retry, use the saved keys and ids. Never make new ones.
 
-![Persisting id_k before the next request leaves enough identity to find the server-side child after a crash or reload.](../Diagrams/persist-id-before-next-step.crash-window.svg)
+![The id of one step is saved before the next request goes out, so after a crash the client can still find what the server created.](../Diagrams/persist-id-before-next-step.crash-window.svg)
 
-## Underlying mechanism
+## Mechanism
 
-Each write happens before the request that could create something new. So local state always tells you the most the server can hold.
+Every save happens before the request that could create something new, so what's in local storage always shows the most the server can hold.
 
-| Local state | Most the server can hold |
+| Saved locally | Most the server can hold |
 | --- | --- |
-| nothing persisted | nothing |
-| key only | the object created by step 1 |
-| id_k, no id_k+1 | the object step k+1 creates, which is inert until step k+2 runs with id_k+1 |
-| final id | the finished object; recover by that id |
+| nothing | nothing |
+| only the key | the object created by step 1 |
+| the id from step k, but not from step k+1 | the object step k+1 creates, which does nothing until step k+2 uses its id |
+| the final id | the finished object, recovered by that id |
 
-"Inert" means the object does nothing on its own. It only matters once a later step uses its id.
+The third row is the one case that needs a question to the server. If the response to step k+1 was lost, the server may hold an object the client never saw. Before giving up, I list what the server holds under the id from step k, and I don't assume there's nothing. If something there is still live, I take it back and carry the chain on with it.
 
-### Ambiguous case
+![When a response is lost, listing what the server holds under the saved id shows whether to take an object back or give up.](../Diagrams/persist-id-before-next-step.abandon-check.svg)
 
-A lost response for step k+1 leaves the client unsure: the server may hold an object the client never saw.
+## Pitfalls
 
-Before giving up on it, I list the children of id_k, the objects the server holds under it, and I don't assume none exists. If one is live, I re-bind it, which means taking it back as the object the chain continues with.
+The step whose response may be lost has to create something that does nothing on its own, such as a draft. If it starts work immediately, you can no longer count on what's left on the server being idle.
 
-![When an execution response is lost, reading the saved Work’s children reveals whether to rebind a prepared execution or abandon recovery.](../Diagrams/persist-id-before-next-step.abandon-check.svg)
+The server also has to offer a way to list what sits under an id, or the unclear case can't be resolved.
 
-## Caveats and counterexamples
+The save has to finish before the next request leaves. A save that is delayed to batch up changes won't do, because the request can go out before the id is stored.
 
-The step whose response may be lost must create something that does nothing on its own, such as a draft or a `prepared` record, because if it starts work immediately, the bound no longer means "inert". The parent must also expose a way to list its children, or the ambiguous case can't be resolved.
+A conflict over a lock or a [[Lease]], which is a time-limited lock on a shared resource, is retried with the same identity, never with a new one.
 
-Storage writes must be synchronous with respect to the next request (`sessionStorage`, a transaction). A debounced save won't do, because it runs later and the next request can leave before the id is stored. Lease or lock conflicts ([[Lease]]) are retried with the same identity, never with a new one. A lease is a time-limited lock on a shared resource.
+## References
 
-## Source cases
-
-- [[2026-11-04-structure-assistant-submit-recovery-and-abandon]]: the chain is create → prepare → authorize → submit, with `workId` persisted before prepare and `executionId` before authorize/submit. "Abandon" lists the Work's executions first and re-binds a live one.
+- Where the ids can be stored: `sessionStorage`, or a transaction
+- In the source case the chain is create → prepare → authorize → submit, with `workId` saved before prepare and `executionId` before authorize and submit; giving up lists the executions first and takes back a live one
 
 ## Related
 
+- [[2026-11-04-structure-assistant-submit-recovery-and-abandon]]
 - [[Idempotency key]]
 - [[Lease]]

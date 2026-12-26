@@ -7,73 +7,56 @@ status: solved
 ---
 # 配了 tradingview MCP，`/mcp` 却找不到
 
-要把本地的 tradingview MCP server（`~/mcp-servers/tradingview-mcp`）接进 Claude Code。手动写好 `~/.claude/.mcp.json` 重启会话以后，`/mcp` 列了 6 个 server，有几个 claude.ai 连接器，还有 `claude_design` 和 `computer-use`，唯独没有 `tradingview`，也没报错。
+我想让 Claude Code 用上跑在自己电脑上的 TradingView 服务，就手写了一份配置，然后重启会话。结果 Claude Code 的 [[zh/Glossary/MCP|MCP]] 服务列表（也就是它能调用的外部工具）里一直没有它，也不报错。
 
-原因是 Claude Code 压根不读手写的那个文件，全局 MCP 配置在 `CLAUDE_CONFIG_DIR` 下的 `.claude.json` 里。改用 `claude1 mcp add` 注册以后就好了。
+毛病出在我选的那个文件。Claude Code 从来不读 `~/.claude/.mcp.json`，整个账号通用的服务记在另一个文件里。改用 Claude Code 自带的命令注册，配置写到了对的地方，服务就连上了。
 
-![手写文件里的 TradingView MCP 条目未被读取，用户范围注册写入当前账号配置后，服务器才出现在列表里。](../../Diagrams/2026-06-22-tradingview-mcp-not-registering.config-read-path.svg)
+![手写的配置没有读到，用命令注册以后写进当前账号的配置，服务才出现在列表里。](../../Diagrams/2026-06-22-tradingview-mcp-not-registering.config-read-path.svg)
 
 ## 现象
 
-`/mcp` 面板能打开，内置的 `claude_design` 和 `computer-use` 都正常显示。新加的 `tradingview` 不在列表里，也没报错。
+重启以后，服务面板能正常打开，列了 6 个服务，有几个是 claude.ai 的连接器，还有两个是内置的。TradingView 每次都不在里面，也没有报错。
 
-## 复现
+## 原因
 
-往 `~/.claude/.mcp.json` 写入 `mcpServers.tradingview`，重启 Claude Code，打开 `/mcp`，每次都看不到这个条目。
+先排除文件内容写错。JSON 合法，条目完整，命令和参数都对，所以毛病在别处。
 
-## 排查过程
+接着看 Claude Code 到底读不读这个路径。Claude Code 的另一个配置文件 `~/.claude.json`，顶层没有服务列表，只有各个项目底下散着一些空的，所以整个账号通用的列表应该放在别的地方。
 
-1. 先排除配置文件写错。`cat ~/.claude/.mcp.json` 看下来 JSON 合法，`mcpServers.tradingview` 完整，`command` 和 `args` 都对，所以毛病在别处。
+然后用官方命令列出已经注册的服务。第一次没跑起来，因为这台机器上 `claude` 只是个别名，作用是提醒改用另外两个命令，它们各对应一个账号，配置目录也是分开的。换成对的账号再跑，连接器都在，还是没有 TradingView，说明它根本没注册上。
 
-2. 然后怀疑 Claude Code 根本不从这个路径读全局 MCP 配置，就查了一下 `~/.claude.json` 顶层有没有 `mcpServers`：
-   ```bash
-   python3 -c "
-   import json
-   d = json.load(open('/Users/kelsonqu/.claude.json'))
-   print('mcpServers' in d, d.get('mcpServers'))
-   "
-   ```
-
-   输出是 `False None`，顶层没有这个 key。又跑了 `grep -o '"mcpServers"[^}]*}' ~/.claude.json`，搜出一堆 `"mcpServers": {}`，全散在各个项目条目里，都是空对象。看来全局 MCP 配置另有位置，Claude Code 根本不读 `~/.claude/.mcp.json`。
-
-3. 不想再猜路径，改用官方命令确认。先试 `claude mcp list`，没跑通，因为这个 shell 里 `claude` 被设成了提示用的别名：
-   ```
-   claude is an alias for echo 'Use: claude1 or claude2'
-   ```
-
-   `claude1` 和 `claude2` 分别对应 `CLAUDE_CONFIG_DIR=~/.claude` 和 `~/.claude-account2`，是两个账号。换成 `claude1 mcp list`：
-   ```
-   claude.ai Robinhood: ... ! Needs authentication
-   claude.ai Google Drive: ... ! Needs authentication
-   claude.ai Gmail: ... ! Needs authentication
-   claude.ai Google Calendar: ... ! Needs authentication
-   claude_design: ... ✔ Connected
-   ```
-
-   还是没有 `tradingview`，跟第 2 步对上了，server 根本没注册上，手写的配置完全没生效。
-
-4. 最后走官方入口，用 `claude1 mcp add` 注册：
-   ```bash
-   claude1 mcp add tradingview --scope user -- node /Users/kelsonqu/mcp-servers/tradingview-mcp/src/server.js
-   ```
-
-   输出是 `File modified: /Users/kelsonqu/.claude/.claude.json`，这才是正确位置，`CLAUDE_CONFIG_DIR` 下的 `.claude.json`，不是 `.mcp.json`。再跑 `claude1 mcp list`，显示 `tradingview: node ... - ✔ Connected`。
-
-## 根因
-
-Claude Code 把全局（用户范围）的 MCP server 配置放在 `CLAUDE_CONFIG_DIR/.claude.json` 顶层的 `mcpServers` 字段，`~/.claude/.mcp.json` 不在读取路径上。手写的文件放错了位置，程序既不读也不报错，跟没配一样，所以 `/mcp` 和工具列表里都不会出现新条目。
+Claude Code 把账号通用的服务记在 `.claude.json` 顶层的 `mcpServers` 字段里，这个文件在账号自己的配置目录下。文件写错了位置，它不读也不报错，看起来就跟什么都没配一样。
 
 ## 修复
 
-用 `claude1 mcp add tradingview --scope user -- node /Users/kelsonqu/mcp-servers/tradingview-mcp/src/server.js` 重新注册，让 CLI 自己写到正确的 `~/.claude/.claude.json`。删掉无效的 `~/.claude/.mcp.json`，免得以后误以为它还在生效。注册完还得重启会话，因为新工具只会在新会话里加载进工具列表。
+用命令重新注册，写哪个文件让它自己决定：
+
+```bash
+claude1 mcp add tradingview --scope user -- node /Users/kelsonqu/mcp-servers/tradingview-mcp/src/server.js
+```
+
+它会打印改了哪个文件，再列一次，TradingView 已经显示连上了。
+
+```
+File modified: /Users/kelsonqu/.claude/.claude.json
+```
+
+还有两件事要一起做。没用的那个文件要删掉，免得以后误以为它还在生效。会话也要再重启一次，因为新工具只会加载进新会话。
 
 ## 经验
 
-这次我是靠猜路径手写配置的，看着没毛病，程序却根本不读，也不报错。以后增改全局工具配置，我会先用工具自带的 `add` 或 `register` 命令，它清楚当前版本和作用域该写哪个文件、哪个字段。见 [[zh/Techniques/config-on-disk-is-not-config-in-effect|config-on-disk-is-not-config-in-effect]]。
+加全局的工具配置，用工具自带的 add 或 register 命令。这次我是猜了路径手写的，看着没毛病，其实根本没人读。命令自己清楚当前版本该写哪个文件、哪个字段。更一般的说法见 [[zh/Techniques/config-on-disk-is-not-config-in-effect|磁盘上的配置与实际生效的配置]]。
 
-多账号或者多个 `CLAUDE_CONFIG_DIR` 并存的时候，得先确认 CLI 实际指向哪套配置。这里 `claude` 只是个提示别名，能用的是 `claude1` 和 `claude2`，默认敲 `claude`，第一步就会卡住。
+同一台机器上有几个账号，先确认命令行指向哪套配置。这里直接敲默认命令只会看到一句提醒，想当然地用它，第一步就卡住了。
 
-排查「配置写了却没生效」，思路跟 [[zh/Techniques/binary-search-fault-localization|binary-search-fault-localization]] 一样，先排除文件格式有错，再排除读取路径不对，一步步缩小范围，别反复改文件内容碰运气。
+配置写了却没生效，按顺序缩小范围。我会先排除格式写错，再排除路径不对，不会反复改内容碰运气。
+
+## 参考
+
+- 从来不读的文件：`~/.claude/.mcp.json`
+- 真正在读的文件：`CLAUDE_CONFIG_DIR` 下的 `.claude.json`，这里是 `~/.claude/.claude.json`
+- 两个账号：`claude1` 用 `~/.claude`，`claude2` 用 `~/.claude-account2`
+- 查看已注册的服务：`claude1 mcp list`，或者在会话里用 `/mcp`
 
 ## 相关
 

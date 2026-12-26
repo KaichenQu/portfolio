@@ -8,60 +8,35 @@ publish: true
 ---
 # Cron job that looked untriggered, actually a script dying silently
 
+I have a script that starts a headless Claude session on a schedule, as a keepalive, and it looked as if it hadn't run for days. There were no errors anywhere and no session showing in tmux, so the obvious read was that cron, the scheduler, wasn't running.
+
+In fact cron had been firing on time all along, and the script was dying right after it started. One of its first steps reads a credential from the macOS keychain. That read fails under cron, and the script is set to quit as soon as any command fails. Error output never reached the disk, so there was nothing to see. The fix lets that one step fail without ending the script, and sends every error to the log.
+
 ## Symptom
-I have a script, `~/bin/cc-ping.sh`, that starts a headless Claude session on a schedule as a keepalive. The trouble was that it "hasn't fired for days". There were no errors anywhere and no session visible in tmux, so the obvious read was that cron wasn't running.
 
-In fact cron was running all along, and the script was dying right after it started. Its keychain pipeline always returns non-zero under cron, `set -e` then kills the whole script, and because stderr never reached disk there was nothing to see.
-
-## Reproduction
-It's scheduled by crontab on macOS:
+The job is scheduled four times a day:
 
 ```
 0 6,11,16,21 * * * /Users/kelsonqu/bin/cc-ping.sh
 ```
 
-Since the evening of 2026-06-20 the same thing has happened at every scheduled time. The script starts, exits immediately, and leaves no trace of an error.
+Since the evening of 2026-06-20 the same thing has happened at every one of those times. The script starts, exits immediately, and leaves no trace of an error.
 
-## Investigation timeline
+## Cause
 
-1. I suspected cron itself first and looked at these two:
+I suspected cron itself first, so I looked at the schedule and at the script's log. The entry was still there, and the log had a start line at 6, 11, 16 and 21 every day, so "it never triggered" was my illusion. What was wrong came after that line. Before 6-20 every round logged a start, a ready and a done, but after 21:00 on 6-20 each round has only the start.
 
-   ```bash
-   crontab -l
-   tail -60 ~/.cache/cc-ping.log
-   ```
+That showed where to look. The first step after the start line copies the credential out of the keychain, and it writes to the log whether it succeeds, fails or finds nothing. None of those lines was there, so the script was dying inside that step. I saw no error because the old script never sent its error output to disk and cron threw the mail away.
 
-   The crontab entry was still there, and the log had `===== start session=... =====` at 6, 11, 16 and 21 every day. So cron had been firing the whole time, and "it never triggered" was my illusion. What was actually wrong came after the start line. Before 6-20 every round logged a complete start → ready → done, but after `21:00` on 6-20 each round has only the start line and everything after it is missing.
+The script opens with `set -euo pipefail`, and the step has this in it:
 
-2. Next I narrowed down where it dies. The first code after the start line that's sure to write to the log is inside `sync_creds`, where all three branches (success, failure and not-found) call `log`, and after that `dump_screen "after-launch"` appends unconditionally. Neither showed up, so the script was dying inside `sync_creds`. I saw no error because the old script never sent stderr to disk and cron threw the mail away.
+```bash
+result="$(security dump-keychain 2>/dev/null \
+  | grep -oE '"Claude Code-credentials[^"]*"' \
+  | ... | sort -t$'\t' -k1,1nr | head -n1)"
+```
 
-3. Then I read `sync_creds`. The script opens with `set -euo pipefail`, and the function has this in it:
-
-   ```bash
-   result="$(security dump-keychain 2>/dev/null \
-     | grep -oE '"Claude Code-credentials[^"]*"' \
-     | ... | sort -t$'\t' -k1,1nr | head -n1)"
-   ```
-
-   Under cron there's no GUI security session, so `security dump-keychain` can't reach the keychain and fails. And even when it can, `grep` returns 1 if nothing matches. With `pipefail` on, one failing link makes the whole pipeline non-zero, so the command-substitution assignment fails too and `set -e` kills the script. All of this happens before `tmux new-session`, which is why nothing ever launched.
-
-4. To verify the change (described under Fix), there was a syntax check first and then a full run in the same minimal environment cron uses:
-
-   ```bash
-   bash -n ~/bin/cc-ping.sh
-   env -i HOME="$HOME" PATH="<PATH from crontab>" SHELL=/bin/bash ~/bin/cc-ping.sh
-   ```
-
-   The log showed the complete chain, and the exit code was 0:
-
-   ```
-   [2026-07-07T13:33:12] ===== start session=cc-ping-1783456392 =====
-   [2026-07-07T13:33:12] synced freshest keychain credential (exp=...) -> ~/.claude/.credentials.json
-   [2026-07-07T13:33:27] claude is ready, sending message
-   [2026-07-07T13:33:45] ===== done =====
-   ```
-
-5. The path where the keychain is completely unavailable needed its own test, because the keychain happened to be reachable during step 4. `env -i` clears environment variables but leaves the GUI security session in place, so that run only exercised the success branch. A minimal reproduction with `false` in place of `security` confirmed that under `set -euo pipefail` the script now takes the WARN branch, keeps going and exits normally.
+Under cron there's no GUI security session, so the first command can't reach the keychain and fails. Even when it can, grep returns 1 if nothing matches. With `pipefail` on, one failing command makes the whole pipeline fail, so the assignment fails too and `set -e` kills the script. All of this happens before tmux is started, which is why no session ever launched.
 
 ```mermaid
 flowchart TB
@@ -74,28 +49,48 @@ flowchart TB
   class D,E bad
 ```
 
-## Root cause
-Under `set -euo pipefail`, the keychain pipeline in `sync_creds` is guaranteed to return non-zero under cron, either because `security` fails with no GUI session or because `grep` matches nothing. The command-substitution assignment then fails, `set -e` fires, and the script is killed before it ever starts tmux. stderr was never written to disk, so from outside it looked like cron wasn't triggering.
-
 ## Fix
-There are three changes in `~/bin/cc-ping.sh`:
 
-- `cc-ping.sh:11` gets `exec 2>>"$LOG"`, so all stderr goes into the log and the next failure won't be silent.
-- `cc-ping.sh:51` gets `|| true` on the end of the keychain pipeline, so missing credentials take the WARN branch instead of crashing the script.
-- `cc-ping.sh:74`, the call site, becomes `sync_creds || log "WARN: ..."`. Calling a function with `||` turns off `set -e` inside its body, so no error in there can kill the script again, and Claude falls back to the existing credentials file.
+Three lines changed:
 
-I didn't just drop `set -euo pipefail`, because the rest of the script, tmux and send-keys, should still fail fast. Only the best-effort credential sync needs to tolerate errors, so the exemption stays in that one place.
+```bash
+# line 11, near the top
+exec 2>>"$LOG"
+# line 51, on the end of the keychain pipeline
+|| true
+# line 74, where the credential step is called
+sync_creds || log "WARN: ..."
+```
+
+The first sends all error output to the log, so the next failure won't be silent. The second lets a missing credential take the warning branch instead of crashing the script. The third works because calling a function this way turns off `set -e` inside its body, so no error in there can kill the script again, and Claude falls back to the credentials file it already has.
+
+I didn't just drop the strict mode, because the rest of the script, which drives tmux, should still fail fast. Only the credential step is best effort, so the exemption stays in that one place.
+
+The changed script was then run in the same bare environment cron uses:
+
+```bash
+env -i HOME="$HOME" PATH="<PATH from crontab>" SHELL=/bin/bash ~/bin/cc-ping.sh
+```
+
+The log showed the complete chain and the exit code was 0. But the keychain happened to be reachable during that run, so it only tested the success path. A minimal reproduction with an always-failing command in place of the keychain one covered the other one, and the script now logs the warning, keeps going and exits normally.
 
 ## Lessons
-When a scheduled job "didn't fire", I'd first work out whether the schedule never happened or the script died silently, and a start marker in the log settles that at a glance. On where to put that log line, see [[log-placement]].
 
-What got me here was `set -e`, command substitution and `pipefail` together. In `var="$(a | b)"` any non-zero link kills the script, including the completely normal case of `grep` returning 1 because nothing matched. See [[command-substitution-failure-kills-script-under-set-e]].
+When a scheduled job "didn't fire", first work out whether the schedule never happened or the script died silently. A start line in the log settles that at a glance. Where to put such a line is in [[log-placement]].
 
-In a cron script I'd put `exec 2>>"$LOG"` ahead of the first line of real work from now on, or every error ends up in cron mail and gets thrown away.
+In a script that quits on errors, a pipeline inside a command substitution can kill the whole script. With `pipefail` on, any command in it that returns non-zero is enough, including the completely normal case of grep finding no match, and that combination is what got me here. See [[command-substitution-failure-kills-script-under-set-e]].
 
-I can simulate cron with `env -i HOME=... PATH=<PATH from crontab>`, but keychain access on macOS follows the security session and not environment variables. So `env -i` can't simulate "keychain unreachable", and that path needs its own minimal reproduction.
+A cron script should send its errors to the log before the first line of real work. I'll do that from now on, or every error ends up in cron mail and gets thrown away.
+
+A cleared environment simulates cron, but it can't simulate a keychain that is out of reach. Keychain access on macOS follows the security session and not environment variables, so that path needs its own minimal reproduction.
+
+## References
+
+- The script: `~/bin/cc-ping.sh`; the credential step is its function `sync_creds`
+- Its log: `~/.cache/cc-ping.log`
 
 ## Related
+
 - [[pipefail]]
 - [[log-placement]]
 - [[systematic-troubleshooting]]

@@ -8,74 +8,36 @@ publish: true
 ---
 # TradingView intraday snapshots stuck in SNAPSHOT_PENDING
 
-On KairoTrade, every intraday series from TradingView (5m, 1h) went to `SNAPSHOT_PENDING`, while daily bars kept working. `SNAPSHOT_PENDING` is the state a series shows when no snapshot is ready yet.
+KairoTrade gets its intraday prices (5-minute and 1-hour bars) from TradingView. On 10/26 every one of those series stopped updating and sat in `SNAPSHOT_PENDING`, the state a series shows when no snapshot is ready yet, while daily bars kept working.
 
-The reason was that `TV_TOKEN` is a [[JWT]] (a signed token that carries its own expiry time, `exp`) that lives about 4 hours, and nothing renewed it. Once that time passed, the feed couldn't pull intraday data any more. [[PR]] #109 fixed it by having the feed's sidecar fetch a new token from the TradingView login session 10 minutes before expiry. A sidecar is a separate small service next to the main one, and here it's the Python service on the feed VM that talks to TradingView for the API.
+The cause was an access token that lives about 4 hours, with nothing to renew it. Once it expired, no intraday data could be pulled. The service that talks to TradingView now fetches a new token from the login session 10 minutes before the old one runs out. The case is still open, though: on 10/29 that service's requests for price history failed again, and the cause of the second outage isn't established.
 
-The case is still open, though. On 10/29 the sidecar's `/history` calls failed again, and the cause of that second outage isn't established.
+## Symptom
 
-How the token is obtained in the first place is covered in [[2026-07-08-tradingview-auth-token-no-longer-a-cookie]], and it's no longer a browser cookie. This note picks up after that, with a token in hand that runs out.
-
-## Observed symptoms
-
-| Date | Seen | Unaffected |
+| Date | Stuck in `SNAPSHOT_PENDING` | Still normal |
 | --- | --- | --- |
-| 10/25 | `MNQ1!` (CME_MINI): every period `SNAPSHOT_PENDING` | Yahoo `MNQ=F` normal |
-| 10/26 | NVDA, `MNQ1!`, `MES1!`, 5m and 1h: all `SNAPSHOT_PENDING` | daily bars normal |
+| 10/25 | One futures symbol, `MNQ1!`, on every period | Yahoo's `MNQ=F` |
+| 10/26 | NVDA, `MNQ1!` and `MES1!`, on 5m and 1h | Daily bars |
 
-What was hit on 10/26 was every intraday series on the TradingView path, stocks and futures alike.
+By 10/26 this was every intraday series on the TradingView path, stocks and futures alike.
 
-## Reproduction
+No deliberate reproduction is recorded. But the pattern follows from the token's lifetime. About 4 hours after a token is set, every intraday series stops at the same moment, and it stays stopped until someone sets a new one.
 
-The briefs record no deliberate reproduction. But the pattern follows from the token's lifetime, so about 4 hours after a token was set, every intraday series stops updating at the same moment, and it stays stopped until someone sets a new token.
+## Cause
 
-## Investigation timeline
+The first guess was wrong. On the evening of 10/25 only one futures symbol was stuck, and Yahoo's data for it was fine, so the market data existed and only the TradingView path was failing. The guess written down was an expired TradingView subscription. The next step was to read the service's log, and that session didn't do it.
 
-The source briefs record what each session saw and concluded, but they don't record the commands run in between.
+By the next afternoon stocks and futures were failing together on every intraday interval, which points at something the whole intraday path shares. Reading the log from the agent session failed with a permission error, and the note left for me was to read it from an ordinary terminal. That evening the session established that the shared thing was the token. Which log line or decoded expiry time showed this isn't recorded.
 
-1. On 10/25 only one futures root was affected, with `MNQ1!` pending. Yahoo's `MNQ=F` was fine, so the market data existed and only the TradingView path was failing. The hypothesis written down that evening was an expired TradingView subscription, with this as the next check:
+The token is a [[JWT]], a signed token that carries its own expiry time. The service was given one fixed token and had no step that replaced it. Daily bars were served without that token, so they kept working while everything intraday stopped.
 
-   ```bash
-   journalctl -u tvfeed
-   ```
-
-   The session did not run it.
-
-2. By the afternoon of 10/26 the scope had widened, and NVDA and `MES1!` were pending too, on both 5m and 1h, while daily bars were normal. A failure across stocks and futures on every intraday interval points at something the whole intraday path shares.
-
-   Reading the feed VM's logs from the agent session didn't work:
-
-   ```
-   Permission denied (publickey)
-   ```
-
-   The note left for me was to run `journalctl -u tvfeed` from an ordinary terminal instead.
-
-3. That evening the session established the cause. `TV_TOKEN` is a JWT of about 4 hours, and every intraday series goes to `SNAPSHOT_PENDING` once it expires. The brief doesn't record which log line or decoded `exp` claim showed this.
-
-The 10/25 guess had named the subscription, but the cause turned out to be the token's own lifetime.
-
-## Root cause
-
-The sidecar authenticated with one fixed `TV_TOKEN`, a JWT that expires after about 4 hours, and it had no step that replaced it. Daily bars were served without that token (Yahoo's `MNQ=F` was normal on 10/25), so they kept working while every intraday series stopped.
-
-![Refreshing TV_TOKEN ten minutes before its roughly four-hour expiry keeps intraday requests from falling into SNAPSHOT_PENDING.](../../Diagrams/2026-10-26-tradingview-intraday-snapshots-stuck-pending.refresh-timeline.svg)
+![The token lasts about four hours, and refreshing it ten minutes early keeps intraday requests working.](../../Diagrams/2026-10-26-tradingview-intraday-snapshots-stuck-pending.refresh-timeline.svg)
 
 ## Fix
 
-| Item | Value |
-| --- | --- |
-| PR | #109 (claude2), merged as `162ea9a` |
-| Change | the sidecar uses `TV_SESSIONID` + `TV_SESSIONID_SIGN` to fetch the TradingView `/chart/` page and take a new token from it |
-| Refresh | in the background, 10 minutes before the current token expires |
-| Tests | 129 Python unit tests pass |
-| Deploy | `rsync` to the feed VM |
+The service is a small Python program that runs next to the main one and talks to TradingView for it. It now uses the TradingView login session to open a chart page and take a new token from that page. This happens in the background, 10 minutes before the current token expires, so nobody sets the token by hand any more. How the token is obtained in the first place is in [[2026-07-08-tradingview-auth-token-no-longer-a-cookie]].
 
-`TV_SESSIONID` and `TV_SESSIONID_SIGN` hold the TradingView login session, and the names match the `sessionid` / `sessionid_sign` cookies the July case found in the browser. So the token is now derived from the session and nobody sets it by hand.
-
-The `pip` step of the deploy was skipped, because the feed VM runs Python 3.10 and `requirements.txt` pins `pandas==3.0.6`, which needs 3.11. That has to be fixed before the next dependency is added.
-
-Checks after the deploy:
+The service also has an endpoint that reports where the current token came from and when it expires, so checking it after the deploy needed no login on the server:
 
 ```
 /token          source: sessionid, valid, expires 2026-10-27T06:48Z
@@ -83,48 +45,51 @@ MES1! 5m        asOf 2026-10-27T02:20Z
 NVDA 5m         asOf 2026-10-26T19:55Z
 ```
 
-The sidecar's `/token` endpoint reports where the current token came from and when it expires, so the check needs no shell on the VM.
+One problem stayed behind. The deploy skipped installing dependencies, because the server runs Python 3.10 and the pinned version of pandas needs 3.11. That has to be fixed before the next dependency is added.
 
-## Second outage on 10/29
+## Second outage
 
-Three days later the new K-line store stayed empty, and the trail led back to the sidecar. A K-line is one OHLC bar (open, high, low, close), and the K-line store keeps those bars in Redis.
+Three days later a new store for price bars, kept in Redis, stayed empty, and the trail led back to the same service.
 
-| Time (UTC) | Observed |
+| Time on 10/29 (UTC) | Observed |
 | --- | --- |
-| 01:06:53 | last successful sidecar call from the old quote path |
-| 10:55 | deploy of `524bbd7` |
-| 11:00-11:28 | `MES1!` 5m still the 300-bar snapshot from 01:06; `ohlcv-series` `updatedAt` empty |
-| 12:00:55 | NVDA 1d falls back to Yahoo, so the sidecar's `/history` call failed |
-| 12:40 | deploy of `a8c0808` (#153); `ohlcv-series` still empty |
+| 01:06:53 | Last successful call to the service from the old quote path |
+| 10:55 | A deploy |
+| 11:00-11:28 | `MES1!` 5m still shows the 300-bar snapshot from 01:06, and the new store has no update time |
+| 12:00:55 | NVDA daily falls back to Yahoo, so the history request failed |
+| 12:40 | Another deploy, and the new store is still empty |
 
-What the brief established is that the sidecar's `/history` returns failures to the API, though the data can't show whether they started before the 10:55 deploy. A possible trigger is that the deploy's cold start sends about 32 requests of 600-1000 bars each.
+What's established is that the service answers history requests with failures. The data can't show whether that started before the 10:55 deploy. A possible trigger is that deploy's cold start, which sends about 32 requests of 600-1000 bars each.
 
-#153 doesn't fix the sidecar. What it does is shorten the gap after the sidecar recovers:
+The 12:40 deploy doesn't fix the service. It shortens the gap after the service recovers:
 
-| Change in #153 | Value |
+| What changed | New behaviour |
 | --- | --- |
-| silent returns in the K-line store | now logged with a `reason` |
-| empty result | no longer negatively cached for 1 hour |
-| failed fetch | retried within 5 minutes |
-| sidecar request timeout | 12 s → 20 s |
+| Silent returns in the new store | Logged with a reason |
+| Empty answers | No longer cached for 1 hour |
+| Failed fetches | Retried within 5 minutes |
+| Request timeout | 20 s, up from 12 s |
 
-A negative cache stores the answer "no data" so the next caller doesn't ask again. But with a one-hour negative cache, an empty answer could outlive a sidecar recovery by up to an hour.
+Caching empty answers mattered because one could outlive a recovery by up to an hour.
 
-One check is still open, which is to search the feed VM's log since 01:00 for token and history errors:
+Two checks are still open. The server's log since 01:00 has to be searched for token and history errors. And nobody has answered whether the TradingView login session had itself expired, which would stop the refresh as well, since every new token comes from it. The other eight futures symbols are waiting for the service to recover before they get verified.
 
-```bash
-ssh <feed-vm> "sudo journalctl -u tvfeed --since '2026-10-29 01:00' | grep -E 'No data returned|ERROR|Traceback|token|n_bars' | tail -80"
-```
+## Lessons
 
-The brief also asks whether the TradingView session id itself had expired, since #109 derives every new token from that session id and an expired session would stop the refresh as well. Nobody has answered that yet. The other eight futures roots (ES, NQ, RTY, M2K, YM, MYM, CL, GC) are also waiting for the sidecar to recover before they get verified.
+When every series on one path fails together and another path still serves the same symbols, look first at what the failing path shares, such as a credential. This time the first guess was the subscription, and the cause was the token's own lifetime.
 
-## Lessons and small tricks
+A token that expires needs something that renews it in time. The way to do it is to keep the longer-lived credential, here the login session, and take the short-lived token from it on a schedule with a margin. It's also worth having the service report the state of its credential, since that turned the check after the deploy into a plain request.
 
-Next time every series on one path fails together while another path serves the same symbols, I'll look at what the failing path shares, such as a credential, before looking at symbols or exchanges.
+A fallback that hides a failure makes it last longer. Here the new store returned nothing without a log line and cached the empty answer for an hour. Every silent return should log a reason, and an answer that may only mean "the source is down right now" shouldn't be cached.
 
-A token with an `exp` needs something that renews it before `exp`. The way to do it is to keep the longer-lived credential (here the login session) and derive the short-lived token from it on a schedule, with a margin before expiry. It's also worth putting credential state on an endpoint, since `/token` (source, validity, expiry) turned the post-deploy check into a plain request.
+## References
 
-Here the K-line store returned empty without a log line and cached the empty answer for an hour, and a fallback that hides a failure like that makes it last longer. Every silent return should log a reason, and a result that may only mean "upstream is down right now" shouldn't be negatively cached.
+- Token refresh: PR #109, merged as `162ea9a`; settings `TV_TOKEN`, `TV_SESSIONID` and `TV_SESSIONID_SIGN`
+- Changes to the bar store: PR #153, deployed as `a8c0808`
+- The service's endpoints: `/token` for the token's state, `/history` for bars
+- The service's log: `journalctl -u tvfeed`
+- Python conflict: `pandas==3.0.6` in `requirements.txt`
+- Futures still to verify: ES, NQ, RTY, M2K, YM, MYM, CL, GC
 
 ## Related
 

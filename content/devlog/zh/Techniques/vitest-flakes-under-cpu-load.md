@@ -6,27 +6,40 @@ aliases: [机器一忙测试就挂, 前端测试偶发失败, 钩子超时, 本�
 ---
 # Vitest 在 CPU 负载下的闪失
 
-前端测试集在空闲机器上全过、机器一忙就失败，失败的样子还像是 Vitest 本身出了问题：钩子超时、"不该跑"的代码抛出 unhandled rejection（没人接住的 promise 报错）、测试日志里出现真实网络请求。这类失败大多落在两个机制里，两个都是依赖负载的测试 bug，不是 Vitest 的问题。
+前端测试在空闲的机器上全过，机器一忙就失败，看着还像是 Vitest 自己坏了。这类失败大多出在两个地方，两个都是测试本身的 bug，只是有负载才露出来。
+
+第一个是测试的准备钩子里临时去加载组件，机器忙的时候加载太慢，超过了钩子的时限。解决办法是让 import 提前，在 Vitest 收集测试文件的阶段就做完。那个阶段没有钩子时限，等钩子跑的时候组件已经加载好了。第二个是测试伪造了浏览器的 `window`，却没有伪造网络请求，真实请求发了出去，等响应回来，测试环境已经拆了。
 
 ## 适用场景
 
-测试集或 pre-push 关卡只在机器忙时失败（其他测试在跑、在构建、浏览器开着），失败在两次运行之间漂移或消失。典型样子：
+只有别的测试在跑、在构建或者开着浏览器的时候，测试集或 pre-push 检查才失败，而且两次运行之间，失败会换地方或者消失。日志里常见的是这些：
 
-- `beforeAll` 里预取懒加载组件时 `Error: Hook timed out in 15000ms`。
-- "Vitest caught 1 unhandled error during the test run"，带 `window is not defined` 之类，而出错的文件里所有测试都过了。
-- 测试日志里出现对真实 localhost 端口的请求（`OPTIONS http://127.0.0.1:8000/... 400`）。
+```
+Error: Hook timed out in 15000ms
+Vitest caught 1 unhandled error during the test run
+window is not defined
+OPTIONS http://127.0.0.1:8000/... 400
+```
+
+那条没人接住的错误，出现在所有测试都通过的文件里。最后一行是发往本机真实端口的请求。
+
+## 原理
+
+加载慢，是因为这段时间算在钩子的时限里。Vitest 取每个模块都要经过 Vite dev server，得排在其他所有 worker 的请求后面。这篇笔记背后的案例里，那个组件带进来 451 个模块，空闲时约 1.1 秒，开着 18 或 36 个空转循环时要 0.5 到 14.7 秒，看有多少 worker 在抢，15 秒的预算就这么用完了。收集测试文件的阶段没有钩子时限，import 放到那里以后，钩子里全部命中缓存，耗时 0 ms。
+
+请求回来得晚，是跟环境拆除抢时间。组件挂载时发出真实请求，本地服务器又应了它。响应要是在伪造的对象撤掉以后才到，处理函数去读 `window`，可它已经不在了，这个错误就把测试全过的一次运行判成失败。机器越忙响应越晚，每个测试结束时还没回来的请求也就越多，这里 35 个里约有 22 个。
 
 ## 做法
 
-1. 先用 busy loop 复现。起 N 个 CPU 自旋（空转占满 CPU 的循环），跑失败的那组选择，再杀掉，这样「偶尔失败」就变成了一个可调的旋钮：
+1. 先用空转循环复现，这样「偶尔失败」就变得可以调。多核 Mac 上开 18 或 36 个就够：
 
    ```bash
    pids=(); for i in $(seq 1 18); do (while :; do :; done) & pids+=($!); done; sleep 5; uptime; ./run88.sh hook-load1.log; kill "${pids[@]}"
    ```
 
-   多核 Mac 上 18 或 36 个 loop 就够暴露依赖负载的 bug。再把单个失败文件在同一负载下单跑一遍来确认，6 次里失败 1 次就足够拿来迭代了。
+   再在同样的负载下单独跑失败的文件来确认，6 次里失败 1 次就够用了。
 
-2. 给可疑的阶段计时，别靠猜。用 `performance.now()` 包住那个阶段，打到 stderr。对 `beforeAll` 里的预取是这样：
+2. 给可疑的那一段计时，别靠猜：
 
    ```ts
    const t0 = performance.now();
@@ -34,7 +47,7 @@ aliases: [机器一忙测试就挂, 前端测试偶发失败, 钩子超时, 本�
    console.error(`PRELOAD_MS ${poolId} ${file} ${performance.now() - t0}`);
    ```
 
-   再用 Vitest 自己的模块表，在这个阶段前后各数一次，看它实际求值了多少模块：
+3. 数一下这一段加载了多少模块，再跟不失败的同类文件比。这里正常的文件只新加载 8 个，失败的是 451 个，看到这个差距就知道是哪个机制了。模块数从 Vitest 自己的模块表里取：
 
    ```ts
    const before = new Set((globalThis as any).__vitest_worker__.evaluatedModules.idToModuleMap.keys());
@@ -43,27 +56,25 @@ aliases: [机器一忙测试就挂, 前端测试偶发失败, 钩子超时, 本�
    const added = [...after.keys()].filter((id: string) => !before.has(id));
    ```
 
-3. 拿不失败的兄弟文件来对比。它用普通 `import` 语句加载同一份代码，预取时只新求值几个模块（这里是 8 对 451），看模块数差多少，就知道是哪个机制了。
+4. 碰到没人接住的错误，就在每个测试结束时数还有多少请求没回来。撤掉伪造对象时还挂着的，就可能在环境没了以后抛错。
 
-4. 遇到 unhandled rejection，就在测试结束时数还有多少活没干完。伪造了 `window` 却没 stub `fetch`（没换成假实现）的测试，会让真实请求在 teardown 之后才落地。在每个测试结束时记录或清点在途请求，`vi.unstubAllGlobals()` 跑完还挂着的，就可能在环境没了之后抛错。
+## 注意事项
 
-## 原理
+调大钩子的时限不算修复，它只是把排队藏起来，机器一忙测试照样慢。限制 worker 数也只是把窗口收窄，决定结果的还是外面的负载。
 
-负载会从两个互不相干的地方把测试跑挂。
+在产品代码里先判断有没有 `window`，等于在错误的文件里治测试的 bug，因为 app 里永远有它。
 
-第一条是 `beforeAll` 里的懒加载预取要算进 `hookTimeout`。每个模块请求到了 Vite dev server，都排在其他所有 worker 的请求后面。空闲时 451 个模块约 1.1 秒，而在 18 或 36 个自旋下，同样的取模块要 0.5 到 14.7 秒，看有多少 worker 在竞争，15 秒预算就这么耗尽了。文件收集阶段没有钩子超时，所以把 import 挪到收集阶段，预取就只命中已缓存的模块（0 ms，0 个新模块）。
+加载虽慢但余量够的，放着不动就行。正常文件那 8 个模块，有负载时最慢到过 2.9 秒，预算是 15 秒，它正好能证明这个机制，算不上第二个 bug。
 
-第二条是没 stub 的真实请求在测试环境拆掉之后才落地。组件 mount 时发出真实 `fetch`，测试伪造了 `window` 却没 stub `fetch`，本地服务器又应了它。响应在 `vi.unstubAllGlobals()` 之后（或最后一个测试之后）才到的话，处理器去读已经不在的 `window`，这个 rejection 就把本来全绿的运行判成失败。有负载时响应到得更晚，每个测试结束时挂着的调用更多（这里 35 个里约 22 个）。
+本地检查通过，不代表该跑的测试都挑到了。按 import 关系挑测试，永远挑不到从磁盘读源文件的那种。那是另一类失败，CI 能抓到，加负载试不出来。
 
-## 注意与反例
+## 参考
 
-调大 `hookTimeout` 只是把排队藏起来，测试在每台有负载的机器上照样慢，这不算修复。限制钩子 worker 数也只是收窄竞态窗口，决定结果的还是钩子外面的负载。在产品代码里加 `typeof window` 守卫，等于在错误的文件里治测试 bug，app 里永远有 `window`。
+- 钩子时限的设置：`hookTimeout`
+- 撤掉伪造对象：`vi.unstubAllGlobals()`
+- 按 import 关系挑测试：`vp test related`
 
-同一个模式但余量充足的，放着不动就行。8 模块的预取在有负载时到过 2.9 秒（预算是 15 秒），它是用来证明机制的那个兄弟文件，算不上第二个 bug。
-
-另外本地关卡绿了不代表选的测试是全的。按 import 图选择（`vp test related`）永远挑不到从磁盘读源文件的测试，那是另一种失败，CI 能抓到，加负载是试不出来的。
-
-## 来源案例
+## 相关
 
 - [[zh/Cases/Debug/2026-12-21-local-pre-push-gate-fails-under-load-on-two-frontend-tests|2026-12-21-local-pre-push-gate-fails-under-load-on-two-frontend-tests]]
-- 相关做法：[[zh/Techniques/widen-the-race-window-to-reproduce-a-timing-bug|widen-the-race-window-to-reproduce-a-timing-bug]]（竞态条件的同一思路：改环境把窗口撑大）
+- [[zh/Techniques/widen-the-race-window-to-reproduce-a-timing-bug|widen-the-race-window-to-reproduce-a-timing-bug]]：竞态问题用的是同一个思路，改环境把窗口撑大
