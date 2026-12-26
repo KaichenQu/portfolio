@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
-/** Marks the contents link of the heading being read with `aria-current` as the page scrolls. */
+/** Marks the heading being read with `aria-current` and shows how far down the page is. */
 export default function TocSpy() {
+  const [percent, setPercent] = useState(0);
+
   useEffect(() => {
     const links = Array.from(
       document.querySelectorAll<HTMLAnchorElement>(".note-toc a"),
@@ -12,6 +14,10 @@ export default function TocSpy() {
       document.getElementById(decodeURIComponent(a.hash.slice(1))),
     );
     const update = () => {
+      const room = document.documentElement.scrollHeight - window.innerHeight;
+      setPercent(
+        room > 0 ? Math.min(100, Math.round((window.scrollY / room) * 100)) : 100,
+      );
       const atEnd =
         window.scrollY > 0 &&
         window.innerHeight + window.scrollY >=
@@ -35,5 +41,5 @@ export default function TocSpy() {
     };
   }, []);
 
-  return null;
+  return <span className="note-pct">{percent}%</span>;
 }

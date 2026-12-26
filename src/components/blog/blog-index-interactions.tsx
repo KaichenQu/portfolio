@@ -14,9 +14,6 @@ export default function BlogIndexInteractions() {
   useEffect(() => {
     const root = document.querySelector<HTMLElement>("[data-blog-index]");
     if (!root) return;
-    const rows = [
-      ...root.querySelectorAll<HTMLAnchorElement>("[data-case-link]"),
-    ];
 
     function keyDown(event: KeyboardEvent) {
       if (
@@ -33,33 +30,25 @@ export default function BlogIndexInteractions() {
       )
         return;
       if (event.key === "/") {
-        const filter = document.querySelector<HTMLInputElement>(
-          '[data-explorer] input[type="search"]',
+        const field = root!.querySelector<HTMLInputElement>(
+          "[data-search] input",
         );
-        if (!filter) return;
+        if (!field) return;
         event.preventDefault();
-        if (!filter.getClientRects().length)
-          filter
-            .closest("nav")
-            ?.querySelector<HTMLButtonElement>(
-              ':scope > button[aria-expanded="false"]',
-            )
-            ?.click();
-        requestAnimationFrame(() => filter.focus());
+        field.focus();
         return;
       }
       if (event.shiftKey) return;
       if (event.key !== "j" && event.key !== "k") return;
-      // Escape in the explorer leaves focus on its button, so j and k start from there too.
       if (
         target !== document.body &&
-        (!(target instanceof Element) ||
-          !(
-            root!.contains(target) || target.closest("[data-explorer] > button")
-          ))
+        !(target instanceof Node && root!.contains(target))
       )
         return;
-      const visibleRows = rows.filter((row) => row.getClientRects().length);
+      // Rows a topic or a query hides have no box.
+      const visibleRows = [
+        ...root!.querySelectorAll<HTMLAnchorElement>("[data-row-link]"),
+      ].filter((row) => row.getClientRects().length);
       const position = visibleRows.indexOf(
         document.activeElement as HTMLAnchorElement,
       );

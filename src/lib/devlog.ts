@@ -60,6 +60,8 @@ export type Note = {
   type?: string;
   date?: string;
   tags: string[];
+  /** Recall phrases in this edition's language: searched, and shown only as a matched snippet. */
+  aliases: string[];
   status?: string;
   description: string;
   /** The first paragraph's first highlight, else its first sentence, as plain text. */
@@ -342,14 +344,18 @@ function readNote(
   }
   const str = (k: string) =>
     typeof data[k] === "string" ? (data[k] as string) : undefined;
-  const tags = data.tags;
+  const list = (k: string) => {
+    const v = data[k];
+    return Array.isArray(v) ? v : v ? [v] : [];
+  };
   return {
     slug,
     title,
     section,
     type: str("type"),
     date: str("date") || undefined,
-    tags: Array.isArray(tags) ? tags : tags ? [tags] : [],
+    tags: list("tags"),
+    aliases: list("aliases"),
     status: str("status") || undefined,
     description,
     summary,
@@ -480,6 +486,37 @@ export function getTags(source?: NoteSource): { tag: string; count: number }[] {
   return [...counts]
     .map(([tag, count]) => ({ tag, count }))
     .sort((a, b) => a.tag.localeCompare(b.tag));
+}
+
+// ---- search ------------------------------------------------------------
+
+/** Each note's published body as plain prose, by slug: no code blocks, no Markdown syntax. */
+export function getSearchBodies(
+  source: NoteSource = {},
+): Record<string, string> {
+  const locale = source.locale ?? "en";
+  const notes = getNotes(source);
+  const targets = linkTargets(notes, locale, source);
+  const text = (node: MdRoot | RootContent): string => {
+    if (node.type === "code" || node.type === "html") return "";
+    if (node.type === "text" || node.type === "inlineCode") return node.value;
+    if (!("children" in node)) return " ";
+    const inline = ["paragraph", "heading", "tableCell"].includes(node.type);
+    const joined = node.children.map(text).join("");
+    return inline ? ` ${joined} ` : joined;
+  };
+  return Object.fromEntries(
+    notes.map((n) => [
+      n.slug,
+      text(parser.parse(n.body))
+        .replace(WIKILINK, (_, t: string, a?: string) =>
+          wikilinkLabel(t, a, targets.get(slugify(linkStem(t))), locale),
+        )
+        .replace(/==/g, "")
+        .replace(/\s+/g, " ")
+        .trim(),
+    ]),
+  );
 }
 
 // ---- rendering ---------------------------------------------------------
@@ -878,7 +915,6 @@ function rehypeDevlog(
   related: Set<string>,
   targets: LinkTargets,
   locale: BlogLocale,
-  section: Section,
 ) {
   return (tree: HastRoot) => {
     sectionLists(tree, related, targets, locale);
@@ -894,8 +930,6 @@ function rehypeDevlog(
           id: String(node.properties.id),
           text: plain(node).trim(),
         });
-        const name = node.tagName === "h2" && headingIcon(plain(node), section);
-        if (name) node.children.unshift(icon(name));
       }
       if (node.tagName === "blockquote") node.children.unshift(icon("quote"));
       if (node.tagName === "pre" && parent && index !== undefined) {
@@ -954,53 +988,6 @@ function rehypeDevlog(
   };
 }
 
-const SENTENCE_END =
-  /(?<!\b(?:e\.g|i\.e|vs))[.!?]["”’)]*(?=\s|$)|[。！？][」』”’）]*/;
-const LAST_SENTENCE_END = new RegExp(`(?:${SENTENCE_END.source})$`);
-
-/** Cuts the opening paragraph's first sentence off the body, for the line under the title. */
-function takeDek(tree: HastRoot): ElementContent[] {
-  const at = tree.children.findIndex((n) => n.type === "element");
-  const para = tree.children[at];
-  if (para?.type !== "element" || para.tagName !== "p") return [];
-  const kids = para.children;
-  let dek = kids;
-  let rest: ElementContent[] = [];
-  for (const [i, kid] of kids.entries()) {
-    const value = plain(kid);
-    // A highlight or bold run is never split: only a sentence ending with it counts.
-    const m = (kid.type === "text" ? SENTENCE_END : LAST_SENTENCE_END).exec(
-      value,
-    );
-    if (!m || (kid.type === "element" && kid.tagName === "code")) continue;
-    const end = m.index + m[0].length;
-    // "foo." right before inline code is not the end of a sentence.
-    const next = kids[i + 1];
-    if (
-      end === value.length &&
-      next &&
-      /^[.!?]/.test(m[0]) &&
-      !/^\s/.test(plain(next))
-    )
-      continue;
-    dek = [
-      ...kids.slice(0, i),
-      kid.type === "text" ? { ...kid, value: value.slice(0, end) } : kid,
-    ];
-    rest = kids.slice(i + 1);
-    if (kid.type === "text")
-      rest.unshift({ type: "text", value: value.slice(end) });
-    break;
-  }
-  if (rest[0]?.type === "text") {
-    rest[0].value = rest[0].value.trimStart();
-    if (!rest[0].value) rest.shift();
-  }
-  if (rest.length > 0) para.children = rest;
-  else tree.children.splice(at, 1);
-  return dek;
-}
-
 /**
  * Wraps each `▒` run the sync left in place of redacted text, code included
  * (runs after Shiki). Mermaid source stays plain: the client parses it as text.
@@ -1048,7 +1035,6 @@ export async function renderNote(
   source: NoteSource = {},
 ): Promise<{
   html: string;
-  dek: string;
   toc: TocEntry[];
   /** Slugs of the notes linked under the "Related" heading. */
   related: string[];
@@ -1058,14 +1044,13 @@ export async function renderNote(
   const targets = linkTargets(getNotes(source), locale, source);
   const toc: TocEntry[] = [];
   const related = new Set<string>();
-  let dek: ElementContent[] = [];
   const file = await unified()
     .use(remarkParse)
     .use(remarkGfm)
     .use(() => remarkDevlog(targets, locale, source.diagrams ?? DIAGRAMS_DIR))
     .use(remarkRehype)
     .use(rehypeSlug)
-    .use(() => rehypeDevlog(toc, related, targets, locale, note.section))
+    .use(() => rehypeDevlog(toc, related, targets, locale))
     .use(rehypeShiki, {
       themes: {
         light: "github-light-high-contrast",
@@ -1077,17 +1062,11 @@ export async function renderNote(
       fallbackLanguage: "text",
     })
     .use(() => rehypeMosaic(locale))
-    .use(() => (tree: HastRoot) => {
-      dek = takeDek(tree);
-    })
     .use(rehypeStringify)
     .process(note.body);
   const html = String(file);
   return {
     html,
-    dek: unified()
-      .use(rehypeStringify)
-      .stringify({ type: "root", children: dek }),
     toc,
     related: [...related],
     hasMermaid: html.includes('<div class="mermaid">'),

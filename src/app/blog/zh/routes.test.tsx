@@ -1,5 +1,5 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import NotePage from "@/components/blog/note-page";
 import TagPage from "@/components/blog/tag-page";
 import type { Note } from "@/lib/devlog";
@@ -37,6 +37,7 @@ const note = (
   summary: "排查记录。",
   links: [],
   body: "",
+  aliases: [],
   readingMinutes: 2,
   status: "solved",
 });
@@ -80,7 +81,6 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("next/font/google", () => ({
-  Source_Serif_4: () => ({ variable: "serif" }),
   Instrument_Sans: () => ({ variable: "sans" }),
 }));
 vi.mock("@/containers/theme-context", () => ({
@@ -96,13 +96,13 @@ function renderAt(path: string, page: React.ReactNode) {
 const languageLink = () =>
   within(
     screen.getByRole("navigation", { name: /^(Site|站点导航)$/ }),
-  ).getByRole("link", { name: /^(English|简体中文)$/ });
+  ).getByRole("link", { name: /^(EN|中文)$/ });
 
 const params = (slug: string) => ({ params: Promise.resolve({ slug }) });
 const tag = (name: string) => ({ params: Promise.resolve({ tag: name }) });
 
 describe("Chinese blog routes", () => {
-  it("marks the shared chrome as Chinese and keeps glossary notes in the explorer", () => {
+  it("marks the shared chrome as Chinese and lists every note beside the search field", () => {
     renderAt("/blog/zh/pump", <Index />);
     const main = screen.getByRole("main");
     expect(main.closest("[lang]")).toHaveAttribute("lang", "zh-Hans");
@@ -111,19 +111,15 @@ describe("Chinese blog routes", () => {
     ).toBeInTheDocument();
     expect(languageLink()).toHaveAttribute("href", "/blog/pump");
     expect(
-      within(main).getByRole("region", { name: "案例" }),
-    ).toHaveTextContent("水泵故障");
-
-    const explorer = screen.getByRole("navigation", { name: "工程笔记" });
-    expect(
-      within(explorer).getByRole("searchbox", { name: "按标题或标签筛选笔记" }),
+      within(main).getByRole("searchbox", { name: "搜索笔记" }),
     ).toBeInTheDocument();
     expect(
-      within(explorer).getByRole("link", { name: "水泵故障" }),
-    ).toHaveAttribute("aria-current", "page");
-    fireEvent.click(within(explorer).getByRole("button", { name: /^术语/ }));
+      within(main).getByRole("region", { name: "排错案例" }),
+    ).toHaveTextContent("水泵故障");
     expect(
-      within(explorer).getByRole("link", { name: "阀门" }),
+      within(within(main).getByRole("region", { name: "术语" })).getByRole(
+        "link",
+      ),
     ).toHaveAttribute("href", "/blog/zh/valve");
   });
 
@@ -213,7 +209,7 @@ describe("Chinese blog routes", () => {
       "/blog/gauge",
       await NotePage({ ...params("gauge"), locale: "en" }),
     );
-    expect(screen.queryByRole("link", { name: "简体中文" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "中文" })).toBeNull();
     expect((await enNoteMetadata(params("gauge"))).alternates).toEqual({
       canonical: "/blog/gauge",
     });
@@ -254,7 +250,7 @@ describe("Chinese blog routes", () => {
 
   it("renders matching notes on the Chinese tag page", async () => {
     render(await TagPage({ ...tag("common"), locale: "zh-Hans" }));
-    expect(screen.getByText("2 篇笔记")).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getByRole("link", { name: /水泵故障/ })).toHaveAttribute(
       "href",
       "/blog/zh/pump",

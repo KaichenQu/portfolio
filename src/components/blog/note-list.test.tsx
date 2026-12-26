@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { Note } from "@/lib/devlog";
-import { NoteList } from "./note-list";
+import { NoteRows, Timeline } from "./note-list";
 
 const base: Omit<Note, "slug" | "title"> = {
   section: "Debug cases",
   tags: [],
   description: "",
   summary: "",
+  aliases: [],
   readingMinutes: 1,
   links: [],
   body: "",
@@ -16,52 +17,35 @@ const base: Omit<Note, "slug" | "title"> = {
 const notes: Note[] = [
   {
     ...base,
-    slug: "with",
-    title: "With figure",
-    summary: "What the figure shows.",
-    date: "2026-12-01",
-    status: "open",
-    cover: {
-      kind: "diagram",
-      src: "/blog/diagrams/w.svg",
-      width: 600,
-      height: 400,
-    },
+    slug: "new",
+    title: "New one",
+    date: "2026-12-03",
+    tags: ["debug", "ci"],
   },
-  { ...base, slug: "without", title: "Without figure" },
+  { ...base, slug: "older", title: "Older one", date: "2025-11-21" },
 ];
 
-const row = (name: RegExp) => screen.getByRole("link", { name });
-
-describe("NoteList", () => {
-  it("starts with the note's icon on its kind's tint, and names the kind in the singular", () => {
-    render(<NoteList notes={notes} />);
-    for (const name of [/With figure/, /Without figure/]) {
-      expect(row(name).querySelector(".note-art, img")).toBeNull();
-      const tile = row(name).firstElementChild!;
-      expect(tile).toHaveAttribute("data-kind", "debug");
-      expect(tile.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
-      expect(row(name)).toHaveTextContent(/Debug case(?!s)/);
-    }
+describe("note rows", () => {
+  it("shows the day, the title, the short kind and the first other tag", () => {
+    render(<NoteRows notes={notes} />);
+    const row = screen.getByRole("link", { name: /New one/ });
+    expect(row).toHaveAttribute("href", "/blog/new");
+    expect(row).toHaveTextContent("03New onedebugci");
   });
 
-  it("shows the summary on one line, the date in UTC and the status as an icon with its word", () => {
-    render(<NoteList notes={notes} />);
-    expect(screen.getByText("What the figure shows.")).toHaveClass(
-      "line-clamp-1",
-    );
-    expect(screen.getByText("Dec 1, 2026")).toHaveAttribute(
-      "datetime",
-      "2026-12-01",
-    );
-    const status = screen.getByText("Open");
-    expect(status).toHaveAttribute("data-status", "open");
-    expect(status.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  it("groups by year and month", () => {
+    render(<Timeline notes={notes} />);
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual([
+      "2026",
+      "Dec",
+      "2025",
+      "Nov",
+    ]);
   });
 
-  it("writes the date and the status in Chinese on the Chinese edition", () => {
-    render(<NoteList notes={notes} locale="zh-Hans" />);
-    expect(screen.getByText("2026年12月1日")).toBeInTheDocument();
-    expect(screen.getByText("待解决")).toBeInTheDocument();
+  it("writes the kind, and the month in Chinese on the Chinese edition", () => {
+    render(<Timeline notes={notes.slice(0, 1)} locale="zh-Hans" />);
+    expect(screen.getByRole("link")).toHaveTextContent("排错");
+    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("12月");
   });
 });

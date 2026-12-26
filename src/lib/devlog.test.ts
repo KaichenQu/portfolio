@@ -133,14 +133,14 @@ describe("notes", () => {
 
 describe("renderNote", () => {
   it("resolves wikilinks, aliases and unresolved targets", async () => {
-    const { dek, html } = await render(CASE);
-    expect(dek).toContain(
+    const { html } = await render(CASE);
+    expect(html).toContain(
       '<a href="/blog/retry-with-backoff">Retry with backoff</a>',
     );
     expect((await render("caching")).html).toContain(
       `<a href="/blog/${CASE}">Widget cache goes stale</a>`,
     );
-    expect(dek).toContain('<a href="/blog/etag">entity tag</a>');
+    expect(html).toContain('<a href="/blog/etag">entity tag</a>');
     expect(html).toContain("A missing link: not-written-yet.");
     expect(html).toContain('<td>see <a href="/blog/etag">ETag</a></td>');
   });
@@ -211,27 +211,9 @@ describe("article markup", () => {
     }
   };
 
-  it.each([
-    ["One `x.y` fails. Two.", "One <code>x.y</code> fails.", "<p>Two.</p>"],
-    [
-      "Uses v1.5 of foo.`bar` here. Two.",
-      "Uses v1.5 of foo.<code>bar</code> here.",
-      "<p>Two.</p>",
-    ],
-    ["==One. Two.== Three.", "<mark>One. Two.</mark>", "<p>Three.</p>"],
-    ["第一句。第二句。", "第一句。", "<p>第二句。</p>"],
-    [
-      "Use a flag (e.g. `-x`) here. Two.",
-      "Use a flag (e.g. <code>-x</code>) here.",
-      "<p>Two.</p>",
-    ],
-    ["Only one", "Only one", ""],
-    ["## Symptom\n\nOne. Two.", "", "<p>One. Two.</p>"],
-  ])("moves the first sentence of %j to the dek", async (body, dek, rest) => {
-    const out = await renderBody(body);
-    expect(out.dek).toBe(dek);
-    expect(out.html).toContain(rest);
-    if (!rest) expect(out.html.trim()).toBe("");
+  it("keeps the opening paragraph whole in the body", async () => {
+    const { html } = await renderBody("One `x.y` fails. Two.");
+    expect(html).toBe("<p>One <code>x.y</code> fails. Two.</p>");
   });
 
   it("labels code blocks, captions lone images and marks quotes", async () => {
@@ -250,6 +232,12 @@ describe("article markup", () => {
     expect(html).toContain(
       '<blockquote><svg class="note-icon" aria-hidden="true"><use href="#note-icon-quote">',
     );
+  });
+
+  it("puts an icon in a lesson part and none in a heading", async () => {
+    const { html } = await renderBody("**Mistake**: one.\n\n**Root cause**: two.\n\n## Fix\n\nEnd.");
+    expect(html).toContain('<h2 id="fix">Fix</h2>');
+    expect(html).toMatch(/<section class="note-part"[^>]*><svg /);
   });
 
   it("shows the linked note's section in a Related list only", async () => {
@@ -337,11 +325,11 @@ describe("article markup", () => {
   ])(
     "splits a lesson that opens with %s into titled parts outside the contents",
     async (lead, cause, rule, source, colon) => {
-      const { dek, html, toc } = await renderBody(
+      const { html, toc } = await renderBody(
         `**${lead}**${colon} One.\n\n**${cause}**${colon} \`x\` broke.\n\nMore.\n\n` +
           `**${rule}**${colon}\n- do y\n\n**${source}**${colon} [[b]]\n\n## Fix\n\nEnd.`,
       );
-      expect(dek).toBe("One.");
+      expect(html).toMatch(/^<p>.*One\.<\/p>/);
       const parts = [
         ...html.matchAll(
           /<section class="note-part" data-part="(\w+)">[^]*?<\/section>/g,
@@ -374,13 +362,13 @@ describe("mosaic", () => {
     );
     try {
       const note = getNote("masked", { dir: tmp })!;
-      const { dek, html, toc } = await renderNote(note, { dir: tmp });
+      const { html, toc } = await renderNote(note, { dir: tmp });
 
       expect(note.title).toBe(`Title ${S(4)}`);
       expect(note.description).toBe(`Prose ${S(4)} here and code ${S(8)}.`);
       expect(toc[0].text).toBe(`Step ${S(4)}`);
-      expect(dek).toBe(
-        `Prose ${span(4)} here and <code>code ${span(8)}</code>.`,
+      expect(html).toContain(
+        `<p>Prose ${span(4)} here and <code>code ${span(8)}</code>.</p>`,
       );
       expect(html).toMatch(new RegExp(`<h2 [^>]*>Step ${span(4)}</h2>`));
       expect(html).toMatch(
@@ -391,7 +379,7 @@ describe("mosaic", () => {
       expect(html).toContain(
         `<div class="mermaid">flowchart LR\n  A[${S(4)}]</div>`,
       );
-      expect((dek + html).match(/class="redacted"/g)).toHaveLength(4);
+      expect(html.match(/class="redacted"/g)).toHaveLength(4);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

@@ -17,6 +17,7 @@ const note = (
   summary: "",
   links: [],
   body: "",
+  aliases: [],
   readingMinutes: 4,
   ...extra,
 });
@@ -35,8 +36,7 @@ vi.mock("@/lib/devlog", () => ({
   getNote: (slug: string) => notes.find((n) => n.slug === slug),
   getBacklinks: () => [notes[0], notes[3]],
   renderNote: ({ slug }: Note) => ({
-    html: '<h2 id="fix">Fix</h2><figure class="code-block"><pre>x\n</pre><button class="code-copy" aria-label="Copy code"></button></figure>',
-    dek: "One <code>UPDATE</code> waits.",
+    html: '<p>One <code>UPDATE</code> waits.</p><h2 id="fix">Fix</h2><figure class="code-block"><pre>x\n</pre><button class="code-copy" aria-label="Copy code"></button></figure>',
     toc: [
       { depth: 2, id: "fix", text: "Fix" },
       ...(slug === "middle"
@@ -52,9 +52,9 @@ const show = async (slug: string, locale: BlogLocale = "en") =>
   render(await NotePage({ params: Promise.resolve({ slug }), locale }));
 
 describe("note page", () => {
-  it("heads a case that has a cover with it, and any other note with its icon", async () => {
+  it("heads a case that has a cover with it, and leaves other notes without a picture", async () => {
     const drawn = await show("2026-07-13-stl-viewer-retry-button-does-nothing");
-    const banner = drawn.container.querySelector(".note-title > .note-banner")!;
+    const banner = drawn.container.querySelector(".note-head > .note-banner")!;
     expect(banner).toHaveAttribute("data-kind", "debug");
     expect(banner).toHaveAttribute("aria-hidden", "true");
     expect(banner.querySelector("use")).toHaveAttribute(
@@ -67,25 +67,22 @@ describe("note page", () => {
 
     const { container } = await show("term");
     expect(container.querySelector(".note-banner")).toBeNull();
-    expect(
-      container.querySelector(".note-title > .note-topic"),
-    ).toHaveAttribute("aria-hidden", "true");
+    expect(container.querySelector(".note-head svg")).toBeNull();
   });
 
-  it("shows the lead paragraph and the facts beside the title", async () => {
-    await show("middle");
-    expect(screen.getByText("UPDATE").closest("p")).toHaveTextContent(
-      "One UPDATE waits.",
+  const meta = (c: HTMLElement) =>
+    [...c.querySelector(".note-meta")!.querySelectorAll("span, time, a")].map(
+      (e) => e.textContent,
     );
-    const facts = screen
-      .getAllByRole("term")
-      .map((term) => [term.textContent, term.nextElementSibling?.textContent]);
-    expect(facts).toEqual([
-      ["Kind", "Debug case"],
-      ["Status", "Solved"],
-      ["Date", "Dec 20, 2026"],
-      ["Length", "4 min read"],
-      ["Tags", "#ci"],
+
+  it("shows one metadata line under the title", async () => {
+    const { container } = await show("middle");
+    expect(meta(container)).toEqual([
+      "Debug case",
+      "Solved",
+      "2026-12-20",
+      "4 min read",
+      "#ci",
     ]);
   });
 
@@ -103,12 +100,8 @@ describe("note page", () => {
   });
 
   it("leaves out facts and neighbours a note does not have", async () => {
-    await show("term");
-    expect(screen.getAllByRole("term").map((t) => t.textContent)).toEqual([
-      "Kind",
-      "Length",
-      "Tags",
-    ]);
+    const { container } = await show("term");
+    expect(meta(container)).toEqual([expect.any(String), "4 min read", "#ci"]);
     expect(
       screen.queryByRole("navigation", { name: "Previous and next" }),
     ).toBeNull();
@@ -117,9 +110,12 @@ describe("note page", () => {
   it("lists contents only when there are two or more sections", async () => {
     const { unmount } = await show("middle");
     const toc = screen.getByRole("navigation", { name: "Contents" });
-    const [fix, end] = within(toc).getAllByRole("link");
-    expect(fix.querySelector("svg")).not.toBeNull();
-    expect(end.querySelector("svg")).toBeNull();
+    expect(
+      within(toc)
+        .getAllByRole("link")
+        .map((a) => a.getAttribute("href")),
+    ).toEqual(["#fix", "#end"]);
+    expect(within(toc).getByText(/^\d+%$/)).toBeInTheDocument();
     unmount();
     await show("term");
     expect(screen.queryByRole("navigation", { name: "Contents" })).toBeNull();

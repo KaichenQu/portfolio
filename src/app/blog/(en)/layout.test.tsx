@@ -14,7 +14,6 @@ vi.mock("@/lib/devlog", async (importActual) => ({
 }));
 vi.mock("next/navigation", () => ({ usePathname: pathname }));
 vi.mock("next/font/google", () => ({
-  Source_Serif_4: () => ({ variable: "serif" }),
   Instrument_Sans: () => ({ variable: "sans" }),
 }));
 vi.mock("@/containers/theme-context", () => ({
@@ -54,36 +53,24 @@ describe("BlogLayout", () => {
     );
   });
 
-  it("drops the explorer when there are no notes", () => {
+  it("puts the skip link to the list before everything else", () => {
     renderLayout();
-    expect(
-      screen.queryByRole("navigation", { name: "DevLog notes" }),
-    ).not.toBeInTheDocument();
+    const [first] = screen.getAllByRole("link");
+    expect(first).toHaveAccessibleName("Skip to notes");
+    expect(first).toHaveAttribute("href", "#index-notes");
   });
 
-  it("puts the explorer in the top bar otherwise", () => {
-    getNotes.mockReturnValue([NOTE]);
+  it("offers search from every page but the index, which has the field", () => {
+    const { unmount } = renderLayout();
+    expect(screen.queryByRole("link", { name: "Search" })).toBeNull();
+    unmount();
+
+    pathname.mockReturnValue("/blog/a");
     renderLayout();
-    expect(
-      within(screen.getByRole("banner")).getByRole("navigation", {
-        name: "DevLog notes",
-      }),
-    ).toBeInTheDocument();
-  });
-
-  it("opens the explorer on its filter and closes it with Escape", () => {
-    getNotes.mockReturnValue([NOTE]);
-    renderLayout();
-    const button = screen.getByRole("button", { name: "Browse notes" });
-    expect(button).toHaveAttribute("aria-expanded", "false");
-
-    fireEvent.click(button);
-    expect(button).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("searchbox")).toHaveFocus();
-
-    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
-    expect(button).toHaveAttribute("aria-expanded", "false");
-    expect(button).toHaveFocus();
+    expect(site().getByRole("link", { name: "Search" })).toHaveAttribute(
+      "href",
+      "/blog?q=",
+    );
   });
 
   it("links a page to its Chinese twin, and leaves the link out when there is none", () => {
@@ -92,7 +79,7 @@ describe("BlogLayout", () => {
     );
     pathname.mockReturnValue("/blog/a");
     const { unmount } = renderLayout();
-    expect(site().getByRole("link", { name: "简体中文" })).toHaveAttribute(
+    expect(site().getByRole("link", { name: "中文" })).toHaveAttribute(
       "href",
       "/blog/zh/a",
     );
@@ -100,7 +87,7 @@ describe("BlogLayout", () => {
 
     pathname.mockReturnValue("/blog/only-en");
     renderLayout();
-    expect(screen.queryByRole("link", { name: "简体中文" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "中文" })).toBeNull();
   });
 
   it("switches the theme from the top bar", () => {

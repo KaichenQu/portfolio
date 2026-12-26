@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import type { Note } from "@/lib/devlog";
 import BlogIndex from "./page";
@@ -12,6 +12,7 @@ const note = (slug: string, section: Note["section"], date?: string): Note => ({
   tags: [],
   description: "",
   summary: `Summary ${slug}`,
+  aliases: [],
   readingMinutes: 1,
   links: [],
   body: "",
@@ -77,141 +78,141 @@ const hrefs = (element: HTMLElement) =>
 
 beforeEach(() => history.replaceState(null, "", "/blog"));
 
-const caseHrefs = (name = "Cases") =>
-  hrefs(screen.getByRole("region", { name }).querySelector("ol")!);
+/** The links the reader sees, in document order. */
+const rows = () =>
+  [...document.querySelectorAll<HTMLAnchorElement>("[data-row-link]")]
+    .filter((a) => {
+      for (let el: HTMLElement | null = a; el; el = el.parentElement)
+        if (getComputedStyle(el).display === "none") return false;
+      return true;
+    })
+    .map((a) => a.getAttribute("href")!.replace(/^\/blog(\/zh)?\//, ""));
 
-/** What the reader sees below the cases: each list's heading, then its links. */
-const notebook = () =>
-  within(screen.getByRole("region", { name: "Notebook" }))
-    .getAllByRole("region")
-    .flatMap((list) => [
-      within(list).getByRole("heading").textContent,
-      ...hrefs(list),
-    ]);
-const tiles = () =>
-  [...document.querySelectorAll<HTMLElement>(".index-tiles li")]
-    .filter((li) => getComputedStyle(li).display !== "none")
-    .map((li) => within(li).getByRole("link").querySelector("span")!)
-    .map((label) =>
-      [label.firstChild!, ...label.querySelectorAll("b")]
-        .filter(
-          (part) =>
-            !(part instanceof HTMLElement) ||
-            getComputedStyle(part).display !== "none",
-        )
-        .map((part) => part.textContent)
-        .join(" "),
-    );
+const topicNav = (name = "Topics") => screen.getByRole("navigation", { name });
+
+const ALL = [
+  // The lead, then the timeline, then the shelves.
+  "design-new",
+  "debug-mid",
+  "design-mid",
+  "debug-old",
+  "map",
+  "second-map",
+  "pattern",
+  "lesson",
+  "shortcuts",
+  "term",
+  "term-2",
+  "term-3",
+];
 
 describe("BlogIndex", () => {
-  it("shows named topic links with case counts above the newest-first list", () => {
+  it("leads with the newest note, then undated notes on their shelves", () => {
     render(<BlogIndex />);
-    const topics = screen.getByRole("navigation", { name: "Case topics" });
-    const list = screen
-      .getByRole("region", { name: "Cases" })
-      .querySelector("ol")!;
-    expect(
-      topics.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(hrefs(topics)).toEqual([
+    expect(hrefs(topicNav())).toEqual([
       "/blog",
       "/blog?topic=map",
       "/blog?topic=second-map",
     ]);
     expect(
-      within(topics).getByRole("link", { name: "All 4", current: "page" }),
+      within(topicNav()).getByRole("link", { name: "All 10", current: "page" }),
     ).toBeInTheDocument();
     expect(
-      within(topics).getByRole("link", { name: "Title map 2" }),
+      within(topicNav()).getByRole("link", { name: "Title map 5" }),
     ).toBeInTheDocument();
-    expect(
-      within(topics).getByRole("link", { name: "Title second-map 1" }),
-    ).toBeInTheDocument();
-    expect(caseHrefs()).toEqual([
+    expect(document.querySelector(".index-lead")).toHaveAttribute(
+      "href",
       "/blog/design-new",
+    );
+    expect(rows()).toEqual(ALL);
+    expect(
+      within(screen.getByRole("navigation", { name: "2026" }))
+        .getAllByRole("link")
+        .map((a) => a.getAttribute("href")),
+    ).toEqual(["#m-2026-10", "#m-2026-06"]);
+  });
+
+  it("leads with the newest drawn note and keeps the newer ones in the timeline", () => {
+    const drawn = NOTES[1] as Note;
+    drawn.cover = { kind: "art", src: "/a.svg", width: 1200, height: 800 };
+    onTestFinished(() => void delete drawn.cover);
+    render(<BlogIndex />);
+    expect(document.querySelector(".index-lead")).toHaveAttribute(
+      "href",
       "/blog/debug-mid",
-      "/blog/design-mid",
-      "/blog/debug-old",
+    );
+    expect(rows()).toEqual([
+      "debug-mid",
+      "design-new",
+      ...ALL.filter((slug) => !["debug-mid", "design-new"].includes(slug)),
     ]);
   });
 
-  it("shows a shared case in either topic and all cases for an unknown topic", () => {
+  it("skips past the search field and the topics to the list", () => {
+    render(<BlogIndex />);
+    const target = document.querySelector<HTMLElement>("#index-notes")!;
+    expect(target).toContainElement(document.querySelector(".index-lead"));
+    expect(target).not.toContainElement(screen.getByRole("searchbox"));
+    expect(target).toHaveAttribute("tabindex", "-1");
+  });
+
+  it("filters everything by topic, and shows all of it for an unknown one", () => {
     history.replaceState(null, "", "/blog?topic=map");
     const { rerender } = render(<BlogIndex />);
-    const topics = screen.getByRole("navigation", { name: "Case topics" });
     expect(
-      within(topics).getByRole("link", {
-        name: "Title map 2",
+      within(topicNav()).getByRole("link", {
+        name: "Title map 5",
         current: "page",
       }),
     ).toBeInTheDocument();
-    expect(caseHrefs()).toEqual(["/blog/design-new", "/blog/debug-mid"]);
-    expect(
-      screen.getByRole("link", { name: "View topic Title map" }),
-    ).toHaveAttribute("href", "/blog/map");
-    expect(
-      screen.getByText("1 technique · 1 lesson · 1 cheatsheet"),
-    ).toBeVisible();
-    expect(notebook()).toEqual([
-      "Techniques",
-      "/blog/pattern",
-      "Lessons",
-      "/blog/lesson",
-      "Cheatsheets",
-      "/blog/shortcuts",
+    expect(rows()).toEqual([
+      "design-new",
+      "debug-mid",
+      "map",
+      "pattern",
+      "lesson",
+      "shortcuts",
     ]);
-    expect(tiles()).toEqual(["Techniques 1", "Lessons 1", "Cheatsheets 1"]);
+    expect(screen.getByRole("link", { name: "Title map" })).toHaveAttribute(
+      "href",
+      "/blog/map",
+    );
 
     history.replaceState(null, "", "/blog?topic=second-map");
     rerender(<BlogIndex />);
-    expect(
-      within(topics).getByRole("link", {
-        name: "Title second-map 1",
-        current: "page",
-      }),
-    ).toBeInTheDocument();
-    expect(caseHrefs()).toEqual(["/blog/design-new"]);
-    expect(notebook()).toEqual(["Glossary", "/blog/term", "/blog/term-2"]);
-    expect(tiles()).toEqual(["Glossary 2"]);
+    expect(rows()).toEqual(["design-new", "second-map", "term", "term-2"]);
 
     history.replaceState(null, "", "/blog?topic=unknown");
     rerender(<BlogIndex />);
-    expect(
-      within(topics).getByRole("link", { name: "All 4", current: "page" }),
-    ).toBeInTheDocument();
-    expect(tiles()).toEqual([
-      "Techniques 1",
-      "Lessons 1",
-      "Cheatsheets 1",
-      "Glossary 3",
-    ]);
-    expect(caseHrefs()).toEqual([
-      "/blog/design-new",
-      "/blog/debug-mid",
-      "/blog/design-mid",
-      "/blog/debug-old",
-    ]);
+    expect(rows()).toEqual(ALL);
   });
 
-  it("localizes the topic links and preserves the case order and redacted title", () => {
+  it("localizes the topic links and preserves the order and the redacted title", () => {
     history.replaceState(null, "", "/blog/zh?topic=map");
     render(<ChineseBlogIndex />);
-    const topics = screen.getByRole("navigation", { name: "案例主题" });
-    expect(hrefs(topics)).toEqual([
+    expect(hrefs(topicNav("主题"))).toEqual([
       "/blog/zh",
       "/blog/zh?topic=map",
       "/blog/zh?topic=second-map",
     ]);
     expect(
-      within(topics).getByRole("link", { name: "译文 map 2", current: "page" }),
+      within(topicNav("主题")).getByRole("link", {
+        name: "译文 map 5",
+        current: "page",
+      }),
     ).toBeInTheDocument();
-    expect(caseHrefs("案例")).toEqual([
-      "/blog/zh/design-new",
-      "/blog/zh/debug-mid",
+    expect(rows()).toEqual([
+      "design-new",
+      "debug-mid",
+      "map",
+      "pattern",
+      "lesson",
+      "shortcuts",
     ]);
     expect(
-      screen.getByRole("link", { name: "译文 已遮盖 term" }),
+      screen
+        .getByRole("heading", { level: 2, name: "译文 已遮盖 term" })
+        .closest("a"),
     ).toHaveAttribute("href", "/blog/zh/design-new");
-    expect(screen.getByText("1 项技术 · 1 篇教训 · 1 份速查")).toBeVisible();
   });
 });
