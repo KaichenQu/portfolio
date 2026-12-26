@@ -8,6 +8,7 @@ import Footer from "@/components/footer";
 import { ShootingStars } from "@/components/ui/shooting-stars";
 import { StarsBackground } from "@/components/ui/stars-background";
 import { siteJsonLd, SITE_URL } from "@/lib/seo";
+import { THEME_SCRIPT } from "@/lib/theme-script";
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
@@ -57,8 +58,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="scroll-smooth">
+    // THEME_SCRIPT adds a class to <html> before React hydrates it.
+    <html lang="en" className="scroll-smooth" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd) }}

@@ -2,7 +2,6 @@
 
 import React from "react";
 import Image from "next/image";
-import { motion } from "framer-motion";
 import { InfiniteSlider } from "./ui/infinite-slider";
 
 // ── Data ─────────────────────────────────────────────────────────────────────
@@ -156,15 +155,11 @@ const LEVEL_STYLES: Record<
   },
 };
 
-function Chip({ skill, idx }: { skill: Skill; idx: number }) {
+function Chip({ skill }: { skill: Skill }) {
   const style = LEVEL_STYLES[skill.level];
   return (
-    <motion.li
-      initial={{ opacity: 0, y: 8 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.3, delay: Math.min(idx * 0.025, 0.4) }}
-      className={`group/chip inline-flex items-center gap-2 pl-2.5 pr-3.5 py-2 rounded-full bg-white dark:bg-white/[0.04] border ${style.ring} shadow-sm shadow-gray-900/[0.04] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:shadow-sky-500/[0.1]`}
+    <li
+      className={`group/chip inline-flex items-center gap-2 pl-2.5 pr-3.5 py-2 rounded-full bg-white dark:bg-white/[0.04] border ${style.ring} shadow-sm shadow-gray-900/[0.04] transition-all duration-200 hover:shadow-md hover:shadow-sky-500/[0.1]`}
       title={style.label}
     >
       {skill.icon ? (
@@ -182,14 +177,15 @@ function Chip({ skill, idx }: { skill: Skill; idx: number }) {
       )}
       <span className="text-[13px] font-medium text-gray-800 dark:text-white/85 leading-none">
         {skill.name}
+        <span className="sr-only">, {style.label}</span>
       </span>
-    </motion.li>
+    </li>
   );
 }
 
 function Legend() {
   return (
-    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-mono uppercase tracking-[0.12em] text-gray-500 dark:text-white/55">
+    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-mono uppercase tracking-[0.12em] text-gray-600 dark:text-white/60">
       {(["core", "strong", "proficient", "familiar"] as Level[]).map((l) => (
         <li key={l} className="inline-flex items-center gap-1.5">
           <span className={`h-2 w-2 rounded-full ${LEVEL_STYLES[l].dot}`} />
@@ -212,39 +208,34 @@ export default function SkillMap() {
 
       {/* Grouped chips */}
       <div className="space-y-7">
-        {GROUPS.map((g, gi) => (
-          <motion.section
-            key={g.label}
-            initial={{ opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.15 }}
-            transition={{ duration: 0.4, delay: gi * 0.05 }}
-          >
+        {GROUPS.map((g) => (
+          <section key={g.label} className="rise-in-view">
             <div className="flex items-baseline gap-3 mb-4">
               <h3 className="text-[16px] font-semibold tracking-tight text-gray-900 dark:text-white">
                 {g.label}
               </h3>
-              <span className="hidden sm:inline text-[12px] text-gray-500 dark:text-white/50 font-mono">
+              <span className="hidden sm:inline text-[12px] text-gray-600 dark:text-white/60 font-mono">
                 {g.caption}
               </span>
               <div className="flex-1 h-px bg-gradient-to-r from-gray-300/70 to-transparent dark:from-white/15" />
             </div>
             <ul className="flex flex-wrap gap-2">
-              {g.skills.map((s, si) => (
-                <Chip key={s.name} skill={s} idx={si} />
+              {g.skills.map((s) => (
+                <Chip key={s.name} skill={s} />
               ))}
             </ul>
-          </motion.section>
+          </section>
         ))}
       </div>
 
       {/* Marquee */}
       <div className="mt-10 pt-6 border-t border-gray-100 dark:border-white/[0.06]">
-        <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-gray-500 dark:text-white/50 mb-4">
+        <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-gray-600 dark:text-white/60 mb-4">
           The full toolkit
         </p>
-        <div className="relative">
-          <InfiniteSlider gap={32} duration={60}>
+        {/* Decoration: every skill here is in the lists above. */}
+        <div className="relative" aria-hidden>
+          <InfiniteSlider gap={32} duration={15}>
             {SLIDER_ICONS.map((icon, index) => (
               <Image
                 key={`${icon.alt}-${index}`}

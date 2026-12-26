@@ -33,3 +33,22 @@ if (!("ResizeObserver" in globalThis)) {
     disconnect() {}
   } as unknown as typeof ResizeObserver;
 }
+
+// Nor matchMedia, nor document.fonts.
+globalThis.matchMedia ??= ((media: string) => ({
+  media,
+  matches: false,
+  addEventListener() {},
+  removeEventListener() {},
+})) as unknown as typeof matchMedia;
+// Some suites run in the node environment, without a document.
+if ("document" in globalThis) {
+  Object.defineProperty(document, "fonts", {
+    configurable: true,
+    value: {
+      get ready() {
+        return Promise.resolve();
+      },
+    },
+  });
+}

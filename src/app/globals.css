@@ -73,6 +73,38 @@
   animation: bounce-x-reverse 1s infinite;
 }
 
+/* Entrances move and never fade: the text is readable at the first paint and without
+   JavaScript. They animate `translate` and `scale`, which leaves `transform` to hover. */
+@keyframes rise {
+  from {
+    translate: 0 12px;
+  }
+}
+
+@keyframes draw {
+  from {
+    scale: 0 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise 0.5s ease-out backwards;
+  }
+
+  .draw {
+    animation: draw 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  @supports (animation-timeline: view()) {
+    .rise-in-view {
+      animation: rise linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0px entry 160px;
+    }
+  }
+}
+
 /* Covers CSS animations/transitions only; framer-motion drives its animations
    from JS and is unaffected — see MotionConfig reducedMotion="user". */
 @media (prefers-reduced-motion: reduce) {

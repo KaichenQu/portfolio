@@ -106,4 +106,27 @@ describe("HamburgerMenu", () => {
 
     expect(trigger()).toHaveAttribute("aria-expanded", "true");
   });
+
+  it("keeps Tab inside while open, and Escape returns to the trigger", async () => {
+    renderMenu();
+    await act(async () => void fireEvent.click(trigger()));
+    trigger().focus();
+    const tab = (shiftKey = false) =>
+      fireEvent.keyDown(document.activeElement!, { key: "Tab", shiftKey });
+    const last = screen.getByRole("link", { name: "Blog" });
+
+    tab();
+    expect(screen.getByRole("link", { name: "About" })).toHaveFocus();
+    tab(true);
+    expect(trigger()).toHaveFocus();
+    tab(true);
+    expect(last).toHaveFocus();
+    tab();
+    expect(trigger()).toHaveFocus();
+
+    last.focus();
+    await act(async () => void fireEvent.keyDown(last, { key: "Escape" }));
+    expect(trigger()).toHaveAttribute("aria-expanded", "false");
+    expect(trigger()).toHaveFocus();
+  });
 });
