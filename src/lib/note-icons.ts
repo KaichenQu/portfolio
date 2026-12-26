@@ -86,11 +86,8 @@ export type NoteIcon =
   | "check";
 
 /** The icon a heading's words call for, in either language; none when they call for nothing. */
-export function headingIcon(text: string, section?: Section): NoteIcon | null {
-  return (
-    HEADINGS.find(([re]) => re.test(text.trim()))?.[1] ??
-    (section === "Cheatsheets" ? "terminal" : null)
-  );
+export function headingIcon(text: string): NoteIcon | null {
+  return HEADINGS.find(([re]) => re.test(text.trim()))?.[1] ?? null;
 }
 
 /** The id of an icon's `<symbol>` in the page's sprite. */

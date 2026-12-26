@@ -31,8 +31,8 @@ describe("headingIcon", () => {
     ["Wrong turn: one missing pathspec", "弯路：自动补救", "back"],
     ["Recovery and undo", "恢复与撤销", "back"],
   ])("reads the topic of %s and %s from its words", (en, zh, icon) => {
-    expect(headingIcon(en, "Cheatsheets")).toBe(icon);
-    expect(headingIcon(zh, "Cheatsheets")).toBe(icon);
+    expect(headingIcon(en)).toBe(icon);
+    expect(headingIcon(zh)).toBe(icon);
   });
 
   it.each([
@@ -45,13 +45,12 @@ describe("headingIcon", () => {
     ["Art as code", "代码化配图", "image"],
     ["Links to held-back notes", "指向扣住笔记的链接", "hidden"],
   ])("reads a map's and a one-off heading: %s and %s", (en, zh, icon) => {
-    expect(headingIcon(en, "Maps")).toBe(icon);
-    expect(headingIcon(zh, "Maps")).toBe(icon);
+    expect(headingIcon(en)).toBe(icon);
+    expect(headingIcon(zh)).toBe(icon);
   });
 
-  it("gives any other heading no icon, and a cheatsheet's a terminal", () => {
-    expect(headingIcon("Who was in the room", "Maps")).toBeNull();
+  it("gives any other heading no icon", () => {
+    expect(headingIcon("Who was in the room")).toBeNull();
     expect(headingIcon("其他")).toBeNull();
-    expect(headingIcon("其他", "Cheatsheets")).toBe("terminal");
   });
 });
