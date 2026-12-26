@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-12-20
 tags: [hooks, guard, multi-agent, claude-code]
+aliases: [改了守卫规则打架, 文档让做钩子不让做, 收紧权限漏改调用方, 模型档位限制]
 ---
 # 改模型档位或收紧 guard 时，回查全部规则和调用方
 

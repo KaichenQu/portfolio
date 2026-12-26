@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-12-20
 tags: [testing, ci, review]
+aliases: [local tests passed CI failed, chose tests by file name, missed tests after changing behaviour]
 ---
 # Pick pre-push tests by what reads the changed rule, not by file name
 

@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-12-03
 tags: [testing, concurrency, review]
+aliases: [test passes but bug remains, mock skips the buggy code, shared setup disables the check]
 ---
 # A test fixture must not switch off the path the test is about
 

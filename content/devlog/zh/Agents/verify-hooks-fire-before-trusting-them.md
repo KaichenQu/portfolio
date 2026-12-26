@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-07-07
 tags: [claude-code, hooks, config]
+aliases: [钩子没触发, 钩子形同虚设, 拦截规则从没生效, 钩子读 stdin]
 ---
 # 退出码为 0 的 hook 与实际拦截验证
 

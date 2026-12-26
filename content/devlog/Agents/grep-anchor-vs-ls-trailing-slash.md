@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-07-08
 tags: [shell, grep]
+aliases: [grep misses folders in ls output, dollar anchor matches nothing, directory names end with slash]
 ---
 # Anchored regex against `ls` output silently drops entries when the listing appends a trailing slash
 

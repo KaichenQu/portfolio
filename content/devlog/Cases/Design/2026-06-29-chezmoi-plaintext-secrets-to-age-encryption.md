@@ -2,6 +2,7 @@
 type: case-design
 date: 2026-06-29
 tags: [design, infra, chezmoi, git, security]
+aliases: [encrypt dotfiles secrets, api keys exposed in git history, keychain vs age, git filter-repo to scrub keys, recover keys on new machine]
 status: solved
 publish: true
 ---
@@ -9,11 +10,11 @@ publish: true
 
 ## Background and constraints
 
-A routine `chezmoi status`, meant to sync local edits back into the dotfiles source repo, showed 5 files newer locally than in the source while the source repo's git tree was clean. `chezmoi diff` showed `.zshrc` had picked up a local `APIROUTER_API_KEY` line, and that turned up something else along the way: the source repo's `dot_zshrc` had been storing `DEEPSEEK_API_KEY` and `ODYSSEUS_API_TOKEN` in plaintext for a long time.
+I only meant to run `chezmoi status` so I could sync my local edits back into the dotfiles source repo, but it showed 5 files newer locally than in the source, while the source repo's git tree was clean. `chezmoi diff` showed that my local `.zshrc` had picked up an `APIROUTER_API_KEY` line, and that turned up something else too, which was that the source repo's `dot_zshrc` had been storing `DEEPSEEK_API_KEY` and `ODYSSEUS_API_TOKEN` in plaintext all along.
 
-The repo `github.com:KaichenQu/dotfiles.git` is private (confirmed with `gh repo view`), so this was not an active public leak, but plaintext keys in git history are a standing hazard.
+I checked with `gh repo view` that `github.com:KaichenQu/dotfiles.git` is private, so nothing was leaking to the public right then, but plaintext keys sitting in git history are still a hazard. What I ended up doing was encrypting just those key lines into the repo with age and rewriting history to get rid of the old plaintext.
 
-Constraints:
+These were my constraints going in:
 
 - One macOS machine, and no appetite for installing a pile of tooling over this.
 - The keys have to travel with the dotfiles and be recoverable on a new machine.
@@ -21,35 +22,29 @@ Constraints:
 
 ## Candidate options
 
-Three genuinely viable directions.
+There were three ways to go that would really work.
 
 ### Option A: macOS keychain plus a chezmoi template
 
-- Approach: store the keys in the login keychain (`security add-generic-password`) and pull them in `dot_zshrc.tmpl` through chezmoi's built-in `keyring` function.
-- Upside: nothing extra to install, native to the system.
-- Cost: the keys do not travel with the repo, so a new machine means loading the keychain all over again; the keys themselves have no backup medium.
+I could put the keys in the login keychain with `security add-generic-password` and pull them into `dot_zshrc.tmpl` through chezmoi's built-in `keyring` function. It's native to the system and there's nothing extra to install, but the keys don't travel with the repo, so a new machine means loading the keychain all over again, and the keys have no backup anywhere.
 
 ### Option B: age encryption
 
-- Approach: `brew install age`, generate an age keypair, set `encryption = "age"` in chezmoi, let the keys enter the repo as ciphertext, and keep the age private key on the machine.
-- Upside: the keys sync with the repo as ciphertext, and a new machine only needs the age private key to decrypt them; a first-class citizen in chezmoi.
-- Cost: one more tool to install, and one more private key that has to be kept safe.
+Here I'd `brew install age` (age is a small encryption tool), generate a keypair and set `encryption = "age"` in chezmoi, so the keys go into the repo as ciphertext and the age private key stays on the machine. The ciphertext syncs with the repo, a new machine only needs the private key to decrypt it, and chezmoi supports it natively. The price is one more tool, and one more private key I have to keep safe.
 
 ### Option C: split into `~/.zshrc.local` and have chezmoi ignore it
 
-- Approach: `.zshrc` sources a local file, the keys move there, and `.chezmoiignore` excludes it.
-- Upside: the least work, and the keys never enter git.
-- Cost: the keys fall outside chezmoi's management and have to be rebuilt by hand on a new machine; locally they are still plaintext.
+Here the keys move to a local file that `.zshrc` sources, and `.chezmoiignore` excludes it. It's the least work and the keys never enter git, but they fall outside chezmoi, so I'd have to rebuild them by hand on a new machine, and locally they'd still be plaintext.
 
 ## Decision
 
-==Option B, age encryption.== The deciding constraint is "the keys have to travel with the repo and be recoverable on a new machine": A and C both leave the keys on a single machine with nothing to sync or back them up, while B puts the ciphertext in the repo and asks only that one age private key be kept separately, which fits exactly. Installing one extra tool, `age`, is an acceptable price.
+I went with option B, age encryption, because the thing I cared about was that "the keys have to travel with the repo and be recoverable on a new machine". A and C both leave the keys on one machine with nothing to sync them or back them up, while B puts the ciphertext in the repo and only asks me to keep one age private key somewhere separate. I was fine with installing one extra tool, `age`, for that.
 
-For the old keys already exposed in history, the choice was to rewrite history (`git filter-repo`) rather than issue new keys. The cost of that is under "Not done" below.
+For the old keys already exposed in history, I chose to rewrite history with `git filter-repo` and didn't issue new keys. What that costs is under "Not done" below.
 
 ## Implementation
 
-The point was to encrypt a few lines of a file and leave the rest alone, so `chezmoi add --encrypt` was not used — that would turn all of `.zshrc` into ciphertext. Instead the three `export` lines were pulled out into a standalone encrypted fragment that the template decrypts and splices back in at render time.
+I wanted to encrypt a few lines and leave the rest of the file alone, so I didn't use `chezmoi add --encrypt`, which would have turned all of `.zshrc` into ciphertext. Instead the three `export` lines go into their own encrypted fragment, and the template decrypts it and splices it back in at render time.
 
 ```bash
 # 1. Tooling and keys
@@ -69,7 +64,7 @@ chezmoi cat ~/.zshrc   # confirm the three keys decrypt correctly
 chezmoi apply ~/.zshrc
 ```
 
-Data flow at render time:
+When the template renders, the age private key on the machine decrypts the ciphertext from the repo:
 
 ```mermaid
 flowchart LR
@@ -84,20 +79,20 @@ flowchart LR
 
 ## Wrong turn: one missing pathspec voids the whole git add
 
-After `git mv dot_zshrc dot_zshrc.tmpl`, out of habit both the old and the new name went into the same add:
+After `git mv dot_zshrc dot_zshrc.tmpl`, out of habit I put both the old and the new name into the same add:
 
 ```
 git add dot_zshrc dot_zshrc.tmpl encrypted_secrets.sh.age
 # fatal: pathspec 'dot_zshrc' did not match any files
 ```
 
-`dot_zshrc` had already been renamed away and no longer existed, and ==that one non-matching pathspec made the entire `git add` exit fatal, so neither of the other two files got staged==. That fatal line went unwatched and the commit followed anyway, so the commit carried what the `git mv` stage had left in the index, plaintext included, and left the encrypted file out entirely. It took a `git show HEAD:dot_zshrc.tmpl | grep` to notice the plaintext was still there.
+`dot_zshrc` had been renamed and no longer existed, and that one pathspec that matched nothing was enough to make the whole `git add` fatal, so the other two files weren't staged either. I didn't notice the fatal line and committed anyway. The commit only carried what `git mv` had left in the index, so the plaintext was still in it and the encrypted file wasn't. I only found out when I ran `git show HEAD:dot_zshrc.tmpl | grep` and saw the plaintext still there.
 
-Fix: `git add dot_zshrc.tmpl encrypted_secrets.sh.age` on its own, then `git commit --amend`, then `git show HEAD:` to confirm the template holds no plaintext and `git ls-tree HEAD` to confirm the encrypted file is in the tree.
+The fix was to run `git add dot_zshrc.tmpl encrypted_secrets.sh.age` on its own and then `git commit --amend`. After that I used `git show HEAD:` to confirm the template held no plaintext, and `git ls-tree HEAD` to confirm the encrypted file was in the tree.
 
-A second small trap: `git filter-repo` removes the `origin` remote when it finishes, to prevent an accidental push back to the original repo. Save the URL first, then `git remote add` it back after the run and force push.
+There's a second small trap, which is that `git filter-repo` removes the `origin` remote when it finishes, so you can't push back to the original repo by accident. So save the URL first, add it back with `git remote add` after the run, and then force push.
 
-Cleaning history and verifying:
+`git filter-repo` cleans the history, then each plaintext string gets searched for before the force push:
 
 ```bash
 git filter-repo --replace-text replacements.txt --force   # three plaintext values ==> ***REMOVED***
@@ -105,20 +100,23 @@ git log --all -S '<key string>' --oneline | wc -l         # all three should be 
 git push --force origin main
 ```
 
-All 17 commits were rewritten, each of the three plaintext strings was left in 0 commits, and the force push completed.
+All 17 commits were rewritten, searching for each of the three plaintext strings turned up 0 commits, and the force push went through.
 
 ## Not done (YAGNI)
 
-- The keys were not reissued. Rewriting history and force pushing only covers the branch; ==the old commits, by old SHA, may stay reachable on GitHub's side for a while==, and these values did once exist in plaintext. The only route to full peace of mind is a rotation. This is the residual risk explicitly accepted here.
-- Daily state churn like `.claude/plugins/*.json` was kept out of the commits; only the files related to the keys were touched.
-- No keychain, no 1Password CLI. One machine plus age is enough, and multi-machine or team scenarios can be revisited when they exist.
+I didn't reissue the keys. Rewriting history and force pushing only takes care of the branch, and the old commits may stay reachable on GitHub by their old SHA for a while, and these values did exist in plaintext. The only way to be completely at ease is to rotate them, and I explicitly accepted that leftover risk.
+
+I kept everyday state churn like `.claude/plugins/*.json` out of the commits and only touched files related to the keys. I also didn't wire up the keychain or the 1Password CLI, since one machine plus age is enough, and I can look again if I ever have several machines or a team.
 
 ## Lessons and tricks
 
-- To encrypt *part* of a file with chezmoi, the correct move is to extract the secret into a standalone encrypted fragment (`chezmoi encrypt` → `encrypted_*.age`) and splice it back with `{{ include "..." | decrypt }}` in the template, rather than `--encrypt` on the whole file — the latter costs you a readable diff for the entire file.
-- The age private key `key.txt` is the only thing that can decrypt anything, so it has to be backed up separately and must never enter git. Keeping it in `~/.config/chezmoi/` rather than the source dir means chezmoi will not manage it.
-- After a change, run `chezmoi cat` to inspect the render before `chezmoi apply` puts it on disk; never apply straight away. See [[reproduce-before-fixing-verify-after]].
-- With multiple pathspecs, a single non-matching one makes `git add` fatal and stages nothing. Either check `git status` before committing, or keep the already-renamed old name out of the add. Distilled into [[git-add-multi-pathspec-fails-atomically]].
+To encrypt only part of a file with chezmoi, pull the secret out into its own encrypted fragment (`chezmoi encrypt` → `encrypted_*.age`) and splice it back in the template with `{{ include "..." | decrypt }}`. If you use `--encrypt` on the whole file, you lose a readable diff for all of it.
+
+The age private key `key.txt` is the only thing that can decrypt any of this, so it has to be backed up separately and must never go into git. I keep it in `~/.config/chezmoi/` and not in the source dir, so chezmoi doesn't manage it.
+
+After a change, look at the render with `chezmoi cat` first and only then let `chezmoi apply` write it to disk. Don't apply straight away. See [[reproduce-before-fixing-verify-after]].
+
+My commit lost a file because a single pathspec that matches nothing makes `git add` fatal and stages nothing at all. Next time I'd check `git status` before committing, or leave the renamed old name out of the add. I wrote that up in [[git-add-multi-pathspec-fails-atomically]].
 
 ## Related
 

@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-06-29
 tags: [git, cli]
+aliases: [git add one bad path, pathspec did not match any files, committed the wrong content, nothing got staged]
 ---
 # git add with a bad pathspec stages nothing, then commit ships the wrong tree
 

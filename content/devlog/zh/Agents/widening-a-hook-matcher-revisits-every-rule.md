@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-08-13
 tags: [hooks, guard, docker, lark]
+aliases: [钩子范围扩大出事, 图片突然读不了, 拦截规则误伤, 子串匹配太宽]
 ---
 # Hook matcher 扩大后的规则范围
 

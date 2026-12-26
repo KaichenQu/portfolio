@@ -2,12 +2,13 @@
 type: trick
 date: 2026-12-20
 tags: [debug, concurrency, db, postgres, testing]
+aliases: [死锁本地复现不了, 加 sleep 复现竞态, 偶发并发问题必现, postgres 死锁]
 ---
 # 撑大竞态窗口复现时序 bug
 
-死锁或竞态在慢机器上出过一次、本地从来不出时，别循环跑测试碰运气。找出对方必须插进来的那两步，用 sleep 把己方停在两步之间。窗口从几毫秒变成几秒，失败就成了必现（[[zh/Glossary/repro|repro]]）。
+死锁或竞态在慢机器上出过一次、本地从来不出的时候，我不会循环跑测试碰运气，而是找出对方必须插进来的那两步，用 sleep 把己方停在两步之间。这样窗口从几毫秒变成几秒，失败就成了必现（[[zh/Glossary/repro|repro]]）。
 
-PostgreSQL 死锁的做法：patch 两次加锁之间的那个调用，sleep，继续之前打印谁持有什么锁。下面是个示意（来源案例里的临时文件没留下）：
+对 PostgreSQL 死锁，做法是 patch 两次加锁之间的那个调用，先 sleep，再在继续之前打印谁持有什么锁。来源案例里的临时文件没留下，所以下面的代码是个示意。
 
 ```python
 def held_drop_index(self, index, **kw):
@@ -23,7 +24,7 @@ def held_drop_index(self, index, **kw):
 
 快照按查询文本指出另一个进程是谁，`deadlock detected` 报错给不了这个。
 
-然后把同一个强制测试再跑两遍：
+然后把同一个强制测试再跑两遍。
 
 - 在不含被审查改动的基线分支上跑，看是不是这个改动引起的；
 - 带上拟定的修复跑，窗口照样撑着，必须通过。

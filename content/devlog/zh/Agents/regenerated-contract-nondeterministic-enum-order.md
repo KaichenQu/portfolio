@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-11-04
 tags: [openapi, codegen, ci-cd]
+aliases: [生成的 yaml 顺序乱跳, 枚举顺序翻转, 重新生成契约 CI 挂, 只提交自己相关的改动]
 publish: true
 ---
 # 重新生成契约后的 hunk 取舍

@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-11-09
 tags: [npm, sandbox, claude-code]
+aliases: [npm cache root owned files error, npm ci EPERM exit 255, broken node modules in sandbox]
 ---
 # Give npm a cache under $TMPDIR inside the command sandbox
 

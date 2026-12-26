@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-12-21
 tags: [ci, testing, git, workflow]
+aliases: [别用 no-verify, 推送被钩子拦住, 绕过检查不行, push 一直失败]
 ---
 # 关卡闪失要查根因，不要绕过关卡
 

@@ -2,23 +2,28 @@
 type: case-design
 date: 2026-11-09
 tags: [design, frontend, nextjs, seo, privacy, redaction, git, vercel]
+aliases: [public blog from Obsidian vault, masking company secrets before publish, where to censor sensitive words, devlog sync to portfolio site, canonical url pointed at dead host]
 status: solved
 publish: true
 ---
 # Publishing a private notebook with redaction at sync time
 
-The portfolio site (Next.js 15, a public GitHub repo, deployed by Vercel from `main`) got a blog at `/blog` that publishes this vault. The vault is private, and many notes describe systems at work. ==Redaction runs once, in the script that copies notes from the vault into the repo, and every check in that script fails closed before the first write.== The browser never sees the original text.
+I wanted a blog at `/blog` on my portfolio site (Next.js 15, a public GitHub repo, deployed by Vercel from `main`) that publishes this vault. The awkward part is that the vault is private and many of its notes describe systems at work. So I had redaction run in one place only, the script that copies notes from the vault into the repo, and every check in that script runs before the first write and stops the sync if it fails, so the browser only ever gets redacted text.
 
-The first public sync shipped 113 notes and 18 diagrams. Ten notes were held back, because for them the story itself is the sensitive part. The live check after deploy found a bug that three PRs, two reviews and 185 tests had passed over: `SITE_URL` pointed at `www.kelsonqu.com`, a host with no [[DNS]] record.
+The first public sync shipped 113 notes and 18 diagrams, and I held back ten notes because in those the story itself is the sensitive part. Then the live check after deploy still found a bug that three PRs, two reviews and 185 tests had passed over. `SITE_URL` pointed at `www.kelsonqu.com`, a host with no [[DNS]] record, and pointing it at the apex fixed it.
 
 ![Sync redacts notebook content in memory and checks all ten views before anything is written to the mirror or published.](../../Diagrams/2026-11-09-publishing-a-private-notebook-with-redaction-at-sync.pipeline.svg)
 
 ## Background and constraints
 
-- The repo is public. Anything committed there stays readable in history even after a later commit removes it.
-- 123 notes existed at the start. 14 carried a `project:` marker for work systems, and their bodies named environments, environment variables and internal PR numbers.
-- The owner's decisions, in order: deploy automatically; redact on publish and draw the masked text as a mosaic; publish later notes with one command; hold back the notes whose sensitivity is the narrative.
-- The site is on Tailwind 3. The brief ruled out a Tailwind 4 migration and any Quartz, Fumadocs or Contentlayer dependency.
+- The repo is public, so anything committed there stays readable in history even after a later commit removes it.
+- There were 123 notes at the start. 14 of them carried a `project:` marker for work systems, and their bodies named environments, environment variables and internal PR numbers.
+- I decided four things, in this order.
+  1. Deploys should be automatic.
+  2. Text should be redacted on publish, with the masked parts drawn as a mosaic.
+  3. Later notes should publish with one command.
+  4. Notes whose story is the sensitive part should be held back.
+- The site is on Tailwind 3, and the brief ruled out a Tailwind 4 migration and any Quartz, Fumadocs or Contentlayer dependency.
 
 ## Candidate options
 
@@ -31,27 +36,25 @@ The first public sync shipped 113 notes and 18 diagrams. Ten notes were held bac
 | timlrx `tailwind-nextjs-starter-blog` | 10,555 | looked at, not picked |
 | astro-paper | 5,197 | Astro, not Next.js |
 
-Quartz is built for Obsidian content: double-bracket wikilinks, `==highlights==`, Mermaid, folders. It is its own static-site generator, so it cannot mount inside a Next.js app. The blog copies its layout instead: explorer on the left, article in the centre, table of contents and backlinks on the right, tag pages.
+Quartz is built for Obsidian content, with double-bracket wikilinks, `==highlights==`, Mermaid and folders. But it's its own static-site generator, so it can't mount inside a Next.js app. I copied its layout instead, with the explorer on the left, the article in the centre, the table of contents and backlinks on the right, and tag pages.
 
 ### Where redaction runs
 
-- **CSS blur over real text in the browser.** The text stays in the public repo and in the built HTML. Rejected.
-- **At sync time, in the copy script.** The repo and the build only ever hold masked text. Picked.
+Redaction could have happened in the browser, as a CSS blur over the real text, but then the text would still sit in the public repo and in the built HTML, so I rejected that. I put it in the copy script at sync time, which means the repo and the build only ever hold masked text.
 
 ### Where the patterns live
 
-- **In the public repo.** The pattern list is itself the list of sensitive terms. Rejected.
-- **In the private vault**, `_meta/redactions.txt`, overridable with `DEVLOG_REDACTIONS`. A missing or empty file aborts the sync. Picked.
+The pattern list is itself a list of the sensitive terms, so it couldn't go in the public repo. I keep it in the private vault at `_meta/redactions.txt`, and `DEVLOG_REDACTIONS` can override that. If the file is missing or empty, the sync aborts.
 
 ## Decision
 
-The sync in `scripts/sync-devlog.mjs` is the only gate between private text and the public repo. It reads every note and diagram, redacts in memory, runs a backstop over the output, and writes nothing if any check fails. `npm run devlog:publish` is the only route from the mirror into the git index.
+The sync in `scripts/sync-devlog.mjs` is the only way private text gets into the public repo. It reads every note and diagram, redacts them in memory and runs a backstop over the output, and if any check fails it writes nothing. The mirror also has just one route into the git index, which is `npm run devlog:publish`.
 
-A match becomes a run of U+2592 (the medium-shade block). The run's length is the match length rounded up to a multiple of 4 and capped at 24, so the exact length of the hidden term does not leak (`scripts/sync-devlog.mjs:104-106`). The page wraps each run in a `span.redacted` and draws it as a mosaic (`src/components/blog/mosaic.tsx:7-18`).
+A match turns into a run of U+2592 (the medium-shade block). The run is as long as the match rounded up to a multiple of 4 and capped at 24, so the exact length of the hidden term doesn't leak (`scripts/sync-devlog.mjs:104-106`). The page wraps each run in a `span.redacted` and draws it as a mosaic (`src/components/blog/mosaic.tsx:7-18`).
 
 ## Second copies of the text
 
-The same text also sits in other places in each file:
+Besides the body, each file can carry the same text in places like its frontmatter or inside an SVG, and each of those needs its own handling.
 
 | Copy | Handling | Where |
 | --- | --- | --- |
@@ -63,26 +66,26 @@ The same text also sits in other places in each file:
 
 ## Two kinds of sensitivity
 
-**Term-level sensitivity** is a name, a host or an identifier. A pattern can mask it.
+In some notes the only private things are names, hosts or identifiers, and a pattern can mask those; I call that term-level sensitivity.
 
-**Narrative sensitivity** is when the story is the secret: who the customer was, how the infrastructure is laid out. Masking every noun in such a note still leaves the story, so no pattern fixes it. Those notes get `publish: false`.
+In others it's what happened that can't go out, like who the customer was or how the infrastructure is laid out, which is narrative sensitivity. Even with every noun masked a reader could still follow it, and a pattern can't help with that, so I mark those notes `publish: false`.
 
-Ten notes were held back. An earlier message to the owner said nine; the missed one was a technique note, and the count was corrected in a later message. Holding them back also shrank the redaction work: the first full sync masked 397 matches in 18 notes and 8 diagrams, the sync after the hold-back masked 101 matches in 9 notes and 3 diagrams.
+Ten notes ended up held back. An earlier message to me said nine, because it had missed a technique note, and a later message corrected the count. Holding them back also shrank the redaction work a lot. The first full sync masked 397 matches in 18 notes and 8 diagrams, and after the hold-back it was 101 matches in 9 notes and 3 diagrams.
 
 ## Links to held-back notes
 
-Published notes still linked to held-back ones: 26 wikilinks in 16 notes. An unresolved link renders its target's stem, and the topic maps put a one-line summary next to each link, so a link alone could describe a held-back note. The sync handles them before pattern masking (`scripts/sync-devlog.mjs:187-232`):
+Published notes still linked to held-back ones, 26 wikilinks across 16 notes. An unresolved link renders its target's stem, and the topic maps put a one-line summary next to each link, so a link alone could give away what a held-back note says. The sync deals with these links before it masks any patterns (`scripts/sync-devlog.mjs:187-232`).
 
-1. A list line whose links all point at held-back notes is dropped.
+1. If all the links on a list line point at held-back notes, the line is dropped.
 2. Any other link to a held-back note becomes a fixed run of 8 mask characters.
-3. A section that had list items and lost all of them to step 1 is removed with its heading and intro sentence. A section that never had list items stays.
-4. The backstop aborts if a held-back stem or slug remains anywhere in the output.
+3. A section that had list items and lost all of them in step 1 is removed, along with its heading and intro sentence. A section that never had list items stays.
+4. If a held-back stem or slug is still anywhere in the output, the backstop aborts.
 
-Step 3 came from looking at the mirror: after step 1, five map sections were a bare heading.
+Step 3 came from looking at the mirror, where step 1 had left five map sections as a bare heading.
 
 ## Independent privacy review
 
-An independent review of the redaction PR found no leak with the real vault. It found several paths that failed open:
+An independent review of the redaction PR found no leak with the real vault, but it did find several paths that failed open.
 
 | Finding | Fix | Test |
 | --- | --- | --- |
@@ -92,7 +95,7 @@ An independent review of the redaction PR found no leak with the real vault. It 
 | `publish:` accepted any value. | Only `true` or `false`, any case, optionally quoted (`scripts/sync-devlog.mjs:48-58`). | `scripts/sync-devlog.test.mjs:277`, `:289` |
 | A frontmatter block that did not parse was treated as body, so `publish: false` was ignored. | It throws (`scripts/sync-devlog.mjs:38-46`). | `scripts/sync-devlog.test.mjs:108` |
 
-The backstop views:
+The backstop doesn't only look at the raw output. It also undoes the ways a term can be split or encoded and checks each of those views.
 
 | View | What it undoes |
 | --- | --- |
@@ -105,11 +108,11 @@ The backstop views:
 | emphasis removed | `**`, `_`, `~~`, `==` |
 | all, tags joined / all, tags spaced | the steps chained, for a split that needs two of them |
 
-The review round took the redaction PR from 148 to 181 tests (sync tests 24 to 52, publish tests 4 to 9). The section-removal fix added 4 more, for 185.
+The review round took the redaction PR from 148 to 181 tests (sync tests 24 to 52, publish tests 4 to 9). The fix for the emptied sections added 4 more, so 185.
 
 ## Publish command
 
-The two mirror paths stay gitignored (`.gitignore:44-46`). `npm run devlog:publish` force-adds them with `git add -f -A -- <two paths>`, so a stray `git add -A` anywhere cannot stage a mirror.
+The two mirror paths stay gitignored (`.gitignore:44-46`), and `npm run devlog:publish` force-adds them with `git add -f -A -- <two paths>`. That way a stray `git add -A` anywhere can't stage a mirror.
 
 | Guard | Where |
 | --- | --- |
@@ -122,9 +125,9 @@ The two mirror paths stay gitignored (`.gitignore:44-46`). `npm run devlog:publi
 
 ## Unattended publishing
 
-The same day the owner asked for publishing with no manual step. The notebook repository now runs `npm run devlog:publish` in GitHub Actions on every push to its `main`: it checks out the notebook and the site, sets `DEVLOG_DIR` to the notebook checkout, and pushes the mirror with a deploy key that can write to the site repository only.
+The same day I asked for publishing with no manual step. Now the notebook repository runs `npm run devlog:publish` in GitHub Actions on every push to its `main`. It checks out the notebook and the site, sets `DEVLOG_DIR` to the notebook checkout, and pushes the mirror with a deploy key that can only write to the site repository.
 
-With nobody reading a new note before it goes public, cases got their own gate. A note under `Cases/`, or one with `type: case-*`, is published only when its frontmatter says `publish: true`. A case without the line is held back like a `publish: false` note and counted in a `held for review` line (`holdReason` in `scripts/sync-devlog.mjs`). The gate keys on the folder as well as the type, so a missing or misspelt `type` cannot slip a case through. It does not key on `project:`, because 18 cases carry no `project:` field. Other note types publish unless they say `publish: false`.
+That meant nobody would read a new note before it went public, so cases got a gate of their own. A note under `Cases/`, or one with `type: case-*`, is only published when its frontmatter says `publish: true`. A case without that line is held back like a `publish: false` note and counted in a `held for review` line (`holdReason` in `scripts/sync-devlog.mjs`). The gate looks at the folder as well as the type, so a missing or misspelt `type` can't slip a case through. It doesn't look at `project:`, because 18 cases have no `project:` field. Other note types publish unless they say `publish: false`.
 
 The 24 cases that were already public got `publish: true`, and both case templates default to `publish: false`. The first run in CI printed `held for review: 0` and `devlog: nothing changed, nothing committed`.
 
@@ -142,12 +145,12 @@ The 24 cases that were already public got `publish: true`, and both case templat
 
 ## Data flow
 
-1. Read the patterns file; abort if it is missing, empty or malformed.
-2. Read every note in the published folders. Notes with `publish: false` are recorded as held back and not copied.
-3. For each published note: abort if a pattern matches its file name or slug, or if the source already contains U+2592; drop the private keys, hide held-back links, mask; run the backstop.
-4. For each SVG a published note references: strip, mask, abort on a `data:` URI, run the backstop.
-5. Only then write `content/devlog/` and `public/blog/diagrams/`, and prune files no longer published.
-6. `devlog:publish` commits the two paths and pushes `main`; Vercel deploys.
+1. The sync reads the patterns file and aborts if it's missing, empty or malformed.
+2. It reads every note in the published folders. Notes with `publish: false` are recorded as held back and aren't copied.
+3. For each published note, it aborts if a pattern matches the file name or slug, or if the source already contains U+2592. Otherwise it drops the private keys, hides held-back links, masks, and runs the backstop.
+4. Each SVG that a published note references is stripped, masked and run through the backstop, and a `data:` URI in it aborts the sync.
+5. Only then does it write `content/devlog/` and `public/blog/diagrams/`, and prune files that are no longer published.
+6. `devlog:publish` commits the two paths and pushes `main`, and Vercel deploys.
 
 ## Result
 
@@ -167,16 +170,16 @@ held-back links: 21 list lines dropped, 5 links masked, 5 sections removed
 
 ## The miss found by the live check
 
-`SITE_URL` in `src/lib/seo.ts:3` was `https://www.kelsonqu.com`. The address entered the repo in 2025 and predates this work. `www` has no DNS record; the apex serves the site. Every canonical link, `og:url`, `og:image` and sitemap entry pointed at a host that does not resolve, so social cards could not load their image.
+`SITE_URL` in `src/lib/seo.ts:3` was `https://www.kelsonqu.com`. That address went into the repo in 2025 and predates this work. But `www` has no DNS record and it's the apex that serves the site. So every canonical link, `og:url`, `og:image` and sitemap entry pointed at a host that doesn't resolve, and social cards couldn't load their image.
 
-Three PRs, two reviews and 185 tests passed over it, because nothing resolved the host. The tests compared URLs against the constant. The session's first `dig`, before any code was written, had timed out inside the command sandbox and was never rerun:
+Three PRs, two reviews and 185 tests passed over it because nothing ever resolved the host, and the tests only compared URLs against the constant. The first `dig` of the session, before any code was written, had timed out inside the command sandbox and was never rerun.
 
 ```
 $ dig +short blog.kelsonqu.com www.kelsonqu.com kelsonqu.com
 ;; connection timed out; no servers could be reached
 ```
 
-Post-deploy verification found it:
+The verification after the deploy is what caught it.
 
 ```
 $ for h in kelsonqu.com www.kelsonqu.com; do printf '%s: ' "$h"; dig +short "$h" | tr '\n' ' '; echo; done
@@ -187,7 +190,7 @@ curl: (6) Could not resolve host: www.kelsonqu.com
 000
 ```
 
-The fix pointed `SITE_URL`, `public/robots.txt`, the README link and `src/app/sitemap.test.ts` at the apex. After the deploy:
+The fix pointed `SITE_URL`, `public/robots.txt`, the README link and `src/app/sitemap.test.ts` at the apex, and the checks were run again after the deploy.
 
 ```
 <link rel="canonical" href="https://kelsonqu.com"/>
@@ -197,28 +200,27 @@ sitemap www entries: 0
 
 ## Open points
 
-- **Open:** Shiki's regex engine (oniguruma wasm) fails under jsdom, so `src/lib/devlog.test.ts` is pinned to the node environment (`src/lib/devlog.test.ts:1`) and no component test can render a note. Switching Shiki to its JavaScript regex engine is the fix, when such a test is needed.
-- **Open:** `www.kelsonqu.com` still has no DNS record. Anyone typing it gets nothing; a CNAME to the apex would fix that.
+- Shiki's regex engine (oniguruma wasm) fails under jsdom and that's still open, so `src/lib/devlog.test.ts` is pinned to the node environment (`src/lib/devlog.test.ts:1`) and no component test can render a note. The fix, when such a test is needed, is switching Shiki to its JavaScript regex engine.
+- `www.kelsonqu.com` still has no DNS record. Anyone who types it gets nothing, and a CNAME to the apex would fix that.
 
 ## Out of scope (YAGNI)
 
 - No Quartz, Fumadocs or Contentlayer dependency, and no Tailwind 4 migration.
-- No handling for `<text>` fallbacks inside `<switch>`: none exist in the vault's diagrams.
+- No handling for `<text>` fallbacks inside `<switch>`, since the vault's diagrams don't have any.
 - No symlink handling in the two targets.
-- Held-back notes are not rewritten into a publishable form; releasing one means removing its `publish: false` and running the publish command.
+- Held-back notes aren't rewritten into a publishable form. Releasing one means removing its `publish: false` and running the publish command.
 
 See [[yagni-and-designing-for-present-requirements]].
 
 ## Lessons and small tricks
 
-- Redact where the text is copied, never where it is displayed. Anything the browser hides is still in the repo and the HTML.
-- Keep the pattern list in the private source, not next to the code it protects.
-- List every second copy of the text before calling a file redacted: frontmatter, embedded editor source, bitmap fallbacks, link targets.
-- Mask all patterns over one set of ranges taken from the original text. A pattern applied to another pattern's output tests a different text than the author wrote it for.
-- A backstop that reruns the masking patterns on the masked text checks nothing new. Give it other views of the output.
-- Decide per note whether the sensitivity is a term or the story. Only the first is a redaction problem.
-- A site URL constant is not evidence that the host resolves. See [[site-url-constant-is-not-proof-the-host-resolves]] and [[config-on-disk-is-not-config-in-effect]].
-- Inside the command sandbox, `npm ci` needs a cache under `$TMPDIR`. See [[npm-ci-eperm-inside-the-command-sandbox]].
+I'd redact at the copy step again, because anything that's only hidden at display time is still sitting in the repo and the HTML. I'd also keep the pattern list with the private source and away from the code it protects, since the list itself names the sensitive terms.
+
+Next time, before I call a file redacted, I'll list every other copy of the text in it, such as frontmatter, embedded editor source, bitmap fallbacks and link targets. All the patterns should collect their ranges from the original text and mask once, since a pattern that runs on another pattern's output is testing different text from what it was written for. And a backstop that reruns the same patterns on the masked text can't find anything new, so it needs to look at other views of the output.
+
+For each note I'd first work out whether the sensitive thing is a term or the whole story, because redaction only solves the first.
+
+A site URL sitting in a constant doesn't show that the host resolves (see [[site-url-constant-is-not-proof-the-host-resolves]] and [[config-on-disk-is-not-config-in-effect]]). Also, `npm ci` inside the command sandbox needs a cache under `$TMPDIR`, which is covered in [[npm-ci-eperm-inside-the-command-sandbox]].
 
 ## Related
 

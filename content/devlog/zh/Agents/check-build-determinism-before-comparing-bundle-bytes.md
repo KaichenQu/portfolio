@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-11-11
 tags: [frontend, build, bundler, verification]
+aliases: [同样代码构建结果不一样, 包体积莫名多几个字节, 哈希变了, 打包不稳定]
 ---
 # 比包体积之前先确认构建可重复
 

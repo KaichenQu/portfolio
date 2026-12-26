@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-12-21
 tags: [ci, testing, git, workflow]
+aliases: [do not use --no-verify, pre-push hook keeps blocking, fix flaky test not skip]
 ---
 # Root-cause a gate flake instead of bypassing the gate
 

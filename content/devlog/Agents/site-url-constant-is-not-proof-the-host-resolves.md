@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-11-09
 tags: [seo, dns, nextjs, deploy]
+aliases: [www domain does not resolve, wrong og image links, SEO tags point to dead host]
 ---
 # Resolve the site's host before shipping canonical, Open Graph or sitemap URLs
 

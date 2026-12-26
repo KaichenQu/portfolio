@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-12-01
 tags: [multi-agent, orca, shell, automation]
+aliases: [report read before worker finished, wait loop fires too early, detect agent is done]
 ---
 # Wait on worker terminal idleness and a completion heading, not `[ -s <report> ]`
 

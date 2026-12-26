@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-07-08
 tags: [shell, grep]
+aliases: [grep 漏掉目录, 目录名带斜杠匹配不上, 正则行尾匹配失败, 漏了 Default 目录]
 ---
 # `ls` 尾部斜线与正则行尾锚点的静默漏项
 

@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-12-01
 tags: [sqlite, db, migrations, backend]
+aliases: [rows vanish after rollback redeploy, old index definition not updated, backfill only ran once]
 ---
 # SQLite migrations must survive rollbacks and `INDEXED BY` definition drift
 

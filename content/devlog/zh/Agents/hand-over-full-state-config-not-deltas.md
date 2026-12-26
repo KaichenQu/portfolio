@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-09-05
 tags: [infra, shell, sudo, fail2ban, sshd]
+aliases: [让别人代跑命令, sed 没匹配也不报错, 别发增量修改, 对方漏跑了一步]
 ---
 # 用户代跑命令时的完整目标配置
 

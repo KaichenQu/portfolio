@@ -2,20 +2,15 @@
 type: case-design
 date: 2026-10-13
 tags: [design, infra, ci, github-actions, orbstack, docker, macos]
+aliases: [self hosted runner on mac mini, move CI off Ubicloud, heartbeat fallback to cloud runner, run untrusted CI in a VM, save CI cost with own machine]
 status: solved
 publish: true
 ---
 # Mac mini CI runners in an isolated OrbStack VM
 
-Four heavy [[CI-CD|CI]] jobs of one application repository moved from Ubicloud to six self-hosted GitHub Actions runners on a Mac mini. A **self-hosted runner** is GitHub's runner agent (`actions-runner`) installed on a machine you own; it takes the jobs that ask for its label. The runners do not run on macOS. They run inside an OrbStack VM. **OrbStack** is a macOS app that runs lightweight Linux machines and Docker.
+I moved four heavy [[CI-CD|CI]] jobs of one application repository off Ubicloud and onto six self-hosted GitHub Actions runners on a Mac mini. A self-hosted runner is GitHub's runner agent (`actions-runner`) installed on a machine you own, and it takes the jobs that ask for its label. The awkward part is that CI runs other people's code, the machine is a Mac, and the Docker service containers the jobs need only work on Linux.
 
-Three decisions carry the design:
-
-1. The runners live in Linux, because the jobs need Docker service containers.
-2. The VM is cut off from the Mac's files and network, because CI runs other people's code.
-3. ==A per-minute heartbeat decides where jobs go, so CI falls back to Ubicloud by itself when the Mac stops answering.==
-
-The first run was on 2026-10-13 at 21:03Z. Three of the four jobs passed on the first attempt.
+So the runners don't run on macOS. They run inside an OrbStack VM (OrbStack is a macOS app that runs lightweight Linux machines and Docker), and that VM is cut off from the Mac's files and network. A heartbeat written every minute decides where jobs go, so CI falls back to Ubicloud by itself when the Mac stops answering. The first run was on 2026-10-13 at 21:03Z, and three of the four jobs passed on the first attempt.
 
 ## Background and constraints
 
@@ -29,36 +24,39 @@ Before the move, the heavy jobs ran on Ubicloud runners (labels `ubicloud-standa
 | The Mac is arm64. | The VM is Ubuntu 24.04 arm64. Deploy builds stay off it: `build-release.sh` refuses anything but Linux x86_64 with Python 3.12. |
 | Two PRs should run nearly in parallel. | Six runners by default: 6 slots for 8 jobs. A third [[PR]] waits for free slots. |
 
-A **service container** is a Docker container a job declares under `services:`; the runner starts it next to the job and removes it when the job ends. A **network namespace** is the Linux kernel's per-process view of network interfaces and ports. Sharing one is what makes `localhost:<port>` reach the container.
+A service container here is a Docker container a job declares under `services:`, which the runner starts next to the job and removes when the job ends. A network namespace is the Linux kernel's per-process view of network interfaces and ports, and sharing one is what makes `localhost:<port>` reach the container.
 
 ## Candidate options
 
 ### Routing switch
 
-`ci.yml` reads the runner label for the heavy jobs from two **repository variables**, `CI_RUNNER_SMALL` and `CI_RUNNER_LARGE`. A repository variable is a plain, non-secret value stored on the repository and readable by workflows.
+`ci.yml` reads the runner label for the heavy jobs from two repository variables, `CI_RUNNER_SMALL` and `CI_RUNNER_LARGE`. A repository variable is a plain, non-secret value stored on the repository and readable by workflows.
 
-- **Option A, manual variables.** `gh variable set` routes jobs to the Mac; `gh variable delete` sends them back to Ubicloud. Cost: someone has to switch back before the Mac goes down, and jobs already queued for the self-hosted label keep waiting for it.
-- **Option B, a heartbeat.** The variables stay set. The VM writes the current time into a third variable, `CI_RUNNER_HEARTBEAT`, every minute. The `changes` job in `ci.yml` uses the self-hosted label only while that value is under 5 minutes old. Cost: a token with write access to the repository's variables has to live in the VM, and routing can lag the Mac's real state by up to 5 minutes.
+Option A was to set the variables by hand, with `gh variable set` routing jobs to the Mac and `gh variable delete` sending them back to Ubicloud. The cost is that someone has to switch back before the Mac goes down, and jobs already queued for the self-hosted label keep waiting for it.
+
+Option B was a heartbeat. The variables stay set, and the VM writes the current time into a third variable, `CI_RUNNER_HEARTBEAT`, every minute. The `changes` job in `ci.yml` uses the self-hosted label only while that value is under 5 minutes old. It costs a token with write access to the repository's variables that has to live in the VM, and routing can lag the Mac's real state by up to 5 minutes.
 
 ### Dependency caches
 
 The six runners share one home directory, `/home/runner`.
 
-- **Option A, `actions/cache` restores** (setup-vp `cache`, setup-python `cache: pip`). Each job extracts a tarball into the cache directory. Cost: extracting into a shared cache while sibling jobs read it corrupts files.
-- **Option B, the tools' native caches, shared.** pnpm store, pip cache, Playwright browsers and the vite-plus runtime live under `/home/runner`. The tools write them atomically, so sharing is safe. Cost: if a store ever breaks (a lock hash failure, a truncated `node_modules` file), it is purged by hand.
+Option A was to keep the `actions/cache` restores (setup-vp `cache`, setup-python `cache: pip`), where each job extracts a tarball into the cache directory. Extracting into a shared cache while sibling jobs read it corrupts files.
+
+Option B was to share the tools' native caches, so the pnpm store, pip cache, Playwright browsers and the vite-plus runtime all live under `/home/runner`. The tools write them atomically, so sharing is safe. But if a store ever breaks (a lock hash failure, a truncated `node_modules` file), it has to be purged by hand.
 
 ### Heartbeat token
 
-- **Option A, a fine-grained PAT.** A PAT (personal access token) is a token that acts as a GitHub user. The fine-grained kind is limited to chosen repositories and permissions: here the organisation as resource owner, one repository, "Variables: Read and write", nothing else.
-- **Option B, a classic PAT with the `repo` scope.** The fallback if the organisation does not allow fine-grained PATs.
+Option A was a fine-grained PAT. A PAT (personal access token) is a token that acts as a GitHub user, and the fine-grained kind is limited to chosen repositories and permissions. Here that means the organisation as resource owner, one repository, "Variables: Read and write", and nothing else.
+
+Option B was a classic PAT with the `repo` scope, as the fallback if the organisation doesn't allow fine-grained PATs.
 
 ## Decision
 
-- Runners in an OrbStack machine `ci-runner`, Ubuntu 24.04 arm64, with Docker Engine installed inside it.
-- **Routing by heartbeat** (option B). Deleting the variables stays as the manual way to force Ubicloud.
-- **Native shared caches** (option B). The `actions/cache` restores are disabled on self-hosted runners in `ci.yml`.
-- **Fine-grained PAT** for the heartbeat, classic PAT only as the fallback.
-- Six runners, each a systemd service with its own CPU cap.
+- The runners go in an OrbStack machine called `ci-runner`, Ubuntu 24.04 arm64, with Docker Engine installed inside it.
+- For routing I picked the heartbeat (option B), and deleting the variables stays as the manual way to force Ubicloud.
+- For caches I picked option B too, the shared native caches, with the `actions/cache` restores disabled on self-hosted runners in `ci.yml`.
+- The heartbeat uses a fine-grained PAT, and a classic PAT is only the fallback.
+- There are six runners, each a systemd service with its own CPU cap.
 
 Job placement:
 
@@ -71,7 +69,7 @@ Job placement:
 | ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒ | `ubicloud-standard-2` | yes | [[Playwright]] Chromium (Linux arm64 build) + postgres |
 | Deploy builds | `ubuntu-latest` / `ubicloud-standard-2` | no | x86_64 only |
 
-Each runner's systemd unit gets a **drop-in**, a file under `<unit>.d/` that overrides part of the unit, with `CPUQuota=400%`. That caps one job at 4 of the VM's 12 cores, so one job's vitest or pytest workers cannot starve the others.
+Each runner's systemd unit gets a drop-in, which is a file under `<unit>.d/` that overrides part of the unit, with `CPUQuota=400%`. That caps one job at 4 of the VM's 12 cores, so one job's vitest or pytest workers can't starve the others.
 
 Measured per-job peaks, from one CI run:
 
@@ -83,11 +81,11 @@ Measured per-job peaks, from one CI run:
 | Smoke build | 3.0 GB | |
 | Smoke run (Chromium + Postgres) | ~1.5 GB | |
 
-OrbStack allocates memory on demand and returns idle memory to macOS, so the 24 GB cap is a ceiling, not a reservation.
+OrbStack allocates memory on demand and returns idle memory to macOS, so the 24 GB cap is a ceiling and isn't reserved.
 
 ## Module breakdown
 
-Four scripts, all run from the Mac. They act inside the VM through `orb -m ci-runner -u <user> ...`, feeding a script on stdin. Every step skips what already exists, so each script is safe to re-run.
+There are four scripts, all run from the Mac. They act inside the VM through `orb -m ci-runner -u <user> ...`, feeding a script on stdin. Every step skips what already exists, so each script is safe to re-run.
 
 | Script | Does | Needs |
 | --- | --- | --- |
@@ -96,21 +94,21 @@ Four scripts, all run from the Mac. They act inside the VM through `orb -m ci-ru
 | `status.sh` | read-only health check: runner states, heartbeat age and routing, OrbStack limits, VM load, disk and cache sizes, last cleanup, queued jobs | `orb`, `gh` |
 | `teardown.sh` | routes CI back to Ubicloud, unregisters the runners, deletes the VM (`KEEP_VM=1` keeps it) | `orb`, `gh` |
 
-The heartbeat is a separate script because it needs a second credential. `setup.sh` uses the operator's `gh` login on the Mac. The heartbeat token is used only inside the VM, so it is stored there.
+The heartbeat is a separate script because it needs a second credential. `setup.sh` uses the operator's `gh` login on the Mac, while the heartbeat token is used only inside the VM, so it's stored there.
 
 ### `setup.sh` steps
 
 The script runs under `set -Eeuo pipefail` ([[pipefail]]). After three preflight checks (`orb` present, `gh` logged in, `gh` can read the repository's runners), it runs seven steps:
 
-1. **VM.** `orb create ubuntu:noble ci-runner`. Then set `isolated` and `isolate_network` and restart the machine. Then set `cpu 12` and `memory_mib 24576` and restart OrbStack itself, because those caps apply to OrbStack's whole VM, not to one machine.
-2. **Packages.** Build tools, `libpq-dev`, `postgresql-client`, 15 `lib*` packages Playwright Chromium needs on Ubuntu 24.04, Docker Engine from Docker's apt repository, Node 22 from NodeSource.
-3. **User.** `runner`, in the `docker` group, with passwordless sudo.
-4. **Runner binary.** Latest `actions-runner-linux-arm64`, checked against the SHA-256 printed in the release notes, unpacked into `/home/runner/r1` to `rN`.
-5. **Registration.** For each runner: a fresh registration token, `config.sh`, `svc.sh install`, the CPU drop-in, `svc.sh start`.
-6. **Cleanup cron.** Writes `ci-runner-cleanup` and its cron line.
-7. **Status.** Lists the runners and prints the switch commands.
+1. It creates the VM with `orb create ubuntu:noble ci-runner`, sets `isolated` and `isolate_network` and restarts the machine, then sets `cpu 12` and `memory_mib 24576` and restarts OrbStack itself, because those caps apply to OrbStack's whole VM and not to one machine.
+2. The packages are build tools, `libpq-dev`, `postgresql-client`, 15 `lib*` packages Playwright Chromium needs on Ubuntu 24.04, Docker Engine from Docker's apt repository, and Node 22 from NodeSource.
+3. The user is `runner`, in the `docker` group, with passwordless sudo.
+4. The runner binary is the latest `actions-runner-linux-arm64`, checked against the SHA-256 printed in the release notes and unpacked into `/home/runner/r1` to `rN`.
+5. It registers each runner with a fresh registration token and `config.sh`, then runs `svc.sh install`, adds the CPU drop-in and runs `svc.sh start`.
+6. The cleanup cron step writes `ci-runner-cleanup` and its cron line.
+7. Finally it lists the runners and prints the switch commands.
 
-A **registration token** is a token from the GitHub API that `config.sh` presents to register a runner with a repository. `setup.sh` requests a new one per runner and passes it into the VM as an environment variable:
+A registration token is a token from the GitHub API that `config.sh` presents to register a runner with a repository. `setup.sh` requests a new one per runner and passes it into the VM as an environment variable:
 
 ```bash
 TOKEN=$(gh api -X POST "repos/<owner>/<repo>/actions/runners/registration-token" --jq .token)
@@ -139,7 +137,7 @@ The VM is created with OrbStack's `isolated` and `isolate_network` settings. Tog
 
 ### Probe before isolation
 
-The probe of 2026-10-13 ran inside the VM before isolation was set. It shows what a job could have seen. `orb config show` at that point read `machine.ci-runner.isolated: false`.
+The probe of 2026-10-13 ran inside the VM before isolation was set, so it shows what a job could have seen. `orb config show` at that point read `machine.ci-runner.isolated: false`.
 
 | Visible to user `runner` | Probe evidence |
 | --- | --- |
@@ -148,7 +146,7 @@ The probe of 2026-10-13 ran inside the VM before isolation was set. It shows wha
 | Other OrbStack machines' Docker volumes | `/mnt/machines` (tmpfs, read-only) holding btrfs mounts of other machines' volumes, including database volumes and a bot's key and home volumes |
 | OrbStack limits | `cpu: 18`, `memory_mib: 16384`: the caps were not yet set |
 
-**virtiofs** is the shared-filesystem protocol OrbStack uses to expose Mac directories inside a Linux machine. Every Mac path in the table arrived that way.
+virtiofs is the shared-filesystem protocol OrbStack uses to expose Mac directories inside a Linux machine, and every Mac path in the table arrived that way.
 
 ### Check after isolation
 
@@ -158,13 +156,11 @@ orb -m ci-runner -u runner ls /mnt/mac         # must be empty or missing
 mount | grep -ci virtiofs                      # inside the VM: must print 0
 ```
 
-==The files hold no probe taken after isolation, and the documented check counts virtiofs mounts only.== It would not show `/mnt/machines`, which the probe found as tmpfs and btrfs mounts. Whether isolation removes those is not recorded.
+The files hold no probe taken after isolation, and the documented check counts virtiofs mounts only. So it wouldn't show `/mnt/machines`, which the probe found as tmpfs and btrfs mounts. Whether isolation removes those isn't recorded.
 
 ### Inside the boundary
 
-- `runner` has passwordless sudo and is in the `docker` group. Inside the VM a job can act as root. The isolation boundary is the VM edge, not the user account.
-- The heartbeat token is root-only (mode 600), but a job can read it through sudo. The token's scope limits the exposure: it covers the variables of one repository.
-- The VM's CPU and memory caps protect the Mac. The per-unit `CPUQuota` protects jobs from each other.
+`runner` has passwordless sudo and is in the `docker` group, so inside the VM a job can act as root, and the isolation boundary is the VM edge rather than the user account. The heartbeat token is root-only (mode 600), but a job can still read it through sudo. The token's scope limits the exposure, because it only covers the variables of one repository. The VM's CPU and memory caps protect the Mac, and the per-unit `CPUQuota` protects jobs from each other.
 
 ## Data flow
 
@@ -172,13 +168,7 @@ Routing is decided per run, from the heartbeat's age.
 
 ![The CI workflow sends heavy jobs to the VM only while the runner heartbeat is younger than 5 minutes and the labels are set.](../../Diagrams/2026-10-13-mac-mini-ci-runners-in-an-isolated-orbstack-vm.routing.svg)
 
-`ci-heartbeat` behaves like this:
-
-- If no `actions.runner.*` systemd unit is active, it exits without sending anything. Stopping the runners is enough to let the heartbeat go stale.
-- Otherwise it sends a `PATCH` with the current epoch seconds and expects HTTP 204.
-- `curl -m 15 --retry 3 --retry-delay 3 --retry-all-errors` keeps the retries inside one minute, because GitHub's API fails transiently.
-- A non-204 response is logged with a UTC timestamp to `/var/log/ci-heartbeat.log`. The cron line discards stdout and stderr, so the log file is the only record.
-- The script runs with `set -u`, not `set -e`, and reports failure through the log and its exit code.
+`ci-heartbeat` first looks for an active `actions.runner.*` systemd unit, and if there's none it exits without sending anything, so stopping the runners is enough to let the heartbeat go stale. Otherwise it sends a `PATCH` with the current epoch seconds and expects HTTP 204. GitHub's API fails transiently, so `curl -m 15 --retry 3 --retry-delay 3 --retry-all-errors` keeps the retries inside one minute. A non-204 response is logged with a UTC timestamp to `/var/log/ci-heartbeat.log`, and since the cron line discards stdout and stderr, that log file is the only record. The script runs with `set -u`, not `set -e`, and reports failure through the log and its exit code.
 
 ```bash
 code=$(curl -sS -o /dev/null -w '%{http_code}' -m 15 --retry 3 --retry-delay 3 --retry-all-errors \
@@ -188,7 +178,7 @@ code=$(curl -sS -o /dev/null -w '%{http_code}' -m 15 --retry 3 --retry-delay 3 -
   -d "{\"name\":\"CI_RUNNER_HEARTBEAT\",\"value\":\"$(date +%s)\"}")
 ```
 
-`status.sh` applies the same threshold: an age under 300 seconds prints "CI routes to the Mac mini", otherwise "CI routes to Ubicloud (heartbeat stale)".
+`status.sh` applies the same threshold. An age under 300 seconds prints "CI routes to the Mac mini", otherwise "CI routes to Ubicloud (heartbeat stale)".
 
 ## Lifecycle
 
@@ -207,7 +197,7 @@ code=$(curl -sS -o /dev/null -w '%{http_code}' -m 15 --retry 3 --retry-delay 3 -
 
 ### Heartbeat failure modes
 
-The heartbeat stops in two documented cases: the VM or the Mac is down, or the runner services are stopped. A third follows from the scripts. The probe's token check returned an expiration header about a year ahead, and nothing renews the token. When it lapses, the `PATCH` fails, the failure is logged, and routing falls back the same way.
+The heartbeat stops in two documented cases, when the VM or the Mac is down and when the runner services are stopped. A third follows from the scripts. The probe's token check returned an expiration header about a year ahead, and nothing renews the token. When it lapses, the `PATCH` fails, the failure is logged, and routing falls back the same way.
 
 Two limits remain after a fallback:
 
@@ -220,17 +210,17 @@ The probe also recorded the host's power state: system sleep off (`sleep 0`, hel
 
 `teardown.sh` removes routing before it removes runners:
 
-1. Delete `CI_RUNNER_SMALL`, `CI_RUNNER_LARGE` and `CI_RUNNER_HEARTBEAT`. CI is back on Ubicloud from here.
-2. Remove the heartbeat cron, script and token from the VM.
-3. For each `/home/runner/rN`: request a **remove token** (the token `config.sh remove` needs to unregister a runner), stop and uninstall the service, run `config.sh remove`.
-4. Delete through the API any runner still listed whose name starts with `mac-mini-`. This catches runners whose VM is already gone.
-5. `orb delete -f ci-runner`, unless `KEEP_VM=1`.
+1. First it deletes `CI_RUNNER_SMALL`, `CI_RUNNER_LARGE` and `CI_RUNNER_HEARTBEAT`, so CI is back on Ubicloud from here.
+2. Then it removes the heartbeat cron, script and token from the VM.
+3. For each `/home/runner/rN`, it requests a remove token (the token `config.sh remove` needs to unregister a runner), stops and uninstalls the service, and runs `config.sh remove`.
+4. It deletes through the API any runner still listed whose name starts with `mac-mini-`, which catches runners whose VM is already gone.
+5. Last comes `orb delete -f ci-runner`, unless `KEEP_VM=1`.
 
 Step 4 matches by host-tag prefix, the same move as [[2026-06-19-teardown-by-prefix-instead-of-exact-name]].
 
 ### Cleanup and disk
 
-`ci-runner-cleanup` runs every 3 days at 13:05 PT (04:00 Beijing). It never touches a runner whose `Runner.Worker` process is running, and it prunes the shared stores only when no job runs at all, so it is safe at any hour.
+`ci-runner-cleanup` runs every 3 days at 13:05 PT (04:00 Beijing). It never touches a runner whose `Runner.Worker` process is running, and it prunes the shared stores only when no job runs at all, so it's safe at any hour.
 
 | Action | Condition |
 | --- | --- |
@@ -243,7 +233,7 @@ Step 4 matches by host-tag prefix, the same move as [[2026-06-19-teardown-by-pre
 
 Manual run: `orb -m ci-runner -u root /usr/local/bin/ci-runner-cleanup`.
 
-The volume prune was added after the probe. At probe time the cleanup script had only the image prune and the `_temp` delete, and `docker system df` showed 8 local volumes (640.6 MB, 100% reclaimable) with no containers. The script's comment gives the cause: each CI job leaves one anonymous Postgres volume behind.
+The volume prune was added after the probe. At probe time the cleanup script had only the image prune and the `_temp` delete, and `docker system df` showed 8 local volumes (640.6 MB, 100% reclaimable) with no containers. The script's comment gives the cause, which is that each CI job leaves one anonymous Postgres volume behind.
 
 | Item | README estimate | Probe, 10/13 |
 | --- | --- | --- |
@@ -253,7 +243,7 @@ The volume prune was added after the probe. At probe time the cleanup script had
 | pnpm store | | 1.7 GB |
 | Docker images | ~100 MB | 411.7 MB |
 
-`~/.cache/pip`, `~/.local/share/pnpm` and `~/.cache/ms-playwright` are safe to delete by hand; the next job downloads again. The `_work` checkouts are not: they are reused, and deleting them only slows the next job.
+`~/.cache/pip`, `~/.local/share/pnpm` and `~/.cache/ms-playwright` are safe to delete by hand, and the next job downloads again. The `_work` checkouts aren't, because they're reused and deleting them only slows the next job.
 
 ## Verification
 
@@ -266,23 +256,25 @@ First run, 2026-10-13 21:03Z:
 | Deploy scripts | passed, 92 s |
 | ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒ | failed: Chromium's shared libraries missing |
 
-`playwright-core install chromium` downloads the browser only, not the system libraries it links against. The fix was to apt-install the 15 `lib*` packages, now part of `setup.sh` step 2. The probe's runner logs (`Worker_20261013-210316-utc.log` and two later) match that run.
+The smoke job failed because `playwright-core install chromium` downloads the browser only, not the system libraries it links against. The fix was to apt-install the 15 `lib*` packages, which is now part of `setup.sh` step 2. The probe's runner logs (`Worker_20261013-210316-utc.log` and two later) match that run.
 
 ## Out of scope (YAGNI)
 
-- **Deploy builds.** `build-release.sh` accepts only Linux x86_64 with Python 3.12; the VM is arm64.
-- **Light jobs.** They take seconds on GitHub-hosted runners and stay there.
-- **Re-routing queued jobs.** A job already queued for the self-hosted label waits for it; switching routing does not move it. Cancel and re-run.
-- **`actions/cache` on self-hosted runners.** Disabled in `ci.yml` in favour of the shared native caches.
-- **Hand-scheduled maintenance.** The cleanup cron runs by itself and the runner binary updates itself; `status.sh` is the tool for when something looks off.
+- Deploy builds stay out, because `build-release.sh` accepts only Linux x86_64 with Python 3.12 and the VM is arm64.
+- Light jobs take seconds on GitHub-hosted runners and stay there.
+- Queued jobs aren't re-routed. A job already queued for the self-hosted label waits for it and switching routing doesn't move it, so cancel and re-run.
+- `actions/cache` on self-hosted runners is disabled in `ci.yml` in favour of the shared native caches.
+- There's no hand-scheduled maintenance. The cleanup cron runs by itself and the runner binary updates itself, and `status.sh` is the tool for when something looks off.
 
 ## Lessons and small tricks
 
-- A routing value that has to be kept fresh fails safe. Every way the host can fail (power, VM, services, token) ends the refreshes, and the workflow falls back without anyone switching it.
-- Probe what a VM can see before running untrusted code in it, and make the after-check cover every mount type the probe found, not only the one that prompted it.
-- Several runners on one home directory can share caches that the tools write atomically, but not caches restored by extracting a tarball.
-- Some OrbStack settings apply only after a restart of OrbStack itself; `setup.sh` reads each value with `orb config get` and restarts only when it changed. See [[config-on-disk-is-not-config-in-effect]].
-- A cron script whose output is discarded logs its own failures to a file. See [[cron-script-silent-death-under-set-e]].
+Because the routing value has to be kept fresh, it fails safe. Whether it's the power, the VM, the services or the token that goes, the refreshes stop and the workflow falls back without anyone switching it.
+
+Next time I run untrusted code in a VM, I'd still probe what it can see first, and I'd make the after-check cover every mount type the probe found, not only the one that prompted the check.
+
+Several runners on one home directory can share caches that the tools write atomically, but not caches restored by extracting a tarball.
+
+Some OrbStack settings apply only after a restart of OrbStack itself, so `setup.sh` reads each value with `orb config get` and restarts only when it changed. See [[config-on-disk-is-not-config-in-effect]]. A cron script whose output is discarded has to log its own failures to a file, see [[cron-script-silent-death-under-set-e]].
 
 ## Related
 

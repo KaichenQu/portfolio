@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-09-06
 tags: [claude-code, hooks, python, ruff]
+aliases: [import 自己消失了, ruff 把导入删了, 保存后钩子改代码, 报 NameError]
 ---
 # 编辑后 formatter hook 对未使用 import 的移除
 

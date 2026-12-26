@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-07-10
 tags: [frontend, css, multi-agent]
+aliases: [removed CSS still in use, component lost its styles, parallel agents delete shared class]
 ---
 # Deleting "dead" shared CSS in a multi-agent file split needs a repo-wide grep, not a local one
 

@@ -2,12 +2,13 @@
 type: pattern
 date: 2026-11-09
 tags: [idempotency, recovery, frontend-state, workflow]
+aliases: [page refresh mid upload, resume multi step requests, save server id in sessionStorage, orphaned objects after crash]
 ---
 # Persist id before next step
 
-==In a multi-step chain that the client drives, write each server-assigned id to durable local storage before sending the request that depends on it.== Durable local storage is client storage that outlives the page's memory, such as `sessionStorage`.
+In a multi-step chain that the client drives, I write each server-assigned id to durable local storage before sending the request that depends on it. Durable local storage is client storage that outlives the page's memory, such as `sessionStorage`.
 
-The ids the client holds then bound what the server can hold. Recovery and abandon decisions can be read off local state. They need a server read only in the one ambiguous case.
+The ids the client holds then bound what the server can hold, so recovery and abandon decisions can be read off local state, and they need a server read only in the one ambiguous case.
 
 ## Trigger scenario
 
@@ -38,20 +39,19 @@ Each write happens before the request that could create something new. So local 
 
 A lost response for step k+1 leaves the client unsure: the server may hold an object the client never saw.
 
-Before giving up on it, list the children of id_k, the objects the server holds under it. Re-bind any live one, taking it back as the object the chain continues with, instead of assuming none exists.
+Before giving up on it, I list the children of id_k, the objects the server holds under it, and I don't assume none exists. If one is live, I re-bind it, which means taking it back as the object the chain continues with.
 
 ![When an execution response is lost, reading the saved Work’s children reveals whether to rebind a prepared execution or abandon recovery.](../Diagrams/persist-id-before-next-step.abandon-check.svg)
 
 ## Caveats and counterexamples
 
-- The step whose response may be lost must create something that does nothing on its own (a draft, a `prepared` record). If it starts work immediately, the bound no longer means "inert".
-- The parent must expose a way to list its children, so the ambiguous case can be resolved.
-- Storage writes must be synchronous with respect to the next request (`sessionStorage`, a transaction), not a debounced save. A debounced save runs later, so the next request can leave before the id is stored.
-- Lease or lock conflicts ([[Lease]]) are retried with the same identity, never with a new one. A lease is a time-limited lock on a shared resource.
+The step whose response may be lost must create something that does nothing on its own, such as a draft or a `prepared` record, because if it starts work immediately, the bound no longer means "inert". The parent must also expose a way to list its children, or the ambiguous case can't be resolved.
+
+Storage writes must be synchronous with respect to the next request (`sessionStorage`, a transaction). A debounced save won't do, because it runs later and the next request can leave before the id is stored. Lease or lock conflicts ([[Lease]]) are retried with the same identity, never with a new one. A lease is a time-limited lock on a shared resource.
 
 ## Source cases
 
-- [[2026-11-04-structure-assistant-submit-recovery-and-abandon]]: create → prepare → authorize → submit, with `workId` persisted before prepare and `executionId` before authorize/submit. "Abandon" lists the Work's executions first and re-binds a live one.
+- [[2026-11-04-structure-assistant-submit-recovery-and-abandon]]: the chain is create → prepare → authorize → submit, with `workId` persisted before prepare and `executionId` before authorize/submit. "Abandon" lists the Work's executions first and re-binds a live one.
 
 ## Related
 

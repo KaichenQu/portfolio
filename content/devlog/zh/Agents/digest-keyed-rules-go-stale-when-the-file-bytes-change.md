@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-12-20
 tags: [cache, backend, testing, review]
+aliases: [哈希对不上但不报错, 缓存规则悄悄失效, 改了示例文件, 写死的 SHA 过期]
 ---
 # 文件字节一变就悄悄失效的 digest 规则
 

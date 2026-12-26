@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-12-25
 tags: [frontend, concurrency, http]
+aliases: [两个标签页把文件删了, 先查后删竞态, 上传取消误删, 多标签页并发]
 ---
 # 分两个请求先查后删，要拿写入方的锁
 

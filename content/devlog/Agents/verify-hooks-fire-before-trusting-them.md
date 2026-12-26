@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-07-07
 tags: [claude-code, hooks, config]
+aliases: [hook never triggers, tool input variable is empty, guard not actually blocking, hook reads stdin JSON]
 ---
 # A hook that silently exits 0 looks identical to a hook that works
 

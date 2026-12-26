@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-12-03
 tags: [testing, concurrency, review]
+aliases: [测试通过 bug 还在, 夹具把功能关了, 假数据绕过了出错代码, 测了个寂寞]
 ---
 # 测试夹具不能关掉被测路径
 

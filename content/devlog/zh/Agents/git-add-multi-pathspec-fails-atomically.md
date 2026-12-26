@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-06-29
 tags: [git, cli]
+aliases: [git add 全没加上, 路径写错整批失败, 提交了旧内容, 改名后 add 报错]
 ---
 # git add 的无效 pathspec 与错提的文件树
 

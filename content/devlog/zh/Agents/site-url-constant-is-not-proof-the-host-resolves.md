@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-11-09
 tags: [seo, dns, nextjs, deploy]
+aliases: [域名解析不了, www 打不开, 分享链接指向错地址, 部署后才发现网址不对]
 ---
 # 发 canonical、Open Graph、sitemap URL 之前先解析域名
 

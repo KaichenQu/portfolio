@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-07-07
 tags: [shell, cron, macos]
+aliases: [cron job never runs, scheduled script stops after first line, cron errors go nowhere, security command fails in cron]
 ---
 # Guard best-effort pipelines in `set -e` cron scripts, and log stderr to a file
 

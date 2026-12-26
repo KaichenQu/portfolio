@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-07-25
 tags: [config, context-engineering, claude-code]
+aliases: [shrinking CLAUDE.md loses rules, is this instruction duplicated elsewhere, reducing always loaded context]
 ---
 # Before trimming or relocating an always-loaded instruction file, check what content lives ONLY there
 

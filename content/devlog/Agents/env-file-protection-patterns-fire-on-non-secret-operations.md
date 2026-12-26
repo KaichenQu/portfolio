@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-08-12
 tags: [claude-code, sandbox, tooling, git]
+aliases: [access denied mentioning dotenv file, secret file guard false positive, blocked for just naming dotenv]
 ---
 # Env-file protection patterns block operations that never read a secret — mentioning the name, or walking past the file, is enough
 

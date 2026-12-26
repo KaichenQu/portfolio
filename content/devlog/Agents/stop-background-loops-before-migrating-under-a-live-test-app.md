@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-12-20
 tags: [testing, db, postgres, migrations, concurrency]
+aliases: [migration test deadlocks on CI, dispatcher running during downgrade, drop table while app queries]
 ---
 # Stop the app's background loops before a test migrates the schema under it
 

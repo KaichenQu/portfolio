@@ -2,29 +2,25 @@
 type: case-design
 date: 2026-10-24
 tags: [design, backend, frontend, cache, redis, rate-limit]
+aliases: [Yahoo 429 rate limit, reduce third party API calls, batch sparkline requests, cache daily prices in Redis, shared cache key for public data]
 status: wip
 publish: true
 ---
 # Yahoo request budget and the daily-bar store
 
-KairoTrade's server calls Yahoo for sparklines and daily bars. Over four sessions, from 10/24 to 10/30, three changes put a ceiling on how often the server calls it:
+KairoTrade's server calls Yahoo for sparklines (the small price line next to a symbol in a list) and daily bars. When the first draft of #80 was multiplied out, the server would've been calling Yahoo about 21,600 times a day for intraday sparklines alone, and Yahoo answers too many requests with HTTP 429 (Too Many Requests). Over four sessions, from 10/24 to 10/30, the server's calls to it got a ceiling.
 
-1. **Batched intraday requests.** Server calls to Yahoo for intraday sparklines fell from about 21,600 a day (the first draft of #80) to about 1,250 a weekday.
-2. **A daily-bar library in Redis.** 180 symbols with about 370 days each, filled once and then topped up once per weekday.
-3. **A cache key convention for public data.** `public:<kind>:v<n>:<id>`, so every user's request for the same public data reads one shared entry.
+It took three changes, and the ceiling comes from moving upstream calls into scheduled jobs so that pages read what the server already holds. Batching brought the intraday sparkline calls down to about 1,250 a weekday. A daily-bar library in Redis holds 180 symbols with about 370 days each, filled once and then topped up once per weekday. And public data got a cache key convention, `public:<kind>:v<n>:<id>`, so every user's request for the same data reads one shared entry. The last step, on 10/30, moved research quotes onto the store as well (#204).
 
-==The budget comes from moving each upstream call into a scheduled job, and having pages read what the server already holds.== The last step, on 10/30, moved research quotes onto the store as well (#204).
-
-Third-party sources were checked against their terms along the way. StockTwits was used only as a rendering reference; no data was taken from it.
+Third-party sources were checked against their terms along the way. StockTwits served only as a rendering reference, and no data was taken from it.
 
 ## Background and constraints
 
-- A sparkline is the small price line next to a symbol in a list. Here it is drawn from Yahoo's spark endpoint, 15-minute or 5-minute closes for one day.
-- Yahoo answers too many requests with HTTP 429 (Too Many Requests). That is its rate limit, the cap on requests per unit of time. The scheduler and the backfill below both back off on a 429.
-- Futures (`MES`, `MNQ`) do not use Yahoo for live data. They come from the TradingView feed over SSE (server-sent events, a one-way HTTP stream of updates), with a `LIVE_BACKOFF` backoff.
-- Some candidate data sources forbid automated access in their terms. That limits what can be fetched at all, before any question of volume.
+The sparkline here is drawn from Yahoo's spark endpoint, using 15-minute or 5-minute closes for one day. A 429 is Yahoo's rate limit, the cap on requests per unit of time, and both the scheduler and the backfill below back off when they get one.
 
-The briefs record before-and-after states, not option lists written down in advance. The sections below follow them in time order, with the numbers each one gives.
+Futures (`MES`, `MNQ`) don't use Yahoo for live data. They come from the TradingView feed over SSE (server-sent events, a one-way HTTP stream of updates), with a `LIVE_BACKOFF` backoff. Some candidate data sources also forbid automated access in their terms, which limited what could be fetched at all, before volume even came into it.
+
+The briefs record before-and-after states and no option lists written down in advance, so the sections below go in time order, with the numbers each one gives.
 
 ## 10/24: request budget for intraday sparklines
 
@@ -44,20 +40,20 @@ The numbers:
 | browser → server | watchlist, ticker tape and table each fetch on their own | one batch `/api/spark` every 150 s; the quote snapshot is no longer polled |
 | futures | — | `MES`/`MNQ` over TradingView SSE with `LIVE_BACKOFF` |
 
-The slot schedule explains both counts. From 04:00 to 20:00 ET (extended hours) a slot runs every 2.5 minutes, and outside that window every 15 minutes. That is 384 + 32 = 416 slots a day. This arithmetic is derived from the schedule, not quoted from a brief:
+Both counts come out of the slot schedule. From 04:00 to 20:00 ET (extended hours) a slot runs every 2.5 minutes, and outside that window every 15 minutes, which makes 384 + 32 = 416 slots a day. This arithmetic is derived from the schedule and isn't quoted from a brief:
 
 ```
 before:  52 symbols × 1 request  × 416 slots ≈ 21,600 requests/day
 after:   ⌈52 / 20⌉ = 3 batches   × 416 slots ≈  1,250 requests/day
 ```
 
-The 2.5-minute period matches a read-only probe of StockTwits, which measured how its sparklines refresh: its batch endpoint caches for about 2.5 minutes. The site copied the rendering (a `polyline` in an `svg` with `viewBox 0 0 W 32`, stroke 1.33) and that refresh rate, not the data.
+The 2.5-minute period matches a read-only probe of StockTwits that measured how its sparklines refresh, and its batch endpoint caches for about 2.5 minutes. The site copied the rendering (a `polyline` in an `svg` with `viewBox 0 0 W 32`, stroke 1.33) and that refresh rate, but none of the data.
 
 ![The shared sparkline store uses a batched request budget, while a separate job merges daily prices into a long-lived Redis store.](../../Diagrams/2026-10-24-yahoo-request-budget-and-daily-bar-store.request-flow.svg)
 
 ### Source terms
 
-The same session read the terms of every third-party source in use or under consideration:
+The same session went through the terms of every third-party source in use or under consideration:
 
 | Source | Terms | Outcome |
 | --- | --- | --- |
@@ -106,7 +102,7 @@ The new scheme makes more daily-bar requests per day than the old one, but it co
 
 ## 10/29: K-line store
 
-#139 (Codex, two rounds; the review's nine yellow items were all fixed) added the K-line store. A K-line is one candlestick bar: open, high, low, close (OHLC).
+#139 (Codex, two rounds; the review's nine yellow items were all fixed) added the K-line store. A K-line is one candlestick bar, with open, high, low and close (OHLC).
 
 | Item | Value |
 | --- | --- |
@@ -116,9 +112,9 @@ The new scheme makes more daily-bar requests per day than the old one, but it co
 | Series cap | 48 |
 | Active set | about 6.5 MB, under the 128 MB Redis limit |
 
-The store fills from the TradingView sidecar's `/history` endpoint. When that call fails, a daily series falls back to Yahoo. On the day it shipped, the sidecar's `/history` was failing, and the store stayed empty; that outage is in [[2026-10-26-tradingview-intraday-snapshots-stuck-pending]].
+The store fills from the TradingView sidecar's `/history` endpoint, and when that call fails, a daily series falls back to Yahoo. On the day it shipped, the sidecar's `/history` was failing and the store stayed empty. That outage is in [[2026-10-26-tradingview-intraday-snapshots-stuck-pending]].
 
-#153 followed up:
+#153 followed up on four things:
 
 - every silent return now logs a `reason`;
 - an empty result is no longer negatively cached for 1 hour (a negative cache stores "no data" so the next caller does not ask again);
@@ -133,9 +129,9 @@ Issue #196 moved shared market data behind one key convention:
 public:<kind>:v<n>:<id>
 ```
 
-That key is shared by every user. A private key carries a hash of the user instead.
+Every user shares that key, while a private key carries a hash of the user instead.
 
-A cache key is the name an entry is stored under. Two requests that build the same key read the same entry. The version segment `v<n>` lets a format change start fresh entries instead of misreading old ones.
+A cache key is the name an entry is stored under, so two requests that build the same key read the same entry. The version segment `v<n>` lets a format change start fresh entries without old ones being misread.
 
 | PR | Change | Changed after review |
 | --- | --- | --- |
@@ -146,12 +142,9 @@ A cache key is the name an entry is stored under. Two requests that build the sa
 | #207 | key helper functions and a static test | the test rejects empty keys, hand-written private keys, and caching on arbitrary field names |
 | #208 | Redis statistics and prompt-hash logs | none |
 
-Cross-review: Codex reviewed #202 and #203; claude2 reviewed #201, #204 and #207.
+For cross-review, Codex took #202 and #203, and claude2 took #201, #204 and #207.
 
-Two rules came with it:
-
-- **A public path reads the store, and a miss does not call the upstream.**
-- **Private data never goes under a public key.** The audit found none, and logs carry neither prompt text nor user ids.
+Two rules came with it. A public path reads the store, and even on a miss it doesn't call the upstream. Private data never goes under a public key. The audit found none there, and the logs carry neither prompt text nor user ids.
 
 The live hit rate was not measured.
 
@@ -169,7 +162,7 @@ The before-and-after pairs the briefs record:
 
 ## Decision
 
-The ceiling on Yahoo traffic is set by the schedule and the batch size, not by how many people are looking. A page view reads the shared sparkline batch, the Redis library or a `public:` key. The scheduler, the daily-bar job and the backfill make the Yahoo calls, and they back off on a 429.
+The schedule and the batch size set the ceiling on Yahoo traffic, so it stays the same however many people are looking. A page view reads the shared sparkline batch, the Redis library or a `public:` key. Only the scheduler, the daily-bar job and the backfill call Yahoo, and they back off on a 429.
 
 ## Module breakdown
 
@@ -203,11 +196,15 @@ See [[yagni-and-designing-for-present-requirements]].
 
 ## Lessons and small tricks
 
-- State the request budget as arithmetic: symbols, batch size, slots per day. The 21,600 figure was visible as soon as the first draft of #80 was multiplied out.
-- Let a scheduler own every upstream call, and let pages read only what it stored. Traffic to the upstream then depends on the schedule, not on the number of viewers.
-- Read the terms of a data source before writing its scraper. Three of the four sources here forbid automated access in their terms.
-- Negative caching needs a narrow trigger. #202 caches only a 404, and #153 stopped caching empty results, because an empty answer may only mean the upstream is down.
-- Put a version in every cache key (`v<n>`), so a format change writes new entries instead of misreading old ones.
+I'd write a request budget out as arithmetic, with symbols, batch size and slots per day. The 21,600 figure was plain to see as soon as the first draft of #80 was multiplied out.
+
+I'd also let a scheduler own every upstream call and have pages read only what it stored, so that traffic to the upstream follows the schedule and doesn't grow with the number of viewers.
+
+I'd read a data source's terms before writing its scraper. Three of the four sources here forbid automated access in their terms.
+
+Negative caching needs a narrow trigger. #202 caches only a 404, and #153 stopped caching empty results, because an empty answer may only mean the upstream is down.
+
+Every cache key should carry a version (`v<n>`), so a format change writes new entries and old ones don't get misread.
 
 ## Related
 

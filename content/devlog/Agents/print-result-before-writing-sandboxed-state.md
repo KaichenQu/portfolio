@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-12-20
 tags: [sandbox, cli, claude-code]
+aliases: [CLI prints nothing PermissionError, output lost when log write fails, home directory not writable]
 ---
 # Print the result before writing sandboxed state files
 

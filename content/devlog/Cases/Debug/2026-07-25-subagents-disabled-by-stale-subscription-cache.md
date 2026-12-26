@@ -2,6 +2,7 @@
 type: case-debug
 date: 2026-07-25
 tags: [debug, infra, claude-code]
+aliases: [Claude never delegates, do not spawn agents prompt, wrong plan after upgrade, log in again fixes it]
 status: solved
 publish: true
 ---
@@ -9,38 +10,38 @@ publish: true
 
 ## Symptom
 
-Asked "does my model spawn subagents by default?" The observed behaviour: it never dispatches one on its own initiative. Nothing under `~/.claude/` explains it, yet this passage is sitting in my context:
+I wanted to know "does my model spawn subagents by default?" and what I saw was that it never dispatched one on its own. Nothing under `~/.claude/` explained it, yet this passage, which I hadn't written, was sitting in the session's context:
 
 ```
 **Do not spawn agents unless the user asks.** Each spawn starts cold and
 re-derives context you already have — it's the expensive path on this plan.
 ```
 
-`this plan` is the only lead in it: the passage depends on subscription tier, and the user did not write it.
+The only lead in it was `this plan`, so the passage depends on the subscription tier. It turned out that Claude Code's cached account record still had the pre-upgrade `pro`, and logging in again fixed it.
 
 ## Reproduction
 
-Every session. No particular action required — it is there from startup.
+Every session. You don't have to do anything, it's there from startup.
 
 ## Investigation timeline
 
-1. **Suspect my own config first.** Checking settings:
+1. The agent suspected the local config first and checked the settings:
 
    ```bash
    grep -nE 'model|SUBAGENT|effort' ~/.claude/settings.json
    ```
 
-   Output: `50: "model": "opus"` and `220: "effortLevel": "xhigh"`. No `CLAUDE_CODE_SUBAGENT_MODEL`, no `Agent(...)` permission rule, no hook. Incidental discrepancy: memory records the main model as fable when it is actually opus, but that is a separate matter.
+   It printed `50: "model": "opus"` and `220: "effortLevel": "xhigh"`, with no `CLAUDE_CODE_SUBAGENT_MODEL`, no `Agent(...)` permission rule and no hook. It also noticed something that didn't match: memory had the main model down as fable when it's actually opus, but that's a separate matter.
 
-2. **Search the text globally** to confirm it isn't mine:
+2. Then it searched for the text globally to make sure it wasn't coming from my files:
 
    ```bash
    grep -rn "Do not call the AgentTool" ~/.claude/
    ```
 
-   Zero results. It can only come from the CLI itself.
+   Zero results, so it could only come from the CLI itself.
 
-3. **Locate the binary**:
+3. Next it located the binary:
 
    ```bash
    which -a claude          # → /Users/kelsonqu/.local/bin/claude
@@ -48,32 +49,32 @@ Every session. No particular action required — it is there from startup.
    file 2.1.220             # → Mach-O 64-bit executable arm64
    ```
 
-   Not a `cli.js` — a compiled native binary. But the JS source is still inside it as strings:
+   It's a compiled native binary with no separate `cli.js`, but the JS source is still in there as strings:
 
    ```bash
    strings -n 20 2.1.220 | grep -i "Do not call the AgentTool"
    ```
 
-   Hit. Source confirmed.
+   That hit, so the source was settled.
 
-4. **Detour one: grabbing context straight out of the binary.** To see the condition guarding that string:
+4. Its first detour was grabbing the context straight out of the binary, to see what condition guards that string:
 
    ```bash
    grep -a -o -E ".{280}\*\*Do not spawn agents unless the user asks" 2.1.220
    ```
 
-   `grep: maximum repetition exceeds 255`. The `{n}` limit in BRE/ERE is 255.
+   The answer was `grep: maximum repetition exceeds 255`, because the `{n}` limit in BRE/ERE is 255.
 
-5. **Detour two: dropping to 250 doesn't help either.** `.{250}` stops erroring, but the command ran the full 120 seconds and got moved to the background — a backtracking regex against tens of megabytes of binary is unusably slow.
+5. The second detour was dropping to 250, which didn't help either. `.{250}` stopped erroring, but the command ran the full 120 seconds and got moved to the background, since a backtracking regex over tens of megabytes of binary is unusably slow.
 
-6. **Change of approach: dump first, grep after.** Every query after this step returns in seconds:
+6. So it changed approach and dumped the strings first, then grepped, and after that every query came back in seconds:
 
    ```bash
    strings -n 6 2.1.220 > "$TMPDIR/cc.strings"   # 394254 lines
    grep -n -B4 "Do not spawn agents unless" "$TMPDIR/cc.strings"
    ```
 
-   Which yields the assembly logic:
+   That gave up the assembly logic:
 
    ```js
    f=Cq()==="default",
@@ -81,9 +82,9 @@ Every session. No particular action required — it is there from startup.
    **Do not spawn agents unless the user asks.** ...`:""
    ```
 
-   `m` is the slot spliced into the Agent tool description. **The condition is subscription tier equal to `pro`.**
+   `m` is the slot spliced into the Agent tool description, and the condition is that the subscription tier equals `pro`.
 
-7. **Dig into `Aa()`**:
+7. The agent went on into `Aa()`:
 
    ```js
    function Aa(){if(f3i())return p3i();if(!zb())return null;
@@ -91,9 +92,9 @@ Every session. No particular action required — it is there from startup.
    function f3i(){return fXt&&Ibc!==null&&!1}
    ```
 
-   The trailing `&&!1` in `f3i()` makes it constantly false — a dead branch. So `Aa()` amounts to reading `subscriptionType` out of the cached account record.
+   The trailing `&&!1` in `f3i()` makes it always false, a dead branch, so all `Aa()` really does is read `subscriptionType` from the cached account record.
 
-8. **A second gate turns up, unrelated to subscription.** The two lines at the end of the file, "Do not call the AgentTool" and "Do not use workflows", are a separate mechanism:
+8. A second gate turned up here that has nothing to do with the subscription. The two lines at the end of the file, "Do not call the AgentTool" and "Do not use workflows", come from a separate mechanism:
 
    ```js
    ttp=["Do not call the AgentTool unless the user requested it",
@@ -104,9 +105,9 @@ Every session. No particular action required — it is there from startup.
    nug="tengu_fennel_godwit"
    ```
 
-   It only checks whether the model carries `opus_5_prompt_bundle`, and injects on any plan. Telemetry codename `heron_brook`. The same bundle also contains the `# Delivering work` and `# Corrections` sections — near word-for-word matches for the recommended wording in the official Opus 5 prompting guide, so this is official tuning rather than a downgrade aimed at me.
+   It only checks whether the model carries `opus_5_prompt_bundle`, and it injects on any plan, under the telemetry codename `heron_brook`. The same bundle also has the `# Delivering work` and `# Corrections` sections, which match the recommended wording in the official Opus 5 prompting guide almost word for word, so this is official tuning and not a downgrade aimed at me.
 
-9. **Trying to read the account plan directly, blocked**:
+9. The agent tried to read the account plan directly and got blocked:
 
    ```bash
    grep -o '"subscriptionType":"[^"]*"' ~/.claude/.claude.json   # empty
@@ -114,24 +115,24 @@ Every session. No particular action required — it is there from startup.
    # → Access denied: '.credentials.json' is protected by default patterns
    ```
 
-   A hook blocks the credentials file, which is correct behaviour. That route is closed, leaving only inference.
+   A hook blocks the credentials file, and it's right to. That route was closed, so it could only infer.
 
-10. **Establish that the `pro` branch is unique**, ruling out the possibility that other tiers inject the same text:
+10. For the inference to hold, the `pro` branch had to be the only one using this text, so other tiers injecting the same thing had to be ruled out:
 
     ```bash
     grep -c "Do not spawn agents unless the user asks" "$TMPDIR/cc.strings"   # → 1
     grep -o -E 'Aa\(\)==="(max|team|enterprise)"\?' "$TMPDIR/cc.strings"      # → empty
     ```
 
-    One occurrence in the entire binary, and no max/team branch. The text is in my context ⇒ `Aa()` is returning `"pro"` right now.
+    It occurs 1 time in the whole binary and no max/team branch uses it. So if the passage is in the context, `Aa()` is returning `"pro"` right now.
 
-11. **But the user says the account is Max, at $200.** Only one of those can be true. Two possibilities remain: the active account is not that Max account (this user runs claude1/2/3 as multiple accounts, with account2 symlinked into `~/.claude`), or the cached `subscriptionType` was never refreshed after the upgrade. Both point at the same action — log in again.
+11. But my account is Max, at $200 a month, so the agent could only have one of the two right. That left two possibilities. Either the active account wasn't that Max account (I run claude1/2/3 as separate accounts, with account2 symlinked into `~/.claude`), or the cached `subscriptionType` had never been refreshed after the upgrade. Both meant logging in again.
 
-12. **Re-check after logging back in.** The binary is unchanged (`grep -c` is still 1, the text still at line 351940), but the `m` slot in my context is empty and a different branch has taken its place (line 351949):
+12. After I logged back in the agent checked again. The binary was unchanged (`grep -c` still 1, the text still at line 351940), but the `m` slot in the context was empty and a different branch had taken its place (line 351949):
 
     > Reach for this when the task matches an available agent type, **when you have independent work to run in parallel** ...
 
-    From "don't spawn" to "spawn when it fits". The second gate's two lines are still there, as expected.
+    It had gone from "don't spawn" to "spawn when it fits". The second gate's two lines were still there, as expected.
 
 ## Root cause
 
@@ -151,20 +152,23 @@ flowchart TB
     class H root
 ```
 
-==The `subscriptionType` in Claude Code's cached OAuth account record was still the pre-upgrade `pro`, while every local config file was correct.== Working from that stale value, the binary injected the Pro-only suppression text, which shows up behaviourally as "subagents never spawn on their own" with no configuration anywhere that can account for it.
+Every local config file was correct, but the `subscriptionType` in Claude Code's cached OAuth account record was still the pre-upgrade `pro`. The binary went by that stale value and injected the Pro-only suppression text, which from outside looks like "subagents never spawn on their own" with nothing in any config to account for it.
 
 ## Fix
 
-Log in again. No code or config change of any kind.
+The fix is to log in again, with no code or config changes.
 
-`"model": "opus"` at `~/.claude/settings.json:50` stays as it is — the official docs describe Opus 5 as a step-change on long-horizon agentic work at half the cost of Fable 5, so the premise behind "Fable as orchestrator" no longer holds.
+I left `"model": "opus"` at `~/.claude/settings.json:50` as it is. The official docs describe Opus 5 as a step-change on long-horizon agentic work at half the cost of Fable 5, so the premise behind "Fable as orchestrator" no longer holds.
 
 ## Lessons
 
-- **Wording like `this plan`, `your plan`, or `on this tier` is a strong lead.** It means the passage is assembled dynamically from account state, and the identity cache is worth checking directly instead of digging through more config.
-- **Correct config ≠ correct runtime state.** This is a variant of [[config-on-disk-is-not-config-in-effect]], but a better-hidden one: that note is about a file being written but not loaded, whereas here both the file and the load were fine and the failure was in the cached runtime **identity**. The right order is `/status` first, to see the account and plan the runtime believes it has, and only then read code.
-- Binary-spelunking technique noted separately: [[dump-then-grep-strings-from-binaries]].
-- Inference still works when the credential itself is unreadable: establish that the branch producing a given piece of text is globally unique with no sibling branches, and the presence of the text proves the branch condition held, without ever reading the value.
+When I see wording like `this plan`, `your plan` or `on this tier` again, I'll go straight to the identity cache instead of digging through more config, because wording like that means the passage is assembled on the fly from account state.
+
+My config was correct here and the runtime state still wasn't, so checking the files isn't enough. This is a better-hidden version of [[config-on-disk-is-not-config-in-effect]]. That note is about a file that was written but never loaded, while here the file and the load were both fine and what was wrong was the identity cached at runtime. So the order should be `/status` first, to see which account and plan the runtime believes it has, and only then the code.
+
+I noted the technique for digging strings out of binaries separately in [[dump-then-grep-strings-from-binaries]].
+
+You can still infer things when you can't read the credential. Establish that the branch producing a piece of text is globally unique with no sibling that produces it, and from then on seeing the text proves the condition held, without ever reading the value.
 
 ## Related
 - [[config-on-disk-is-not-config-in-effect]]

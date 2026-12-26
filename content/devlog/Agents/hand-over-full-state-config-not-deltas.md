@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-09-05
 tags: [infra, shell, sudo, fail2ban, sshd]
+aliases: [sed matched nothing exit 0, someone else runs your commands, skipped step breaks later patch]
 ---
 # When the user executes the commands, send the whole target state, not an edit that assumes an earlier step ran
 

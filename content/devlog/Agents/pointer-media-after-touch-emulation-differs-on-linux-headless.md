@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-11-21
 tags: [frontend, playwright, ci, testing]
+aliases: [playwright passes mac fails linux, hover media query never changes, React not mounted yet click lost]
 ---
 # Pointer media after touch emulation is platform-dependent, and a non-empty root is not a mounted app
 

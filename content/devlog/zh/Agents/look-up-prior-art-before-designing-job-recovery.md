@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-12-03
 tags: [ci, github-actions, design, multi-agent, review]
+aliases: [别自己造恢复机制, job 一直显示进行中, CI 自动重跑竞态, 先看别人怎么做]
 ---
 # 设计任务恢复机制前先查成熟做法
 

@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-11-21
 tags: [frontend, playwright, ci, testing]
+aliases: [mac 过 linux 挂, 触屏模拟关掉后不对, 指针媒体查询, 页面没挂载就点了]
 ---
 # 关掉触屏模拟后的指针媒体查询因平台而异
 

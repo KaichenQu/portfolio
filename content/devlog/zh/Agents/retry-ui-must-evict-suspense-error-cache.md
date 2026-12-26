@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-07-13
 tags: [react, frontend, error-handling]
+aliases: [重试按钮没用, 点了重试没发请求, 错误边界重置无效, 错误页闪一下又回来]
 ---
 # 重试按钮的 UI 状态与副作用
 

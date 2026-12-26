@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-11-09
 tags: [npm, sandbox, claude-code]
+aliases: [npm 权限报错, 沙箱里装依赖失败, 依赖目录只装了一半, 别急着改权限]
 ---
 # 命令沙箱里把 npm 缓存放到 $TMPDIR
 

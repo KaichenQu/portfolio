@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-11-21
 tags: [frontend, multi-agent, review, css]
+aliases: [界面验收要看图, 测试全绿页面却崩版, 别只看汇报数字, 封面被裁掉]
 ---
 # 验收委托的界面改动要打开截图
 

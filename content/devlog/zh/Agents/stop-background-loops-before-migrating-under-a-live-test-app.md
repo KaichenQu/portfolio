@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-12-20
 tags: [testing, db, postgres, migrations, concurrency]
+aliases: [迁移测试在 CI 死锁, 后台循环没停, downgrade 卡住, 慢机器才死锁]
 ---
 # 测试改 schema 前先停应用的后台循环
 

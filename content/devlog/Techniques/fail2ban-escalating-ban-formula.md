@@ -2,6 +2,7 @@
 type: trick
 date: 2026-09-05
 tags: [infra, security, ssh, fail2ban]
+aliases: [ssh brute force ban longer, repeat offender ip blocking, exponential ban duration, fail2ban bantime increment]
 ---
 # fail2ban escalating ban time with a custom formula
 
@@ -28,24 +29,24 @@ Resulting ban lengths:
 | 5 | 4 | 32 h |
 | n | n-1 | 2^n h, capped at 30 d from the 10th ban |
 
-Two ceilings keep the number bounded whatever `ban.Count` grows to: `min(..., 20)` on the exponent and `bantime.maxtime` on the product. Do not reset or modulo the count; it is a small integer per IP in fail2ban's sqlite database and resetting it hands a repeat offender a fresh short ban.
+Two ceilings keep the number bounded however far `ban.Count` grows, `min(..., 20)` on the exponent and `bantime.maxtime` on the product. I don't reset or modulo the count, because it's only a small integer per IP in fail2ban's sqlite database and resetting it hands a repeat offender a fresh short ban.
 
-`dbpurgeage` defaults to one day, after which an IP's history is forgotten and it starts again from ban 1. Raise it so the escalation survives quiet periods. It is a daemon setting, not a jail setting: placed under `[DEFAULT]` in `jail.local` it is silently ignored (`fail2ban-client -d` still prints `dbpurgeage 1d`). It belongs in `/etc/fail2ban/fail2ban.local`:
+`dbpurgeage` defaults to one day, after which an IP's history is forgotten and it starts again from ban 1, so it has to be raised if the escalation is to survive quiet periods. It's a daemon setting, not a jail setting. If it's placed under `[DEFAULT]` in `jail.local` it's silently ignored, and `fail2ban-client -d` still prints `dbpurgeage 1d`. It belongs in `/etc/fail2ban/fail2ban.local`:
 
 ```ini
 [Definition]
 dbpurgeage = 60d
 ```
 
-Ban history persists across `systemctl restart fail2ban`; the log shows `Restore Ban` lines on startup.
+Ban history persists across `systemctl restart fail2ban`, and the log shows `Restore Ban` lines on startup.
 
-Verify what the daemon will load by dumping the parsed config; this reads the files, needs no sudo and no running daemon:
+To check what the daemon will load, dump the parsed config, which only reads the files and needs neither sudo nor a running daemon:
 
 ```bash
 fail2ban-client -d | grep -E "formula|maxtime|increment|purgeage"
 ```
 
-`sudo fail2ban-client get sshd bantime.formula` prints `None` on v1.0.2 even when the formula is active, so it is not a usable check. After a restart give the daemon a moment before any `fail2ban-client` query that does need the socket: `sudo systemctl restart fail2ban && sleep 3 && sudo fail2ban-client status sshd`.
+`sudo fail2ban-client get sshd bantime.formula` prints `None` on v1.0.2 even when the formula is active, so it's no use as a check. After a restart, give the daemon a moment before any `fail2ban-client` query that does need the socket: `sudo systemctl restart fail2ban && sleep 3 && sudo fail2ban-client status sshd`.
 
 ## Related
 - [[process-network]]

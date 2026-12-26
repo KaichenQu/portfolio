@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-06-29
 tags: [chezmoi, config]
+aliases: [chezmoi lost age encryption, decrypt encryption not configured, init regenerated my config]
 ---
 # Adding a config template overwrites a hand-written config file
 

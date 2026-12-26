@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-11-21
 tags: [frontend, multi-agent, review, css]
+aliases: [UI broken but tests green, accepting agent redesign work, thumbnail crop cuts the subject]
 ---
 # A delegated visual change is accepted by opening its screenshots, not by its counts
 

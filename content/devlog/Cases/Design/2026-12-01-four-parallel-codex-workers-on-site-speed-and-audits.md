@@ -2,20 +2,21 @@
 type: case-design
 date: 2026-12-01
 tags: [design, multi-agent, performance, sqlite, frontend, review, git]
+aliases: [slow page load fix, multiple Codex sessions in worktrees, adding missing database indexes, file watcher fired on unfinished report, Codex silently ignored ultrafast tier]
 status: solved
 publish: true
 ---
 # Four parallel Codex workers on site speed, SQLite indexes and rule audits
 
-`resume-check` is an internal hiring tool: a FastAPI backend and React [[SPA]] over one SQLite file, running on a 2 vCPU / 2 GB box behind Caddy. The owner reported slow page opens, asked for a look at scoring rules and anything else broken, added a storage and index audit mid-run, and asked to merge and deploy without stopping. Four parallel Codex (`gpt-6.2-astra`) sessions in separate [[worktree|worktrees]] produced 75 round-1 commits; four independent read-only reviews reverted 3 commits, reworked 2, and queued follow-ups; one linear cherry-pick landed 95 commits (`0f20588..6435822`, 91 files, +5,141 / -1,366; pytest 329 to 469) on `main`.
+`resume-check` is an internal hiring tool, a FastAPI backend and React [[SPA]] over one SQLite file on a 2 vCPU / 2 GB box behind Caddy. Its pages opened slowly, so I asked for that to be looked at, along with the scoring rules and anything else broken, added a storage and index audit mid-run, and said to merge and deploy without stopping. Four parallel Codex (`gpt-6.2-astra`) sessions, each in its own [[worktree]] (a working directory checked out from the same repository), produced 75 round-1 commits. Four independent read-only reviews reverted 3 of them, reworked 2 and queued follow-ups, and then one linear cherry-pick landed 95 commits (`0f20588..6435822`, 91 files, +5,141 / -1,366; pytest 329 to 469) on `main`.
 
-==Throttled time to useful paint dropped across all six views (pool tab 3,945 to 1,727 ms, JD page 2,851 to 1,533 ms, login 1,589 to 814 ms), while live curl showed 368 ms of the 555 ms shell TTFB is TCP and TLS setup that application code cannot remove.== On the process side, two failures recurred until fixed: a `[ -s <report> ]` file watcher fired twice on unfinished drafts, and `-c service_tier=ultrafast` silently fell back to standard speed.
+Among the causes, the API was returning evidence quotes with every candidate and signed-out visitors were downloading the signed-in app before the session check. After the fixes, throttled time to useful paint dropped on all six views, the pool tab from 3,945 to 1,727 ms, the JD page from 2,851 to 1,533 ms and login from 1,589 to 814 ms. But a live curl showed that 368 ms of the 555 ms shell TTFB is TCP and TLS setup, which application code can't remove. Two process problems also kept recurring until they were fixed, because a `[ -s <report> ]` file watcher fired twice on unfinished drafts and `-c service_tier=ultrafast` silently fell back to standard speed.
 
 ![Seventy-five round-one commits from four parallel Codex worktrees went through four independent read-only reviews and one linear cherry-pick integration, landing 95 commits on main.](../../Diagrams/2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits.workflow-split.svg)
 
 ## Background and constraints
 
-The session ran under three constraints set by the owner: use Codex on model codename `astra` with its own subagents, check whether Codex supports an "ultra fast" tier, and merge and deploy without asking.
+I set three constraints up front, which were to use Codex on model codename `astra` with its own subagents, to check whether Codex supports an "ultra fast" tier, and to merge and deploy without asking.
 
 | Item | Detail |
 | --- | --- |
@@ -30,27 +31,27 @@ The session ran under three constraints set by the owner: use Codex on model cod
 
 ### Resolving `astra` and `service_tier=ultrafast`
 
-`which astra` printed `astra not found`. `grep -i astra ~/.codex/AGENTS.md ~/.codex/models_cache.json` identified it as the model slug `gpt-6.2-astra`.
+`which astra` printed `astra not found`, and `grep -i astra ~/.codex/AGENTS.md ~/.codex/models_cache.json` showed that it's the model slug `gpt-6.2-astra`.
 
-`codex features list` printed `fast_mode stable true` and `ultrafast_mode stable true`. Querying `~/.codex/models_cache.json` fetched the same day told a different story:
+`codex features list` printed `fast_mode stable true` and `ultrafast_mode stable true`, but `~/.codex/models_cache.json`, fetched the same day, told a different story:
 
 ```bash
 jq -r '.models[] | "\(.slug) tiers=\([.service_tiers[]?.id]|join(","))"' ~/.codex/models_cache.json
 ```
 
-Every model listed only `priority` ("Fast", 2x speed, higher usage). Running `strings` on the Codex binary pointed "Ultrafast" to API documentation ([[dump-then-grep-strings-from-binaries]]). A live launch settled it:
+Every model listed only `priority` ("Fast", 2x speed, higher usage). Running `strings` on the Codex binary showed "Ultrafast" pointing to API documentation ([[dump-then-grep-strings-from-binaries]]), and a live launch settled it:
 
 ```bash
 codex -m gpt-6.2-astra -c model_reasoning_effort=high -c service_tier=ultrafast ...
 ```
 
-The status line rendered `GPT-6.2-Astra high` with `⚠ 1 warning`, whereas `-c service_tier=priority` rendered `GPT-6.2-Astra high fast`. Codex dropped the unknown tier silently and ran at standard speed ([[config-on-disk-is-not-config-in-effect]]). That session was closed and relaunched with `service_tier=priority`.
+The status line showed `GPT-6.2-Astra high` with `⚠ 1 warning`, while `-c service_tier=priority` showed `GPT-6.2-Astra high fast`. So Codex had quietly dropped the tier it didn't know and run at standard speed ([[config-on-disk-is-not-config-in-effect]]). That session was closed and relaunched with `service_tier=priority`.
 
 ### Splitting scope and enforcing subagent delegation
 
-The first Codex session started alone on all three tracks. When the owner asked to open several parallel sessions, three child worktrees were created and the work was split by file ownership ([[parallel-claude-code-sessions-with-git-worktrees]]): scoring rules stayed on the first worker, while server speed (later joined by the storage and index audit), client speed, and correctness bugs each got their own branch. The first session received a mid-run message narrowing it to scoring only.
+The first Codex session started alone on all three tracks. When I asked for several sessions in parallel, three child worktrees were created and the work was split by file ownership ([[parallel-claude-code-sessions-with-git-worktrees]]). The first session got a mid-run message narrowing it to scoring rules only, and server speed (later joined by the storage and index audit), client speed and correctness bugs each got their own branch.
 
-A second interruption from the owner required the root sessions to delegate reading, measuring, editing and test runs to subagents (`sol` / `luna`) instead of spending `astra` fast-mode turns directly. Each active root got that instruction over its terminal.
+I interrupted a second time to have the root sessions hand reading, measuring, editing and test runs to subagents (`sol` / `luna`) instead of spending `astra` fast-mode turns on them. Each active root got that instruction over its terminal.
 
 ### Polling `[ -s <report> ]` fired on drafts
 
@@ -60,7 +61,7 @@ The lead initially waited for each worker with:
 until [ -s "$R" ]; do sleep 30; done; sleep 20
 ```
 
-That loop fired twice while the worker was still running. The bug-audit report still contained 14 unfilled placeholders (`COMMIT_TABLE`, `VERIFICATION_TABLE`, `SUPERLINE` and others). The client-speed report had 29 lines out of an eventual 169. The watcher was replaced with a check requiring both terminal idleness (no `esc to interrupt` across two reads 45 s apart) and a marker heading inside the report:
+That loop fired twice while the worker was still running. The bug-audit report still had 14 unfilled placeholders (`COMMIT_TABLE`, `VERIFICATION_TABLE`, `SUPERLINE` and others), and the client-speed report had 29 lines out of an eventual 169. The replacement requires both an idle terminal (no `esc to interrupt` across two reads 45 s apart) and a marker heading inside the report:
 
 ```bash
 idle=0
@@ -75,7 +76,7 @@ until [ $idle -ge 2 ] && grep -q "Round 2" "$R"; do
 done
 ```
 
-Distilled into [[watch-worker-idle-and-marker-not-file-size]].
+The lesson from this is in [[watch-worker-idle-and-marker-not-file-size]].
 
 ## Site latency findings
 
@@ -113,13 +114,13 @@ Under throttled [[Playwright]] Chromium (4x CPU slowdown, 100 ms latency, 400 kB
 
 ### Network floor on the live site
 
-From the owner's Mac, a `curl` to the live login shell (844 B) took 555 ms to first byte:
+From my Mac, a `curl` to the live login shell (844 B) took 555 ms to first byte:
 
 ```text
 login 200 844B ttfb=0.554808s connect=0.184111s tls=0.368013s
 ```
 
-One round trip is about 185 ms, so TCP connect (184 ms) plus TLS handshake (184 ms, cumulative 368 ms) takes about 370 ms before the server sees the request. Application changes cut everything after byte 0; they cannot change that floor ([[process-network]]).
+One round trip is about 185 ms, so TCP connect (184 ms) plus the TLS handshake (184 ms, cumulative 368 ms) takes about 370 ms before the server even sees the request. Changing the application can cut what comes after that, but it can't touch those round trips ([[process-network]]).
 
 ![Live shell first byte took 555 ms for 844 B: 184 ms TCP connect, 184 ms TLS handshake, and 187 ms server and return.](../../Diagrams/2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits.ttfb-breakdown.svg)
 
@@ -137,11 +138,11 @@ Seven indexes already existed in `src/resume_check/store.py`. The worker ran `EX
 
 No existing index was dropped. The `phone_key` and `email_key` indexes showed no hits on the old import's distribution, but queries use them as soon as identity keys are populated.
 
-In `src/resume_check/search.py:263-269`, full-text search previously ran `snippet()` across every matched row before pagination discarded most of them. Ranking row ids first and computing snippets only for the returned page cut a 670-hit phrase query from 106.1 ms to 6.3 ms (`0fa8f2e`).
+Full-text search used to run `snippet()` on every matched row and then throw most of them away at pagination (`src/resume_check/search.py:263-269`). Ranking row ids first and computing snippets only for the returned page cut a 670-hit phrase query from 106.1 ms to 6.3 ms (`0fa8f2e`).
 
 ## Independent review findings
 
-Each of the four source branches went to a separate read-only reviewer on a different model with one question: "is this a bug or a policy change presented as a fix?" Out of 75 round-1 source commits, review reverted 3, reworked 2, and surfaced two SQLite migration hazards plus five integration follow-ups.
+Each of the four source branches went to its own read-only reviewer on a different model with one question, "is this a bug or a policy change presented as a fix?" Out of 75 round-1 source commits, review reverted 3 and reworked 2, and it also turned up two SQLite migration hazards and five integration follow-ups.
 
 | Branch | Finding | Outcome |
 | --- | --- | --- |
@@ -153,32 +154,34 @@ Each of the four source branches went to a separate read-only reviewer on a diff
 | Server speed | Differential run of old vs. new code on two copies of the database across 4,880 outputs (all `/api` GETs, 2,268 search/facet pairs, backlog and rescore selections) matched apart from DB size; reviewer flagged `INDEXED BY` failure if an index exists with older SQL | All 14 commits approved; `_migrate_indexes` (`4d286bb`, `src/resume_check/store.py:413-423`) now drops and recreates any index whose `sqlite_schema` SQL differs, plus summary type omitting `display_name` (`502bed6`) and doc updates (`77ba9aa`) |
 | Client speed | `RouteError` had no recovery button after two lazy-chunk failures; keyboard focus on a deferred row tooltip did not open on first focus | Fixed in final round (`705f1d2` reload button in `frontend/src/components/RouteView.tsx`; `6435822` first-focus open in `frontend/src/pages/JdPage.tsx`) |
 
-==Rewritten test assertions in a bug-fix commit are a direct signal of an unapproved policy change.== Both migration defects are distilled in [[sqlite-migrations-must-survive-rollback-and-index-drift]].
+When a bug-fix commit rewrites what an existing test expects, that's a direct sign of a policy change nobody has approved, and it's how the grade ceiling above showed itself. Both migration defects are written up in [[sqlite-migrations-must-survive-rollback-and-index-drift]].
 
 ## Integration and release
 
-The scoring worker's branch served as the integration base. Commits from the other three branches were cherry-picked linearly, one commit per source commit, with zero merge commits. Two branches carried an identical patch; checking `git show <sha> | git patch-id --stable` confirmed identical patch ids, so it was applied once ([[git]]).
+The scoring worker's branch was the integration base, and commits from the other three were cherry-picked onto it linearly, one commit per source commit, with zero merge commits. Two branches carried an identical patch, which `git show <sha> | git patch-id --stable` confirmed by giving the same patch id, so it was applied once ([[git]]).
 
 - Branch totals: 21 (scoring, 14 + 7 round-2) + 14 (server speed) + 5 (client speed, 6 minus 1 duplicate) + 43 (correctness, 41 + 2 round-2) = 83 cherry-picked commits, plus 10 integration/follow-up commits (`a753f51` / `5a1ad7f`, 89 files, +5,014 / -1,366) and 2 final-round frontend commits (`705f1d2`, `6435822`) = 95 commits (`0f20588..6435822`, 91 files, +5,141 / -1,366).
 - Automated suite grew from 329 to 469 passing pytest tests.
-- Pre-merge production config read over [[SSH]] was refused by the permission classifier (`Unauthorized Access`). The lead merged on the review's analysis (the new validation rejects only shapes the web UI never writes) and ran `resume-check rules check` on the server right after deploy; it passed.
-- Sandbox quirks during deploy verification: a background `gh run watch` failed inside the command sandbox with `tls: failed to verify certificate: x509: OSStatus -26276` (foreground succeeded; test job 53 s, deploy job 3 min 4 s), and `curl` to the live site inside the sandbox failed with `CONNECT tunnel failed, response 403` despite the host being listed as allowed (ran with the sandbox off).
-- Live verification after deploy: `/api/health` returned 200; the entry script measured 21,861 B identity, 8,256 B gzip, and 7,164 B Brotli (`deploy/precompress-frontend.mjs`, `src/resume_check/web/assets.py`). A `Range: bytes=0-1499` request returned HTTP 206 with `no-transform` yet still `content-encoding: gzip` (783 B), showing that the host proxy re-encodes partial responses.
+- Before merging, a read of the production config over [[SSH]], to check the new code against it, was refused by the permission classifier (`Unauthorized Access`). The lead merged on the review's analysis (the new validation rejects only shapes the web UI never writes) and ran `resume-check rules check` on the server right after deploy, where it passed.
+- The sandbox had two quirks during deploy verification. A background `gh run watch` failed with `tls: failed to verify certificate: x509: OSStatus -26276` but worked in the foreground (test job 53 s, deploy job 3 min 4 s). And `curl` to the live site failed with `CONNECT tunnel failed, response 403` although the host was listed as allowed, so it ran with the sandbox off.
+- After deploy, `/api/health` returned 200. The entry script measured 21,861 B identity, 8,256 B gzip and 7,164 B Brotli (`deploy/precompress-frontend.mjs`, `src/resume_check/web/assets.py`). A `Range: bytes=0-1499` request returned HTTP 206 with `no-transform` but still `content-encoding: gzip` (783 B), so the host proxy re-encodes partial responses.
 - Running `resume-check rescore` (rule-only, no [[LLM]] calls) on production updated 8 of 606 scored rows (`8 row(s) changed`).
 
 ## Out of scope (YAGNI)
 
-- Changing the no-quote grade cap from 50 to 40: deferred to the owner because the prompt contains both rules and changing it shifts historical totals.
-- Moving the server closer or adding a CDN to cut the ~370 ms TCP + TLS setup floor: network topology was outside this code pass ([[yagni-and-designing-for-present-requirements]]).
-- Running `resume-check rescore --llm` on production: unnecessary because no rubric wording or prompt changed.
+Whether the no-quote grade cap should go from 50 to 40 was left for me to decide, because the prompt contains both rules and changing it shifts historical totals. Moving the server closer or adding a CDN would cut the ~370 ms TCP + TLS setup, but that's network topology and stayed outside this code pass ([[yagni-and-designing-for-present-requirements]]). And `resume-check rescore --llm` wasn't run on production, since no rubric wording or prompt changed.
 
 ## Lessons and small tricks
 
-- Do not trigger review or integration on `[ -s <report> ]` alone; wait for both terminal idleness and a completion heading ([[watch-worker-idle-and-marker-not-file-size]]).
-- Check the live status bar after passing a new CLI flag or service tier; Codex silently dropped `service_tier=ultrafast` with a one-line warning and ran at standard speed ([[config-on-disk-is-not-config-in-effect]]).
-- Backfill derived SQLite migration flags on every open so rollbacks cannot leave stale zeros, and repair `sqlite_schema` index SQL before pinned `INDEXED BY` queries run ([[sqlite-migrations-must-survive-rollback-and-index-drift]]).
-- Ask independent reviewers explicitly whether a commit is a bug fix or a policy change, and inspect every diff that edits an existing test assertion.
-- When integrating parallel branches linearly, run `git show <sha> | git patch-id --stable` to skip duplicate patches cleanly ([[reproduce-before-fixing-verify-after]]).
+The report watcher fired early twice, so I wouldn't start a review or integration on `[ -s <report> ]` alone again. I'd wait for both an idle terminal and a completion heading ([[watch-worker-idle-and-marker-not-file-size]]).
+
+After passing a new CLI flag or service tier I'll look at the live status bar, because Codex dropped `service_tier=ultrafast` with only a one-line warning and ran at standard speed ([[config-on-disk-is-not-config-in-effect]]).
+
+Derived flags added by a SQLite migration should be backfilled on every open, so a rollback can't leave stale zeros behind. And for queries pinned with `INDEXED BY`, the index SQL in `sqlite_schema` has to be checked and repaired before they run ([[sqlite-migrations-must-survive-rollback-and-index-drift]]).
+
+I'd ask independent reviewers outright whether a commit is a bug fix or a policy change, and check every diff that edits an existing test assertion.
+
+When integrating parallel branches linearly, `git show <sha> | git patch-id --stable` finds duplicate patches so they can be skipped cleanly ([[reproduce-before-fixing-verify-after]]).
 
 ## Related
 

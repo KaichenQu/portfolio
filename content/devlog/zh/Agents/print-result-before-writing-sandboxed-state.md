@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-12-20
 tags: [sandbox, cli, claude-code]
+aliases: [命令什么都没输出, 沙箱里写日志报错, 先打印再写盘, 权限报错没结果]
 ---
 # 既输出结论又写状态文件的 CLI 要先打印再写盘
 

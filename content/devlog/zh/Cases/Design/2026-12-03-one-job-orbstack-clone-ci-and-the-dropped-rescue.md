@@ -2,16 +2,17 @@
 type: case-design
 date: 2026-12-03
 tags: [design, infra, ci, github-actions, self-hosted-runner, orbstack, launchd, multi-agent, review]
+aliases: [CI 省钱, 自建 CI 机器, 每个任务一台新虚拟机, 别自己造补救机制, 审查老是查出新竞态]
 status: solved
 publish: true
 ---
 # 一次一个 job 的 OrbStack 克隆 CI，与删掉的自动补救
 
-==结论：私有仓库 `▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒` 最花钱的几个 CI job 已在 2026-12-03 从 Ubicloud 搬回 owner 的 Mac mini，每个 job 跑在用完即删的 OrbStack 克隆机里。大半时间花在主控自己加的补救机制上，查过成熟项目的做法后删掉了它：现在克隆机中途死掉，服务只删机器，由 GitHub 判 job 失败，再由人在 Ubicloud 上重跑。== 这套补救前后耗掉约四小时的修复和审查。
+2026-12-03，私有仓库 `▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒` 最花钱的几个 CI job 从 Ubicloud 搬回了我自己的 Mac mini，每个 job 跑在用完即删的 OrbStack 克隆机里。需求本身很快就做完了，大半时间反而花在主控自己加的补救机制上。那套东西在克隆机中途死掉时自己取消并重跑整个 workflow run，最后整个删掉了。现在克隆机中途死掉，服务只删机器，由 GitHub 判 job 失败，再由人在 Ubicloud 上重跑。这套补救前后耗掉约四小时的修复和审查。
 
-做法：LaunchAgent（macOS 按用户登录启动的后台服务）托管的服务维持三个槽位。每个槽位注册一个一次性的 [[zh/Glossary/JIT|JIT]] runner，从停着的 OrbStack 模板克隆出机器，跑一个 job 就整台删掉。服务把空闲槽位数写进仓库变量，`ci.yml` 里的 `Pick runners` 步骤只把同仓库、人开的 [[zh/Glossary/PR|PR]] 的第一次尝试派到空闲槽位。所有重跑和推到 `main` 的提交仍走 Ubicloud。[[zh/Glossary/PR|PR]] ▒▒▒▒▒▒▒▒ 以 `▒▒▒▒▒▒▒▒▒▒▒▒` 合入，后续 ▒▒▒▒▒▒▒▒ 以 `▒▒▒▒▒▒▒▒▒▒▒▒` 合入。
+服务由 LaunchAgent（macOS 按用户登录启动的后台服务）托管，维持三个槽位。每个槽位注册一个一次性的 [[zh/Glossary/JIT|JIT]] runner，从停着的 OrbStack 模板克隆出机器，跑一个 job 就整台删掉。服务把空闲槽位数写进仓库变量，`ci.yml` 里的 `Pick runners` 步骤只把同仓库、人开的 [[zh/Glossary/PR|PR]] 的第一次尝试派到空闲槽位。所有重跑和推到 `main` 的提交仍走 Ubicloud。[[zh/Glossary/PR|PR]] ▒▒▒▒▒▒▒▒ 以 `▒▒▒▒▒▒▒▒▒▒▒▒` 合入，后续 ▒▒▒▒▒▒▒▒ 以 `▒▒▒▒▒▒▒▒▒▒▒▒` 合入。
 
-补救机制的来历：克隆机中途死掉时，服务会自己取消并重跑整个 workflow run。三轮审查每轮都在里面查出新的竞态。直到 owner 问为什么这么久，主控才去查 actions-runner-controller 这类项目怎么处理丢失的 runner，结果没有一家往 workflow run 里写东西。补救随之删除，服务重写成单写者循环。
+补救里的竞态连着三轮审查都有新的冒出来。直到我问为什么这么久，主控才去查 actions-runner-controller 这类项目怎么处理丢失的 runner，结果没有一家往 workflow run 里写东西。补救随之删掉，服务重写成单写者循环。
 
 ![第 2 到 4 轮由服务根据滞后的列表推断 job 丢失，自己取消再重跑；上线版本只删机器，由 GitHub 判 job 失败，人点重跑后落到 Ubicloud。](../../Diagrams/2026-12-03-one-job-orbstack-clone-ci-and-the-dropped-rescue.lost-job.svg)
 
@@ -29,13 +30,13 @@ publish: true
 
 更早的自建方案见 [[zh/Cases/Design/2026-10-13-mac-mini-ci-runners-in-an-isolated-orbstack-vm|在隔离的 OrbStack VM 里跑 Mac mini CI runner]] 和 [[zh/Cases/Design/2026-10-26-self-hosted-ci-on-shared-mac-mini|把停摆的 GitHub Actions 流水线搬到共享 Mac mini]]。到 12 月，它是同一台 OrbStack 机器 `ci-runner` 里的四个常驻 runner `mac-mini-r1` 到 `r4`，共用一个 `/tmp`（26 GB 的 tmpfs，`PrivateTmp=no`）、一个 Docker daemon、一个 pnpm store 和一个 pip 缓存。12/01 `/tmp` 写满，此前已经攒下 160 个没清掉的 Docker volume。
 
-owner 的条件（意译）：
+我提的条件是下面这几条（意译）。
 
 1. 给 Mac mini 留够余量，别让它卡。
 2. 每次都要清理干净，磁盘小。
 3. 只搬最省钱的 job。后来补充：如果做法最好，可以多搬一些。
 
-主控把这些条件写成交给 worker 的预算（worker 是 claude2，第二个跑 Opus 的 Claude Code 账号）：
+主控把这些条件写成预算交给 worker，worker 是 claude2，也就是第二个跑 Opus 的 Claude Code 账号。
 
 | 限制 | 数值 |
 | --- | --- |
@@ -51,23 +52,21 @@ Mac mini 配置为 18 核、48 GB 内存、460 GB 磁盘，开工时约 228 GB �
 
 ### 方案 A：常驻 runner 加清理 hook
 
-- 做法：保留 `r1` 到 `r4`，在 runner hook 里清理 `_work`、job 的临时目录及其容器和 volume，并给每个服务加 `PrivateTmp`。
-- 优点：约半天的工作量。
-- 代价：这是清理，不是隔离。Docker daemon 和包缓存仍然共用，hook 漏掉的东西照样越堆越多。GitHub 自己的清理示例挂在 job 开始的 hook 上，并提醒别在 job 结束的 hook 里做任何会打断 runner 的事。
+这个方案保留 `r1` 到 `r4`，在 runner hook 里清理 `_work`、job 的临时目录及其容器和 volume，再给每个服务加 `PrivateTmp`，大约半天就能做完。可它只能清理，做不到隔离，Docker daemon 和包缓存照样共用，hook 漏掉的东西还是越堆越多。GitHub 自己的清理示例挂在 job 开始的 hook 上，还提醒别在 job 结束的 hook 里做任何会打断 runner 的事。
 
 ### 方案 B：每个 job 一台克隆机
 
-- 做法：保留一台停着的模板机，装好工具、预热好依赖；每个槽位用 `orbctl clone` 克隆模板，启动只接一个 job 的 runner，跑完删掉克隆机。
-- 优点：跟 Ubicloud 一样，每个 job 都拿到全新的 `/tmp`、Docker daemon 和工作目录。GitHub 文档推荐这种做法："GitHub recommends implementing autoscaling with ephemeral self-hosted runners; autoscaling with persistent self-hosted runners is not recommended."（推荐用一次性自建 runner 做自动扩缩，不推荐用常驻 runner。）在 Mac mini 上每个 job 一台克隆机是常见模式（Tartelet、Cilicon、ephemerd），只是它们用的是 Tart 或 Apple 的 Virtualization 框架。
-- 代价：没有现成维护中的工具用 OrbStack 做这件事，服务得自己写。`orbctl clone` 会暂停克隆源，所以模板必须是单独一台停着的机器。OrbStack 的机器共用一个内核，官方文档说它们 "aren't a full security boundary"（算不上完整的安全边界）。商用需要 OrbStack Pro 许可。
+做法是保留一台停着的模板机，装好工具、预热好依赖，每个槽位用 `orbctl clone` 克隆它，启动只接一个 job 的 runner，跑完就删掉克隆机。好处是跟 Ubicloud 一样，每个 job 都拿到全新的 `/tmp`、Docker daemon 和工作目录。GitHub 文档推荐的也是这种，原话是 "GitHub recommends implementing autoscaling with ephemeral self-hosted runners; autoscaling with persistent self-hosted runners is not recommended."，意思是自动扩缩该用一次性的自建 runner，不推荐常驻的。在 Mac mini 上给每个 job 开一台克隆机是常见做法（Tartelet、Cilicon、ephemerd），只是它们用的是 Tart 或 Apple 的 Virtualization 框架。
+
+代价是用 OrbStack 干这件事找不到现成的、还在维护的工具，服务得自己写。`orbctl clone` 会暂停克隆源，所以模板必须单独是一台停着的机器。OrbStack 的机器共用内核，官方文档说它们 "aren't a full security boundary"，算不上完整的安全边界。商用还需要 OrbStack Pro 许可。
 
 ### 方案 C：换另一家托管服务商
 
-主控比较了 2 vCPU Linux runner 的每分钟价格。Ubicloud standard（$0.00125）本来就是最便宜的一档；Blacksmith 和 WarpBuild 是 $0.004，GitHub 自家 runner 是 $0.006。再接第三家每月只省 $4 到 $6，代价是多一个能读代码的 GitHub App。唯一值得搬的是 Claude 审查 workflow，每月约 1,958 分钟，它改用 GitHub 托管的 `ubuntu-latest` 和套餐自带的分钟数（12 月至今：原价 $0.84，实付 $0）。
+主控比较了 2 vCPU Linux runner 的每分钟价格。Ubicloud standard（$0.00125）本来就是最便宜的一档，Blacksmith 和 WarpBuild 是 $0.004，GitHub 自家 runner 是 $0.006。再接第三家每月只省 $4 到 $6，代价是多一个能读代码的 GitHub App。唯一值得搬的是 Claude 审查 workflow，每月约 1,958 分钟，它改用 GitHub 托管的 `ubuntu-latest` 和套餐自带的分钟数（12 月至今：原价 $0.84，实付 $0）。
 
 ## 决定
 
-==选方案 B，job 按省钱多少逐个分配，PostgreSQL 留在 Ubicloud。== 方案 A 保留了共用的 Docker daemon 和包缓存，`/tmp` 和 volume 的事故正出在这里。方案 C 几乎省不了钱。
+最后选了方案 B，job 按能省多少钱逐个分配，PostgreSQL 留在 Ubicloud。方案 A 保留了共用的 Docker daemon 和包缓存，`/tmp` 和 volume 的事故正是从这里出的，方案 C 又几乎省不了钱。
 
 分配顺序是 SQLite 1、2、3，`Web + Server`，`Deploy scripts`，`▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒`。只改前端的 PR 不跑 API 分片；要是整次运行一起派，偏偏在 `Web + Server` 和冒烟测试仍在 Ubicloud 上花钱的那些运行里，槽位反而闲着。
 
@@ -79,7 +78,7 @@ Mac mini 配置为 18 核、48 GB 内存、460 GB 磁盘，开工时约 228 GB �
 | 2 vCPU / 4.5 GiB，`-n 2` | SQLite 通过；PostgreSQL job 占满 4.5 GiB，用时 709 s，3 个失败 |
 | 3 vCPU / 6 GiB | 分片 182 到 184 s 通过；PostgreSQL 仍占满 6 GiB，6 个并发进程测试失败 |
 
-于是预算定为 3 个 3 vCPU / 6 GiB / 24 GiB 的槽位；PostgreSQL 的数据库放在内存里，留在 Ubicloud。
+于是预算定为 3 个 3 vCPU / 6 GiB / 24 GiB 的槽位，PostgreSQL 的数据库放在内存里，留在 Ubicloud。
 
 可分配 job 在克隆机上的耗时，对比当时 Ubicloud 的中位数（premium 机型）：
 
@@ -126,7 +125,7 @@ def machines_since(self, since, strict=True):
 | 422 | runner 正在跑 job | 保留克隆机，让它跑完 |
 | 其他 | 不确定 | 10 s 后再问 |
 
-正在删除的机器留作**墓碑**（tombstone，已发出删除、尚未确认消失的记录）：在 OrbStack 列出它已消失之前一直占着槽位，每 10 s 重发一次删除。所以删除失败也绝不会让第四台机器起来。模板构建，以及任何不是已登记、已停止模板的 `▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒-*` 机器，同样占着槽位直到消失。忙碌的槽位只由 30 分钟的看门狗结束（派来的 job 里最长的 `timeout-minutes` 是 25，再加 5）。
+正在删除的机器留作墓碑（tombstone，已发出删除、尚未确认消失的记录）：在 OrbStack 列出它已消失之前一直占着槽位，每 10 s 重发一次删除。所以删除失败也绝不会让第四台机器起来。模板构建，以及任何不是已登记、已停止模板的 `▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒-*` 机器，同样占着槽位直到消失。忙碌的槽位只由 30 分钟的看门狗结束（派来的 job 里最长的 `timeout-minutes` 是 25，再加 5）。
 
 ## 数据流
 
@@ -177,11 +176,11 @@ idle: unhealthy host, registration offline or missing in two polls, machine stop
 | 06:37 | 三份调研报告交回 |
 | 06:39 | 决定：删掉补救，把服务重写成单写者循环 |
 
-主控对「为什么这么久」的回答是：第 1 轮两小时就完成了需求，之后的四小时都花在自己加的补救上，而它低估了这套补救的复杂度。
+我问为什么这么久，主控的回答是第 1 轮两小时就把需求做完了，之后的四小时都花在它自己加的补救上，而它低估了这套补救有多复杂。
 
 ### 成熟项目的做法
 
-06:27 三路问题同时发出：一个带网页搜索的 Codex 会话查成熟项目怎么处理中途死掉的 runner；一个 agy（Gemini）会话查自建与托管 runner 之间怎么回退；一个 Claude 子代理查这类守护进程的结构。答案：
+06:27 三路问题同时发了出去，带网页搜索的 Codex 会话查成熟项目怎么处理中途死掉的 runner，agy（Gemini）会话查自建和托管 runner 之间怎么回退，还有个 Claude 子代理查这类守护进程的结构。
 
 | 来源 | 行为 |
 | --- | --- |
@@ -204,15 +203,17 @@ def test_source_never_writes_to_a_workflow_run(self):
         self.assertIsNone(re.search(endpoint, source, re.IGNORECASE), endpoint)
 ```
 
-克隆机中途死掉时，服务记一行 `lost job ... on runner ...` 并删掉机器，墓碑占住槽位。GitHub 判 job 失败，人点 **Re-run failed jobs**（`gh run rerun <run-id> --failed`），第 2 次尝试过不了 `runs-on` 的判断，落到 Ubicloud 上跑。运行 `▒▒▒▒▒▒▒▒▒▒▒▒` 的实测：SQLite (2) 的克隆机在 07:27:49Z 停掉，GitHub 在 07:37:35Z 判 job 失败（9 分 41 秒后），07:40:37Z 发起的重跑在 07:40:59Z 于 `ubicloud-standard-4` 上开始，07:46:45Z 通过。
+克隆机中途死掉时，服务记一行 `lost job ... on runner ...` 并删掉机器，墓碑占住槽位。GitHub 判 job 失败，人点 Re-run failed jobs（`gh run rerun <run-id> --failed`），第 2 次尝试过不了 `runs-on` 的判断，落到 Ubicloud 上跑。运行 `▒▒▒▒▒▒▒▒▒▒▒▒` 的实测：SQLite (2) 的克隆机在 07:27:49Z 停掉，GitHub 在 07:37:35Z 判 job 失败（9 分 41 秒后），07:40:37Z 发起的重跑在 07:40:59Z 于 `ubicloud-standard-4` 上开始，07:46:45Z 通过。
 
-owner 这次的要求已成为常设规则：一出问题就查成熟项目怎么解决，调研和手头工作并行。见 [[zh/Agents/look-up-prior-art-before-designing-job-recovery|设计任务恢复机制前先查成熟做法]]。
+我这次提的要求现在成了常设规则，一出问题就去查成熟项目怎么解决，调研和手头工作并行。见 [[zh/Agents/look-up-prior-art-before-designing-job-recovery|设计任务恢复机制前先查成熟做法]]。
 
 ## 跑起来才发现
 
-- **launchd 的停止期限。** 三个槽位空闲时，`launchctl bootout` 在 60 s 时 SIGKILL 了进程，尽管 plist 把 `ExitTimeOut` 设成 300。这是 2026-12-03 在这台主机上观察到的，没找到 Apple 的相关文档。现在停止时只尝试撤回通告，收到信号后 40 s 内退出。所有克隆机留给下次启动、`sweep` 或 `uninstall` 处理。撤回没送到 GitHub 的话，最后一次通告在发布后最多 105 s 内仍然有效（75 s 加 30 s 偏差容忍）。
-- **runner 随会话一起死。** 启动命令一返回，OrbStack 就结束该会话的进程组，后台启动的 runner 跟着结束。现在用 `setsid -f` 把 runner 脱离出来，输出写进克隆机里的 `~/runner.log`，等第一行写出后才返回。服务跟读这个文件，重启后从头重放，所以重启不会打断在跑的 job。
-- **克隆慢让主机看起来不健康。** 第 7 轮推送前检查发现，克隆耗时超过约 50 s 会让主机显得不健康，这个 bug 从第 5 轮就在。合并前补了测试修掉。
+头一个问题出在 launchd 的停止期限上。三个槽位空闲时，`launchctl bootout` 到 60 s 就 SIGKILL 了进程，可 plist 里 `ExitTimeOut` 设的是 300。这是 2026-12-03 在这台主机上观察到的，没找到 Apple 的相关文档。现在停止时只尝试撤回通告，收到信号后 40 s 内退出，所有克隆机都留给下次启动、`sweep` 或 `uninstall` 处理。要是撤回没送到 GitHub，最后一次通告在发布后最多 105 s 内仍然有效（75 s 加 30 s 偏差容忍）。
+
+第二个是 runner 会随会话一起死。启动命令一返回，OrbStack 就结束那个会话的进程组，后台启动的 runner 跟着没了。现在用 `setsid -f` 让 runner 脱离出来，输出写进克隆机里的 `~/runner.log`，等第一行写出来才返回。服务跟读这个文件，重启后从头重放，所以重启不会打断在跑的 job。
+
+第三个是克隆慢会让主机看起来不健康。第 7 轮推送前检查发现，克隆耗时超过约 50 s 主机就显得不健康，这个 bug 从第 5 轮起就在，合并前补了测试修掉。
 
 线上场景（UTC，12/03）。前四个跑在第 5 轮重写后的代码上，两次重装分别是第 6、7 轮：
 
@@ -248,7 +249,7 @@ owner 这次的要求已成为常设规则：一出问题就查成熟项目怎�
 | 加固（日志行数上限、线程启动失败、`0600` 日志文件、按槽位记账、`sweep` 自检等） | 10 | 后续 ▒▒▒▒▒▒▒▒ |
 | 接受 | 9 | 写进 ▒▒▒▒▒▒▒▒ 的风险一节 |
 
-接受的条目包括：停止后留下的克隆机要等下次启动才清；JIT 配置在客机的进程参数里可见（这是 GitHub 自己的 `run.sh --jitconfig` 接口，一次性，用完机器就删）；job 在自己的克隆机里有 root 权限；机器没了 30 分钟后 GitHub 仍报忙碌的注册，服务放弃处理；接管 job 时忙碌看门狗重新计时；万一账号丢了权限，404 会当成「已删除」。接受的门槛按最坏情况定：剩下的问题最多让人把一个 job 重跑到 Ubicloud，或者让最多三台克隆机和两个模板在磁盘上留到下次启动；一条 `launchctl bootout` 能让新运行在 105 s 内回到 Ubicloud。第 6 轮的线上验证缩减到一次重装和一次正常 PR 运行。
+接受的条目里，有停止后留下的克隆机要等下次启动才清，有 JIT 配置在客机的进程参数里看得到（这是 GitHub 自己的 `run.sh --jitconfig` 接口，一次性，用完机器就删）。另外 job 在自己的克隆机里有 root 权限，机器没了 30 分钟后 GitHub 还报忙碌的注册，服务就放弃处理，接管 job 时忙碌看门狗会重新计时，万一账号丢了权限，404 会当成「已删除」。接受的门槛是按最坏情况定的，剩下的问题最多让人把一个 job 重跑到 Ubicloud，或者让最多三台克隆机和两个模板在磁盘上留到下次启动；一条 `launchctl bootout` 能让新运行在 105 s 内回到 Ubicloud。第 6 轮的线上验证缩减到一次重装和一次正常 PR 运行。
 
 ### 限定范围的复查
 
@@ -295,21 +296,27 @@ bash deploy/ci-mini/install.sh uninstall                                        
 
 ## 范围之外（YAGNI）
 
-- **自动恢复丢失或排队中的 job。** 丢失的 job 由人重跑；主机关着时排队的 job 先取消再重跑。两者都落到 Ubicloud。
-- **PostgreSQL 上克隆机。** 它的内存数据库在 6 GiB 里放不下。
-- **推到 `main` 的提交、重跑、bot 和 fork 发起的 PR。** 都留在 Ubicloud。仓库是私有的，fork workflow 在仓库和组织两级都已禁用。
-- **第三家 CI 服务商。** 每月只省 $4 到 $6。
-- **删除 `scripts/run-in-private-netns.sh`。** CI 已经不调它。触发条件：合入后两周内，克隆机上的冒烟测试没出过 `ERR_NETWORK_CHANGED`。
+- 丢失或排队中的 job 不做自动恢复。丢失的 job 由人重跑，主机关着时排队的 job 先取消再重跑，两种都落到 Ubicloud。
+- PostgreSQL 不上克隆机，它的内存数据库在 6 GiB 里放不下。
+- 推到 `main` 的提交、重跑、bot 和 fork 发起的 PR 都留在 Ubicloud。仓库是私有的，fork workflow 在仓库和组织两级都已禁用。
+- 第三家 CI 服务商不接，每月只省 $4 到 $6。
+- `scripts/run-in-private-netns.sh` 我还没删，虽然 CI 已经不调它。删它的触发条件是合入后两周内，克隆机上的冒烟测试没出过 `ERR_NETWORK_CHANGED`。
 
 ## 经验与小技巧
 
-- 要往别人的系统里写东西（这里是 workflow run）做恢复之前，先查这个领域的成熟项目怎么做。这次它们全都把 job 结果留给 GitHub。[[zh/Agents/look-up-prior-art-before-designing-job-recovery|设计任务恢复机制前先查成熟做法]]
-- 审查一直查出新 bug 时，把意见分流一次（现在修、后续修、写明风险后接受），下一轮审查改成封闭清单。[[zh/Techniques/triage-review-findings-then-recheck-a-closed-list|审查意见先分流，再按封闭清单复查]]
-- 测试夹具关掉一条后台路径，也就关掉了那条路径里的 bug。[[zh/Agents/test-fixture-must-not-suppress-the-path-under-test|测试夹具不能关掉被测路径]]
-- 直接问权威来源，别从滞后的列表里推断：对 runner 注册发一次 `DELETE`，就能得到「空闲且已删」或「忙碌」。
-- 正在删除的资源在确认消失之前一直占着槽位；删除失败不能给新资源腾出位置。
-- 已经读过通告的 workflow，在槽位撤下后仍可能把 job 派过来。撤下的槽位要在整个窗口内继续服务：通告有效期、时钟偏差和排队时间。
-- 在 launchd 下，不管 `ExitTimeOut` 写多少，这台主机上的停止路径都按 60 s 设计（[[zh/Techniques/config-on-disk-is-not-config-in-effect|磁盘上的配置与实际生效的配置]]）。
+下次要做恢复机制，而它会往别人的系统里写东西（这里是 workflow run），我会先查这个领域的成熟项目怎么做，这次它们全都把 job 结果留给 GitHub。见 [[zh/Agents/look-up-prior-art-before-designing-job-recovery|设计任务恢复机制前先查成熟做法]]。
+
+审查一轮轮地查出新 bug 时，应该停下来把意见分流一次，现在修、后续修、写明风险后接受，下一轮审查改成封闭清单。见 [[zh/Techniques/triage-review-findings-then-recheck-a-closed-list|审查意见先分流，再按封闭清单复查]]。
+
+测试夹具关掉了后台路径，也就把那条路径里的 bug 一起藏起来了。见 [[zh/Agents/test-fixture-must-not-suppress-the-path-under-test|测试夹具不能关掉被测路径]]。
+
+能直接问权威来源就别从滞后的列表里推断，对 runner 注册发一次 `DELETE`，就能知道它是「空闲且已删」还是「忙碌」。
+
+正在删除的资源在确认消失之前要一直占着槽位，删除失败了也不能给新资源腾位置。
+
+已经读过通告的 workflow，在槽位撤下之后仍可能把 job 派过来，所以撤下的槽位要把整个窗口服务完，也就是通告有效期、时钟偏差和排队时间。
+
+在 launchd 下，不管 `ExitTimeOut` 写多少，这台主机上的停止路径都要按 60 s 设计（[[zh/Techniques/config-on-disk-is-not-config-in-effect|磁盘上的配置与实际生效的配置]]）。
 
 ## 相关
 

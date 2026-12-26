@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-09-03
 tags: [network, ci-cd, deploy]
+aliases: [download link expires midway, resume request refused, Azure SAS 10 minutes, GitHub artifact download times out]
 ---
 # Read a signed URL's expiry before designing retry, resume, or a longer deadline
 

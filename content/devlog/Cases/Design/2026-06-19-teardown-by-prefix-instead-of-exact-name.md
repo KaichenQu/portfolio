@@ -2,24 +2,27 @@
 type: case-design
 date: 2026-06-19
 tags: [design, aws, infra]
+aliases: [delete aws resources by name prefix, random suffix on IAM role, role not found during cleanup, lambda cleanup script, protect service-linked roles]
 status: solved
 publish: true
 ---
 # Teardown: deleting by prefix instead of by exact name
 
-The CS6620 teardown script cleans up the AWS resources this assignment creates: Lambda functions, IAM roles, layers, and a REST API. It originally deleted them one at a time, by the full names hardcoded in `config.py`.
+My CS6620 assignment creates Lambda functions, IAM roles, layers and a REST API in AWS, and a teardown script cleans them up. At first it deleted them one at a time by the full names hardcoded in `config.py`. Then a cleanup run failed with `Role not found: cs6620-a2-size-tracking-role`, although the function itself deleted fine.
+
+It turned out that AWS had added a random suffix to the role name, so a hardcoded full name could never match it, and I changed the script to delete by prefix.
 
 ## Background and constraints
 
-The trigger was a failed run. Teardown reported `Role not found: cs6620-a2-size-tracking-role`, yet the function itself deleted fine. Checking the real account:
+The next step was to check what the account actually had:
 
 ```bash
 aws iam list-roles --profile admin --query "Roles[].RoleName" --output text
 ```
 
-The actual role name is `cs6620-a2-size-tracking-role-l9kbz5d9` — ==AWS appended a random suffix to the role, so a teardown that hardcodes the full name can never match it.==
+The role is really called `cs6620-a2-size-tracking-role-l9kbz5d9`, and that last part is what AWS appended.
 
-Constraints:
+I had a few constraints for the change:
 
 - Cleanup must still work after a rename ("whatever I name it, it gets deleted").
 - Never touch AWS's own service-linked roles (the five `AWSServiceRoleFor*`).
@@ -29,31 +32,27 @@ Constraints:
 
 ### Option A: keep exact names, but list and fuzzy-match before teardown
 
-- Approach: list every role in the account, delete anything whose name contains the assignment name.
-- Upside: small change.
-- Cost: "contains" matching is far too wide and easy to over-delete; the logic ends up scattered.
+One way was to keep the full names, list every role in the account before teardown, and delete anything whose name contains the assignment name. It's a small change, but "contains" matches far too much, so it's easy to over-delete, and the logic ends up scattered.
 
 ### Option B: prefix matching (chosen)
 
-- Approach: define `RESOURCE_PREFIX = 'cs6620-a2'` and delete every function, role, layer, and API whose name starts with it, whatever random suffix AWS tacked on.
-- Upside: immune to random suffixes; as long as every resource is created with that prefix, deploy and teardown line up by construction; the decision lives in one place.
-- Cost: too short a prefix can catch unrelated resources, so it needs an allowlist protecting the default resources.
+The other way was to define `RESOURCE_PREFIX = 'cs6620-a2'` and delete every function, role, layer and API whose name starts with it, whatever AWS tacked on at the end. As long as every resource is created with that prefix, deploy and teardown line up, and the decision lives in one place. The catch is that a prefix that's too short can sweep up unrelated resources, so it needs an allowlist to protect the default ones.
 
 ## Decision
 
-**Option B.** The root cause is AWS's random suffix, and prefix matching addresses exactly that; and "delete cleanly under any name I choose" is, at bottom, a request to relax matching down to the prefix.
+I picked Option B, because the trouble came from AWS's random suffix and prefix matching deals with exactly that. What I wanted was to "delete cleanly under any name I choose", and relaxing the match down to the prefix is enough for it.
 
 ![Deploy and teardown share a resource prefix so a generated role suffix survives name matching, with service-linked roles excluded from deletion.](../../Diagrams/2026-06-19-teardown-by-prefix-instead-of-exact-name.deletion-boundary.svg)
 
-Two safety boundaries:
+I limited what it can delete in two ways:
 
-1. Only delete resources starting with the given prefix. `str.startswith` accepts a tuple, so when assignment1's leftovers (prefix `size-tracking-lambda-`) later needed cleaning too, adding one more prefix to the tuple was enough — no logic change.
-2. Always skip service-linked roles, the ones whose path is `/aws-service-role/`, so AWS's built-in roles are never touched.
+1. It only deletes resources that start with the given prefix. `str.startswith` accepts a tuple, so when assignment1's leftovers (prefix `size-tracking-lambda-`) later needed cleaning too, adding one more prefix to the tuple was enough and the logic didn't change.
+2. It always skips service-linked roles, the ones whose path is `/aws-service-role/`, so AWS's built-in roles are never touched.
 
 ## Module split
 
-- `config.py`: the single source of names, with `RESOURCE_PREFIX` added. Deploy and teardown both read only from here, so a rename is a one-place edit.
-- `teardown_lambdas.py`: enumerates and deletes the four resource kinds by prefix. Deleting a role first detaches its attached policies and removes its inline policies, since AWS refuses the delete otherwise. Enumeration goes through a paginator so nothing past the first page is missed.
+- `config.py` is the only source of names, and it now has `RESOURCE_PREFIX`. Deploy and teardown both read from it, so a rename is a one-place edit.
+- `teardown_lambdas.py` lists the four resource kinds and deletes by prefix. Before deleting a role it detaches the attached policies and removes the inline ones, because AWS refuses the delete otherwise. The listing goes through a paginator so nothing past the first page is missed.
 
 ## Data flow
 
@@ -61,14 +60,17 @@ Two safety boundaries:
 
 ## Not done (YAGNI)
 
-No configurable "matching rule engine", no regexes. A prefix plus one service-linked allowlist covers the requirement, and extra abstraction would only cost reading effort.
+I didn't build a configurable "matching rule engine" and didn't use regexes. A prefix plus an allowlist for service-linked roles covers what I need, and another layer of abstraction would only make the code harder to read.
 
 ## Lessons and tricks
 
-- **When names are generated by the platform and may carry a random suffix, match on the stable prefix, not the full name.**
-- **Bulk deletion needs one hard boundary stating what must never be deleted** (here, service-linked roles), and that boundary should be explicit and readable rather than relying on the prefix happening not to match.
-- **Give deploy and teardown one shared source of names** (`config.py`), which kills "what got created and what gets deleted don't line up" at the source. This is what [[drawing-module-boundaries]] calls grouping by reason to change.
-- Enumerate cloud resources with the SDK's paginator; never assume one page holds everything.
+What caught me was matching a full name against a name the platform generates. Such names may carry a random suffix, so next time I'll match on the stable prefix.
+
+In a bulk delete script I'll write down explicitly what must never be deleted (here, service-linked roles), so a reader sees it at once and I'm not relying on the prefix happening not to match.
+
+Deploy and teardown both take their names from `config.py`, so what gets created and what gets deleted can't drift apart. This is what [[drawing-module-boundaries]] calls grouping by reason to change.
+
+When listing cloud resources I'll use the SDK's paginator and not assume one page holds everything.
 
 ## Related
 

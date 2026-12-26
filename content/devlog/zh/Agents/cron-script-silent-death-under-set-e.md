@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-07-07
 tags: [shell, cron, macos]
+aliases: [定时任务没触发, cron 脚本悄悄挂了, stderr 没人看, cron 里拿不到钥匙串]
 ---
 # `set -e` 下 cron 脚本的管道容错和 stderr 日志
 

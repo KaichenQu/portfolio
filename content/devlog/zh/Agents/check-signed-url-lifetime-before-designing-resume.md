@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-09-03
 tags: [network, ci-cd, deploy]
+aliases: [签名链接过期, 续传被拒绝, 大文件下载超时, 部署下载产物失败]
 publish: true
 ---
 # 签名 URL 的有效期与下载重试

@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-07-25
 tags: [config, context-engineering, claude-code]
+aliases: [精简 CLAUDE.md, 删配置前查有没有副本, 瘦身常驻上下文, 差点删掉唯一一份]
 ---
 # 常驻指令文件中的唯一副本
 

@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-12-01
 tags: [multi-agent, orca, shell, automation]
+aliases: [子代理没写完就读了, 等报告误触发, 怎么判断任务跑完, 报告还有占位符]
 ---
 # 守候子代理报告要看终端空闲与结束标记
 

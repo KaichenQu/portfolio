@@ -2,6 +2,7 @@
 type: case-design
 date: 2026-07-25
 tags: [design, infra, claude-code, context-engineering]
+aliases: [shrink CLAUDE.md, too much context every session, dedupe instructions against system prompt, import loads whole file, context engineering cleanup]
 status: solved
 publish: true
 ---
@@ -9,50 +10,46 @@ publish: true
 
 ## Background and constraints
 
-Anthropic's 2026-07-24 post [The new rules of context engineering for Claude 5 generation models](https://claude.com/blog/the-new-rules-of-context-engineering-for-claude-5-generation-models) carries one hard number: **deleting more than 80% of the Claude Code system prompt for higher-tier models produced no measurable performance drop**. Three of its five shifts bear directly on local configuration: rules become judgement, delete duplication, disclose progressively.
+I wanted to trim my CLAUDE.md after reading Anthropic's 2026-07-24 post [The new rules of context engineering for Claude 5 generation models](https://claude.com/blog/the-new-rules-of-context-engineering-for-claude-5-generation-models), which carries one hard number: deleting more than 80% of the Claude Code system prompt for higher-tier models produced no measurable performance drop. Three of its five shifts bear directly on my local setup. They're turning rules into judgement, deleting duplication and disclosing things progressively.
 
-The official memory docs give a different and more concrete metric:
+In the end I didn't cut to that number. I deleted only four items that duplicated the harness (the program wrapped around the model, here Claude Code, which ships its own system prompt), and I took the part of `AGENTS.md` that only matters inside this vault out of the global import. I almost lost a workflow that was written nowhere but in `AGENTS.md`, so I moved it into `/devlog` before touching the import.
+
+The official memory docs give a different and more concrete target:
 
 > **Size: target under 200 lines per CLAUDE.md file.** Longer files consume more context and **reduce adherence**.
 
-Measured load per session: 183 lines / 11 KB. That is `~/.claude/CLAUDE.md` at 90 lines, plus `RTK.md` at 27, plus `DevLog/AGENTS.md` at 66. The latter two arrive through `@` imports, and the docs state explicitly that imported files enter the context at startup — splitting files saves no context by itself.
+I measured what each session loads, and it was 183 lines / 11 KB. That's `~/.claude/CLAUDE.md` at 90 lines, `RTK.md` at 27 and `DevLog/AGENTS.md` at 66. The latter two arrive through `@` imports, and the docs say plainly that imported files enter the context at startup, so splitting files doesn't save any context by itself.
 
-Two hard constraints:
+There were two hard constraints:
 
-- **No single file exceeds 200 lines**, so nothing here is over the official limit. The blog's 80% figure describes Claude Code's own system prompt, not a user's CLAUDE.md, and the number does not transfer.
-- `AGENTS.md` is a deliberately designed **cross-tool entry point** (Cursor, Codex, and Copilot read that filename by convention). It cannot be dissolved to save context.
+- No single file exceeds 200 lines, so nothing here was over the official limit. The blog's 80% figure is about Claude Code's own system prompt, and it doesn't transfer to a user's CLAUDE.md.
+- `AGENTS.md` is a cross-tool entry point I designed on purpose, since Cursor, Codex and Copilot read that filename by convention. I couldn't dissolve it to save context.
 
 ## Options considered
 
 ### Option A: cut 80% across the board
 
-- Approach: reduce CLAUDE.md to roughly 30 lines, keeping only the purely personal parts — language preference, git format, DevLog trigger.
-- Upside: maximum savings.
-- Cost: it deletes things the docs **explicitly recommend keeping**. Checking first showed that the eight anti-verbosity rules in Response style are precisely Anthropic's recommended countermeasure for Opus 5. From `prompting-claude-opus-5`:
+This would have shrunk CLAUDE.md to roughly 30 lines, keeping only the purely personal parts, which are the language preference, the git format and the DevLog trigger. It saves the most, but it deletes things the docs explicitly recommend keeping. I checked before touching anything, and the eight anti-verbosity rules in Response style turned out to be exactly what Anthropic recommends as the countermeasure for Opus 5. From `prompting-claude-opus-5`:
 
-  > The effort parameter controls how much the model **thinks** rather than how much it **says**: lowering effort can reduce thinking volume without reliably shortening the visible response. To control response length, prompt for it explicitly.
+> The effort parameter controls how much the model **thinks** rather than how much it **says**: lowering effort can reduce thinking volume without reliably shortening the visible response. To control response length, prompt for it explicitly.
 
-  Verbosity in this model generation can only be suppressed by prompting; `effort` will not move it. Cutting those rules is self-harm.
+With this model generation only prompting can hold down the length of a response, and `effort` won't move it, so cutting those rules would have worked against me.
 
 ### Option B: delete only what duplicates the harness
 
-- Approach: compare CLAUDE.md line by line against the current system prompt, and delete only what the built-ins already cover.
-- Upside: evidence-based, no collateral damage. The docs state that redundant and conflicting instructions **reduce adherence**, not merely cost tokens, so deduplication buys more than a smaller line count.
-- Cost: saves little.
+Here I'd compare CLAUDE.md line by line against the current system prompt and delete only what the built-ins already cover. It rests on evidence and causes no collateral damage, and the docs say redundant and conflicting instructions reduce adherence, so removing duplicates buys more than a smaller line count. The catch is that it saves little.
 
 ### Option C: B, plus lifting the non-global content out of the global import
 
-- Approach: on top of B, deal with the 66 lines of `AGENTS.md`. Its first 27 lines are vault metadata (what this vault is, what `Agents/` is for, the workflow for writing a lesson), useful only while working inside the DevLog repo; the remaining 39 lines are the 8-entry lesson index, useful everywhere.
-- Upside: those 27 lines are pure noise in 95% of sessions, so removing them is the most concrete win available.
-- Cost: it requires changing the vault structure, and `@` imports are all-or-nothing — half a file cannot be imported.
+On top of B, this deals with the 66 lines of `AGENTS.md`. The first 27 describe the vault (what it is, what `Agents/` is for, how to write a lesson) and are only useful while working inside the DevLog repo. The other 39 are the 8-entry lesson index, which is useful everywhere. Those 27 lines are pure noise in 95% of sessions, so moving them out is the most concrete win available. The price is changing the vault's structure, because an `@` import is all or nothing and can't pull in half a file.
 
 ## Decision
 
-Option C.
+I went with option C.
 
-**A was rejected, and the constraint that rejected it was "officially recommended"** — an 80% cut deletes things Anthropic itself tells you to keep. That was recovered by checking rather than assuming: reading `prompting-claude-opus-5` first confirmed Response style should stay, and reading the Fable 5 migration guide afterwards showed that the two remaining Code style rules (no error handling for impossible scenarios, no abstractions for one-time operations) are near-verbatim restatements of the officially recommended prompt, so those stay too.
+I rejected A because of what's officially recommended: an 80% cut deletes things Anthropic itself tells you to keep. I only knew that because I checked. Reading `prompting-claude-opus-5` confirmed that Response style should stay, and then the Fable 5 migration guide showed that the two remaining Code style rules (no error handling for impossible scenarios, no abstractions for one-time operations) are near-verbatim restatements of the recommended prompt, so those stayed too.
 
-In the end only four items were deleted from CLAUDE.md, each with an identifiable counterpart in the harness:
+In the end only four items came out of CLAUDE.md, and each has a counterpart I could point to in the harness:
 
 | Deleted | Covered by |
 |---|---|
@@ -61,11 +58,11 @@ In the end only four items were deleted from CLAUDE.md, each with an identifiabl
 | `Don't add features beyond what was asked` | The harness's entire `# Delivering work` section |
 | The writing conventions in the DevLog section (emoji / timeline / Glossary) | `/devlog` lines 25, 28, and 38-41, verbatim |
 
-One further item was rewritten rather than deleted. It used to read "never add double-check instructions"; it now reads "strip verification scaffolding when you find it". The Opus 5 guide's own wording is `**Delete** verification instructions`, so turning a deletion instruction into a new prohibition points the wrong way.
+One more item I rewrote and didn't delete. It used to read "never add double-check instructions", and it now reads "strip verification scaffolding when you find it". The Opus 5 guide's own wording is `**Delete** verification instructions`, so turning an instruction to delete into a new prohibition would point the wrong way.
 
 ## Module split
 
-`AGENTS.md` splits into two files, one responsibility each:
+`AGENTS.md` splits into two files with one responsibility each:
 
 ```mermaid
 flowchart LR
@@ -79,24 +76,24 @@ flowchart LR
     end
 ```
 
-- `AGENTS.md` (31 lines): keeps the full cross-tool entry-point role; the Index section becomes one sentence pointing at `Agents/INDEX.md`.
-- `Agents/INDEX.md` (47 lines): the 8-entry lesson index, living in the same directory as the lesson files, with links rewritten as same-level relative paths (Obsidian still resolves them).
-- `~/.claude/CLAUDE.md`: the import switches from `AGENTS.md` to `Agents/INDEX.md`.
-- `/devlog` gains a step 7, absorbing the Agents/ workflow from the old `AGENTS.md`.
+- `AGENTS.md` (31 lines) keeps its whole job as the cross-tool entry point, and the Index section becomes one sentence pointing at `Agents/INDEX.md`.
+- `Agents/INDEX.md` (47 lines) holds only the 8-entry lesson index. It lives in the same directory as the lesson files, with links rewritten as same-level relative paths, which Obsidian still resolves.
+- The import in `~/.claude/CLAUDE.md` switches from `AGENTS.md` to `Agents/INDEX.md`.
+- `/devlog` gains a step 7 that takes over the Agents/ workflow from the old `AGENTS.md`.
 
-Net effect: always-resident content drops from 183 lines to 150.
+Always-resident content drops from 183 lines to 150.
 
 ## Data flow
 
-The interesting part is the hop that was almost missed. The original plan was to drop `AGENTS.md` from the global import directly; a quick read of `/devlog` beforehand showed that its steps 1 through 7 **never mention `Agents/` at all** — the "distil an English lesson after writing a case" workflow existed only at `AGENTS.md:22-26`.
+The interesting part is the hop I almost missed. My plan was to drop `AGENTS.md` from the global import directly, but I glanced through `/devlog` first and saw that its steps 1 through 7 never mention `Agents/` at all. The workflow of distilling an English lesson after writing a case existed only at `AGENTS.md:22-26`.
 
-Following the original plan would have produced no error of any kind. `Agents/` would simply never grow another file again, and that might not surface for weeks.
+Following the plan wouldn't have produced any error. `Agents/` would just never have grown another file, and that might not have surfaced for weeks.
 
-So the order was inverted: move the workflow into `/devlog` as step 7 first, then touch the import. It reads better in its new home anyway, since it describes what happens after `/devlog` finishes and never belonged in an always-resident file. This is exactly what the memory docs say:
+So I swapped the order, moving the workflow into `/devlog` as step 7 first and changing the import afterwards. It reads better in its new home anyway, because it describes what happens after `/devlog` finishes and never belonged in an always-resident file. The memory docs say exactly this:
 
 > If an entry is a **multi-step procedure** or only matters for one part of the codebase, move it to a **skill** or a path-scoped rule instead.
 
-A completeness check afterwards confirmed 8/8 links reachable and no orphaned lessons:
+A completeness check afterwards showed all 8/8 links reachable and no orphaned lessons:
 
 ```bash
 for f in Agents/*.md; do b=$(basename "$f"); [ "$b" = "INDEX.md" ] && continue
@@ -105,15 +102,19 @@ for f in Agents/*.md; do b=$(basename "$f"); [ "$b" = "INDEX.md" ] && continue
 
 ## Not done (YAGNI)
 
-- **The lesson summaries were not compressed.** Three to five lines each looks long, but they are **preventive triggers**: reading the summary is already receiving the lesson, with no need to open the file. Compressing one to a bare title ("grep anchor vs ls trailing slash") destroys that trigger — you would never realise the file was worth opening. Forty-seven lines of dense, personally earned mistakes is good context spend; 27 lines of "what this vault is" is not.
-- **No `DevLog/CLAUDE.md` was created.** The official pattern is a file containing nothing but `@AGENTS.md` so it auto-loads inside the vault. But the vast majority of `/devlog` invocations happen in sessions rooted in **other projects**, where that file never loads at all — creating it would be decoration.
-- **`~/.claude/rules/` with `paths` frontmatter was not used.** Only 5 of the 8 lessons can be scoped by path (chezmoi / hooks / shell / React / CSS); the other 3 (`git add` pathspec, grep anchors, MCP config location) trigger on **topic** rather than path, and path-scoping does not fit them. Introducing a symlink-plus-frontmatter mechanism to save a few hundred tokens does not pay.
+I didn't compress the lesson summaries. Three to five lines each looks long, but they're preventive triggers, and by reading one you've already got the lesson without opening the file. Squeezed down to a bare title ("grep anchor vs ls trailing slash"), it would lose that, since you'd never realise the file was worth opening. Forty-seven dense lines of mistakes I made myself are a good use of context, and 27 lines about what this vault is aren't.
+
+I didn't create a `DevLog/CLAUDE.md` either. The official pattern is a file containing nothing but `@AGENTS.md`, so that it loads automatically inside the vault. But most `/devlog` calls happen in sessions rooted in other projects, where that file never loads, so it would be decoration.
+
+I also left out `~/.claude/rules/` with `paths` frontmatter. Only 5 of the 8 lessons can be scoped by path (chezmoi / hooks / shell / React / CSS), and the other 3 (`git add` pathspec, grep anchors, MCP config location) are triggered by topic, which path scoping doesn't fit. Bringing in a symlink-plus-frontmatter mechanism to save a few hundred tokens doesn't pay.
 
 ## Lessons and tricks
 
-- ==Before moving structure, grep for a second copy of whatever you are moving; anything that exists in exactly one place disappears silently when relocated.== Three of the four deletions here were made only after confirming a verbatim copy existed in the harness or a skill. The Agents/ workflow was the sole copy — and the only difference was one extra `Read` before touching anything. Distilled into [[trimming-config-files-needs-a-sole-copy-check]].
-- **Check what an official number is a number about.** "Delete 80%" and "under 200 lines" describe two different subjects (Claude Code's own system prompt vs a user's CLAUDE.md); applying one to the other produces bad deletion decisions. Read docs together with their publication date and their intended subject.
-- **Deduplication buys more than tokens.** The official claim is that redundant and conflicting instructions reduce adherence, so three synonymous versions of "don't dispatch subagents carelessly" do not make the model more obedient — they dilute the signal.
+Before I move any structure, I'll grep for a second copy of whatever I'm moving, because something that exists in only one place disappears silently when it's relocated wrongly. I made three of these four deletions only after finding a verbatim copy in the harness or a skill. The Agents/ workflow was the sole copy, and one extra `Read` before touching anything is what saved it. The lesson is in [[trimming-config-files-needs-a-sole-copy-check]].
+
+I'll check what an official number is measuring before I apply it. "Delete 80%" is about Claude Code's own system prompt and "under 200 lines" is about a user's CLAUDE.md, and applying one to the other leads to bad deletions. So I read docs together with their publication date and what they're measuring.
+
+Removing duplicates does more than save tokens, because the official claim is that redundant and conflicting instructions reduce adherence, so three versions of "don't dispatch subagents carelessly" don't make the model any more obedient. They only dilute the signal.
 
 ## Related
 - [[2026-07-25-subagents-disabled-by-stale-subscription-cache]]

@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-12-01
 tags: [sqlite, db, migrations, backend]
+aliases: [回滚后数据不见了, 索引改了没生效, 回填只跑一次, 数据库降级再升级]
 ---
 # SQLite 迁移要扛住回滚与 INDEXED BY 定义漂移
 

@@ -2,12 +2,13 @@
 type: pattern
 date: 2026-11-09
 tags: [idempotency, recovery, frontend-state, workflow]
+aliases: [刷新页面流程断了, 多步请求怎么恢复, 先存 id 再发请求, 崩溃后接着做]
 ---
 # 下一步之前先存 id
 
-==客户端驱动多步链时，每个服务端分配的 id 都要先落进持久本地存储，再发依赖它的下一个请求。== 持久本地存储指比页面内存活得久的客户端存储，比如 `sessionStorage`。
+客户端驱动多步链的时候，每拿到一个服务端分配的 id，我都会先把它落进持久本地存储，再发依赖它的下一个请求。持久本地存储指比页面内存活得久的客户端存储，比如 `sessionStorage`。
 
-这样客户端手里的 id 就给服务端可能持有的对象划了上限。恢复还是放弃，看本地状态就能定，只有一种模糊情况要查服务端。
+这样客户端手里的 id 就给服务端可能持有的对象划了上限，恢复还是放弃，看本地状态就能定，只有一种模糊情况要查服务端。
 
 ## 适用场景
 
@@ -38,20 +39,19 @@ tags: [idempotency, recovery, frontend-state, workflow]
 
 第 k+1 步丢了回包，客户端拿不准：服务端可能已经建好对象，只是客户端没收到。
 
-放弃前，先列出服务端挂在 id_k 下面的子对象。有活着的就接回（re-bind，重新挂回这条链继续用），别直接假定一个都没有。
+放弃之前，我会先列出服务端挂在 id_k 下面的子对象，别直接假定一个都没有。有活着的就接回（re-bind），也就是重新挂回这条链继续用。
 
 ![执行响应丢失后，查已保存 Work 的子执行，就能决定接回已准备的执行还是放弃恢复。](../Diagrams/persist-id-before-next-step.abandon-check.svg)
 
 ## 注意与反例
 
-- 回包可能丢的那一步，建出来的对象必须自己不干活（草稿、`prepared` 记录）。如果建完就立刻开跑，这个上限就不再是「惰性」。
-- 父对象必须有列出子对象的接口，模糊情况才解得开。
-- 存储写入相对下一条请求必须同步（`sessionStorage`、事务），不能用 debounce（防抖）延后保存，不然下一条请求可能在 id 存好之前就发出去了。
-- [[zh/Glossary/Lease|Lease]]（租约，共享资源的限时锁）或锁冲突拿同一身份重试，绝不换新身份。
+回包可能丢的那一步，建出来的对象必须自己不干活，比如草稿或 `prepared` 记录，如果建完就立刻开跑，这个上限就不再是「惰性」了。父对象也必须有列出子对象的接口，模糊情况才解得开。
+
+存储写入相对下一条请求必须同步（`sessionStorage`、事务），不能用 debounce（防抖）延后保存，不然下一条请求可能在 id 存好之前就发出去了。遇到 [[zh/Glossary/Lease|Lease]]（租约，共享资源的限时锁）或锁冲突，拿同一身份重试，绝不换新身份。
 
 ## 来源案例
 
-- [[zh/Cases/Design/2026-11-04-structure-assistant-submit-recovery-and-abandon|2026-11-04-structure-assistant-submit-recovery-and-abandon]]：create → prepare → authorize → submit，prepare 前存 `workId`，authorize/submit 前存 `executionId`；「放弃」先列 Work 下的 execution，有活着的就接回。
+- [[zh/Cases/Design/2026-11-04-structure-assistant-submit-recovery-and-abandon|2026-11-04-structure-assistant-submit-recovery-and-abandon]]：链路是 create → prepare → authorize → submit，prepare 前存 `workId`，authorize/submit 前存 `executionId`，「放弃」时先列 Work 下的 execution，有活着的就接回。
 
 ## 相关
 

@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-11-04
 tags: [openapi, codegen, ci-cd]
+aliases: [codegen diff noise, enum values swap order, CI git diff exit-code fails]
 ---
 # Commit only the regenerated contract hunks your change explains
 

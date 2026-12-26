@@ -2,6 +2,7 @@
 type: case-design
 date: 2026-07-07
 tags: [design, infra, claude-code, chezmoi, security]
+aliases: [two claude accounts one config, symlink claude settings, hooks never fired, guard hooks reading missing env var, prune unused agents and skills]
 status: solved
 publish: true
 ---
@@ -9,16 +10,16 @@ publish: true
 
 ## Background and constraints
 
-The user asked for a full audit of the two Claude Code configurations, claude1 (`~/.claude`) and claude2 (`~/.claude-account2`), to find what should be improved. The two accounts switch `CLAUDE_CONFIG_DIR` through `.zshrc` aliases.
+I asked Claude to audit my two Claude Code configurations from top to bottom and find what should be improved. They belong to two accounts, claude1 (`~/.claude`) and claude2 (`~/.claude-account2`), which switch `CLAUDE_CONFIG_DIR` through `.zshrc` aliases. The worst finding was that two hand-written guard hooks had never fired, because they read an environment variable that doesn't exist, and the two accounts also held full copies of the config that no longer matched. The fix was to rewrite the guards and symlink claude2's shared content back to claude1's.
 
-What the audit found, by severity:
+By severity, this is what the audit found:
 
-1. **Two hand-written PreToolUse guard hooks had never once fired.** The hooks in settings.json that block `.env` writes and `rm -rf /` both read the `$CLAUDE_TOOL_INPUT` environment variable, but Claude Code does not provide that variable at all — hook input arrives only as **stdin JSON**. Empty variable, no grep match, exit 0, and ==the call passes silently, looking exactly like "nothing wrong here"==.
-2. **9 of 13 claudekit hooks had zero execution records.** `~/.claudekit/logs/hook-stats.json` had entries only for file-guard and three Stop hooks; the six PostToolUse `*-changed` hooks and three `*-project` hooks had never run, yet every edit and every stop still spawned their processes for nothing.
-3. **Split-brain state files.** `~/.claude.json` (mtime 6-25) and `~/.claude/.claude.json` (still being written that day) coexisted: alias launches used the latter, IDE and bare launches used the former, which is why the tradingview [[MCP]] was visible only inside claude1's alias sessions.
-4. **Keys rendered in plaintext into a 644 `.zshrc`.** The approach in [[2026-06-29-chezmoi-plaintext-secrets-to-age-encryption]] decrypts inline in the template with `{{ include "encrypted_secrets.sh.age" | decrypt -}}`. The ciphertext in the source repo is fine, but after apply the plaintext lands in a world-readable `.zshrc`, where any process reading that file, Claude itself included, can see it.
-5. **Both accounts held full copies, and they had already drifted.** agents/, commands/, scripts/, skills/, and CLAUDE.md each existed twice, and agents alone had 40+ files out of sync (account1 carried `model: sonnet` frontmatter, account2 had it stripped).
-6. **Every session injected descriptions for 42 agents and 73 skills.** More than a dozen of those experts (kafka, mongodb, webpack, and the like) and 12 mutually overlapping frontend "taste" skills have nothing to do with the actual projects, a Python/CV course and trading tooling. Pure context burn.
+1. Two hand-written PreToolUse guard hooks (scripts that check a tool call before it runs) had never once fired. The hooks in settings.json that block `.env` writes and `rm -rf /` both read the `$CLAUDE_TOOL_INPUT` environment variable, but Claude Code doesn't provide that variable at all, since hook input arrives only as stdin JSON. The variable was empty, so grep matched nothing, the hook exited 0, and the call went through silently, looking exactly like nothing was wrong.
+2. 9 of 13 claudekit hooks had zero execution records. `~/.claudekit/logs/hook-stats.json` had entries only for file-guard and three Stop hooks. The six PostToolUse `*-changed` hooks and three `*-project` hooks had never run any real logic, yet every edit and every stop still spawned their processes for nothing.
+3. The state file had split in two. `~/.claude.json` (mtime 6-25) and `~/.claude/.claude.json` (still being written that day) both existed, because alias launches used the latter while IDE and bare launches used the former, and that's why the tradingview [[MCP]] only showed up inside claude1's alias sessions.
+4. Keys were being rendered in plaintext into a 644 `.zshrc`. The approach from [[2026-06-29-chezmoi-plaintext-secrets-to-age-encryption]] decrypts inline in the template with `{{ include "encrypted_secrets.sh.age" | decrypt -}}`. The source repo holds ciphertext, but after apply the plaintext lands in a world-readable `.zshrc`, where any process that reads the file can see it, Claude included.
+5. Both accounts held full copies, and they had already drifted. agents/, commands/, scripts/, skills/ and CLAUDE.md each existed twice, and agents alone had 40+ files out of sync (account1 kept the `model: sonnet` frontmatter and account2 had it stripped).
+6. Every session injected descriptions for 42 agents and 73 skills. More than a dozen of those experts (kafka, mongodb, webpack and the like) and 12 overlapping frontend "taste" skills had nothing to do with what I actually work on, a Python/CV course and trading tooling, so they just burned context.
 
 ## Investigation timeline, the key hops
 
@@ -28,7 +29,7 @@ tail ~/.claude/logs/hook-debug.log
 # JSON keys: ['session_id', ..., 'tool_input', 'tool_response', ...]  ← stdin JSON
 ```
 
-A claude-code-guide subagent then checked the official docs to confirm it: `CLAUDE_TOOL_INPUT` is not among the environment variables available to a hook, and input comes only from stdin. That settled the fate of both guard hooks.
+A claude-code-guide subagent then checked the official docs, and `CLAUDE_TOOL_INPUT` really isn't among the environment variables a hook gets, so input comes only from stdin. That settled what to do with both guard hooks.
 
 ```bash
 # Dead hooks: don't guess, read the execution stats
@@ -40,36 +41,32 @@ stat -f "%Sm %N" ~/.claude.json ~/.claude/.claude.json
 # Jul  7 ... ~/.claude/.claude.json  ← alias sessions write this one
 ```
 
-The keys finding was first misread as "the migration never finished". Reading `dot_zshrc.tmpl:200` made it clear this was a designed consequence of the 6-29 approach: inline decrypt renders plaintext into the target file by construction.
+The keys finding was first misread as "the migration never finished". Reading `dot_zshrc.tmpl:200` made it clear that this is what the 6-29 approach does by design, because an inline decrypt writes plaintext into the target file.
 
 ## Candidate options for sharing config across the two accounts
 
 ### Option A: symlink account2 back to account1
 
-- Approach: replace `~/.claude-account2/{agents,commands,scripts,skills,CLAUDE.md,RTK.md}` with symlinks pointing at `~/.claude/`, and keep each settings.json separate.
-- Upside: edit once, both sides see it, zero maintenance, and there is already a working precedent inside the skills directory (a symlink pointing at `~/.agents/skills`).
-- Cost: account2 can no longer customize any of these individually, which in practice it never did.
+This replaces `~/.claude-account2/{agents,commands,scripts,skills,CLAUDE.md,RTK.md}` with symlinks pointing at `~/.claude/` and keeps each settings.json separate. One edit shows up on both sides with nothing to maintain, and the skills directory already had a precedent, a symlink pointing at `~/.agents/skills`. The cost is that account2 can't customize any of these on its own, which it never did anyway.
 
 ### Option B: put both directory trees under chezmoi templates
 
-- Upside: versioned and portable across machines.
-- Cost: every edit needs a `chezmoi apply`, per-account differences need template variables, and the maintenance cost is high; [[2026-06-29-chezmoi-platform-template-breaks-decryption]] already proved template complexity is a real cost.
+It would be versioned and portable across machines. But every edit would need a `chezmoi apply`, the differences between accounts would need template variables, and that's a lot to maintain. [[2026-06-29-chezmoi-platform-template-breaks-decryption]] had already shown that template complexity has a real cost.
 
 ### Option C: keep the copies, sync them by hand once now
 
-- Upside: the least work.
-- Cost: the drift has already happened once and will happen again.
+This is the least work, but they had already drifted once and they'd drift again.
 
 ## Decision
 
-==Option A, symlinks.== B lost on maintenance cost, C lost because it has already been disproved. The remaining decisions, all confirmed through AskUserQuestion:
+I went with option A, symlinks, since B cost too much to maintain and the drift in front of me had already ruled out C. Claude confirmed the remaining decisions with me through AskUserQuestion:
 
-- Subagent model `CLAUDE_CODE_SUBAGENT_MODEL: haiku → sonnet`. The docs confirm ==this environment variable takes priority over an agent's `model:` frontmatter==, so setting it puts every subagent on sonnet, and "keep haiku for a few agents" is not an option.
-- The 9 dead claudekit hooks get deleted outright; quality checking moves to running `/validate-and-fix` by hand.
-- Agents and skills are archived rather than deleted: agents 36 → 18 (moved to `~/.claude/agents-archive/`), skill entries 24 → 12 (the symlinks go, the source files all live in `~/.agents/skills/`).
-- The guard hooks are rewritten: `.env` protection drops down to a declarative deny rule (`Read/Edit/Write(**/.env*)`), and the `rm -rf` guard becomes `~/.claude/scripts/hooks_guard_rm.py`, which reads stdin. Its regexes are identical to the original's, and each was verified one by one against a hand-built stdin JSON payload.
-- Split-brain fix: a new `~/.zshenv` sets `export CLAUDE_CONFIG_DIR="$HOME/.claude"` globally, with the aliases overriding it as before; the old `~/.claude.json` is renamed to `.pre-unify.bak`.
-- Keys now render into a separate `~/.secrets.sh` (0600, and the filename happens to match Claude Code's default protection pattern), leaving `.zshrc` with a single `source` line. `.zshrc` itself is chmod 600.
+- Subagent model `CLAUDE_CODE_SUBAGENT_MODEL: haiku → sonnet`. The docs confirm that this environment variable takes priority over an agent's `model:` frontmatter, so once it's set every subagent runs on sonnet, and keeping haiku for a few agents isn't possible.
+- The 9 dead claudekit hooks get deleted outright, and quality checking moves to running `/validate-and-fix` by hand.
+- Agents and skills are archived, and no source file is deleted. Agents went 36 → 18 (moved to `~/.claude/agents-archive/`) and skill entries 24 → 12 (only the symlinks go, the sources are all in `~/.agents/skills/`).
+- The guard hooks are rewritten. `.env` protection becomes a declarative deny rule (`Read/Edit/Write(**/.env*)`), and the `rm -rf` guard becomes `~/.claude/scripts/hooks_guard_rm.py`, which reads stdin. Its regexes are the same as before, and each one was checked against a hand-built stdin JSON payload.
+- To fix the split state, a new `~/.zshenv` sets `export CLAUDE_CONFIG_DIR="$HOME/.claude"` globally, the aliases override it as before, and the old `~/.claude.json` is renamed to `.pre-unify.bak`.
+- Keys now render into a separate `~/.secrets.sh` (0600, and the filename happens to match Claude Code's default protection pattern), so `.zshrc` has a single `source` line. `.zshrc` itself is chmod 600.
 
 ## Config resolution after the change
 
@@ -90,23 +87,31 @@ flowchart TB
 
 ## Wrong turns
 
-- **The permission classifier blocked execution partway through.** Rewriting settings.json and creating `~/.zshenv` were classified as self-modification / persistent changes (the reasoning quoted the user's own words, "I will tell you what to do"), and plan approval did not count. Retrying after collecting item-by-item authorization through AskUserQuestion went straight through. Lesson: for changes to Claude's own config and to shell profiles, settle authorization up front rather than colliding with it mid-execution.
-- **The filename `encrypted_secrets.sh.age` matches the default protection pattern**, so the rename and `chezmoi apply ~/.secrets.sh` were two commands I could not touch and had to leave for the user to run by hand. That is the protection mechanism behaving correctly, and it was not worked around.
-- **Targets like `~/.claude/settings.json` are themselves under chezmoi's management** (confirmed with `chezmoi managed`), so every edit has to be pushed back with `chezmoi re-add` or the next `chezmoi apply` reverts all of it — a variant of [[merge-old-config-before-templating]]. `.zshrc` is the exception: it is template-rendered, ==must never be re-added==, and can only be changed through `dot_zshrc.tmpl`.
+Partway through, the permission classifier (the check that decides whether an action may run) stopped Claude. It classed rewriting settings.json and creating `~/.zshenv` as self-modification and persistent changes, and its reasoning quoted my own words, "I will tell you what to do", so my approving the plan didn't count for those two steps. Claude then got my authorization item by item through AskUserQuestion, retried, and it went straight through. So when a change touches Claude's own config or a shell profile, it's better to settle authorization up front than to run into it halfway.
+
+The filename `encrypted_secrets.sh.age` matches the default protection pattern, so the rename and `chezmoi apply ~/.secrets.sh` were two commands Claude couldn't touch and had to leave for me to run by hand. The protection was working as intended, so it wasn't worked around.
+
+Files like `~/.claude/settings.json` are themselves managed by chezmoi (confirmed with `chezmoi managed`), so every edit has to be pushed back with `chezmoi re-add` or the next `chezmoi apply` reverts it, which is a variant of [[merge-old-config-before-templating]]. `.zshrc` is the exception. It's rendered from a template, so it must never be re-added and can only be changed through `dot_zshrc.tmpl`.
 
 ## Not done (YAGNI)
 
-- account3 (`~/.claude-account3`) was left alone; the same duplication problem waits for next time.
-- No full `chezmoi apply`: the source templates still hold a batch of unapplied changes unrelated to this work (eza icons, an fzf section reshuffle), and pulling them in would push past the scope of this pass.
-- The three keys were not rotated, which is a user-side action; they sat in a 644 file for a while, so reissuing them is still advisable. The 6-29 pass left the same residual risk unclosed.
-- No mechanism for auto-loading archived agents per project; if one is needed, move it back.
+account3 (`~/.claude-account3`) was left alone, and its copy of the same duplication problem waits for next time.
+
+There was no full `chezmoi apply` either, because the source templates still held a batch of unapplied changes that had nothing to do with this work (eza icons, an fzf section reshuffle), and pulling them in would have gone past the scope.
+
+The three keys haven't been rotated, and that part is mine to do. They sat in a 644 file for a while, so reissuing them is still advisable, and like after the 6-29 pass, that risk is still open.
+
+I also don't have anything that auto-loads archived agents per project. If I need one, I'll move it back.
 
 ## Lessons and tricks
 
-- ==An installed hook is not a running hook.== A dead hook that silently exits 0 looks exactly like a normal pass-through, and the only reliable verification is the execution log or stats (`hook-stats.json`, the debug log), or feeding it a hand-built stdin JSON. Same skeleton as [[config-on-disk-is-not-config-in-effect]].
-- Claude Code hooks receive input only as stdin JSON; there is no `CLAUDE_TOOL_INPUT` environment variable. Before writing a hook, look at what the debug log actually receives — more reliable than reciting the docs from memory.
-- Where a declarative rule (permissions deny) will do, do not write a hook: one less process, and one less way to end up with something installed that never runs.
-- For config shared across accounts, independent settings plus symlinked content is the lowest-maintenance split.
+Both guard hooks here were installed and never ran, and a dead hook that silently exits 0 looks exactly like a normal pass. The reliable ways to check are the execution log or stats (`hook-stats.json`, the debug log), or feeding the hook a hand-built stdin JSON. It's the same shape of problem as [[config-on-disk-is-not-config-in-effect]].
+
+Claude Code hooks only receive input as stdin JSON, and there is no `CLAUDE_TOOL_INPUT` environment variable. Next time I write a hook I'll look at what the debug log actually receives first, which is safer than reciting the docs from memory.
+
+If a declarative rule (permissions deny) is enough, don't write a hook. It's one less process and one less thing that can be installed and never run.
+
+For config shared between accounts, separate settings plus symlinked content is the cheapest split to maintain.
 
 ## Related
 

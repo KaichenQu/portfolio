@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-12-25
 tags: [frontend, concurrency, http]
+aliases: [two tabs delete uploaded file, TOCTOU between HEAD and DELETE, cancel upload race]
 ---
 # A check and a delete sent as two requests need the writer's lock
 

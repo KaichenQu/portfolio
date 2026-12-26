@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-06-22
 tags: [mcp, claude-code, config]
+aliases: [MCP server not showing up, Claude Code ignores .mcp.json, where is global MCP config]
 ---
 # Locate config via the tool's own command, not by guessing the path
 

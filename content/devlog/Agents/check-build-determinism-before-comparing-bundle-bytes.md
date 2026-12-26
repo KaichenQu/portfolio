@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-11-11
 tags: [frontend, build, bundler, verification]
+aliases: [build output differs each time, bundle size changed without reason, content hash keeps changing, rolldown nondeterministic build]
 ---
 # Build the baseline several times before using bundle bytes as evidence
 

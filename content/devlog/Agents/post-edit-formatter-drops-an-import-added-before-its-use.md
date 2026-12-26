@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-09-06
 tags: [claude-code, hooks, python, ruff]
+aliases: [import disappears after edit, NameError after adding import, ruff removes unused import]
 ---
 # A post-edit formatter hook deletes an import added before its first use
 

@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-12-03
 tags: [ci, github-actions, design, multi-agent, review]
+aliases: [self built retry keeps finding races, stuck in progress CI job, do not reinvent rerun logic]
 ---
 # Look up prior art before designing a recovery mechanism
 

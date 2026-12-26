@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-07-10
 tags: [frontend, css, multi-agent]
+aliases: [删 CSS 删出事了, 样式突然没了, 死代码其实还在用, 分工改版误删]
 ---
 # 删死代码先全仓 grep，再查归属
 

@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-12-20
 tags: [cache, backend, testing, review]
+aliases: [hardcoded SHA-256 no longer matches, cache never hits and no error, sample file changed hash]
 ---
 # A digest-keyed rule goes stale, silently, when the file's bytes change
 

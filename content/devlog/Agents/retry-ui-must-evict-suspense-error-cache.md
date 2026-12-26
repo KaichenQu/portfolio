@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-07-13
 tags: [react, frontend, error-handling]
+aliases: [retry button does nothing, error card flashes back, error boundary reset no request]
 ---
 # A retry button must re-trigger the side effect, not just reset UI state
 

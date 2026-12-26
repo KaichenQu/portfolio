@@ -2,6 +2,7 @@
 type: case-debug
 date: 2026-08-13
 tags: [debug, infra, docker, kimi, lark]
+aliases: [Lark bot cannot read images, attachments unreadable to bot, PreToolUse hook blocks attachments, ReadMediaFile blocked, guard rule too broad]
 status: solved
 publish: true
 ---
@@ -9,19 +10,19 @@ publish: true
 
 ## Symptom
 
-Post a screenshot to a Feishu group and the bot replies:
+I posted a screenshot to a Feishu group and the bot replied:
 
 > Sorry, I can't view this image — the media directory where the bridge stores attachments is unreadable from my runtime, so the image content never reaches me. Please send it another way: if the image is text, paste or type the text directly.
 
-That sentence is actively misleading. It sounds like a sandbox or container mount problem, and it isn't.
+That reply is really misleading, because it sounds like a sandbox or container mount problem. What actually happened is that a guard rule I wrote was too broad, one substring rule that shut off the whole tree holding both the keystore and the attachments. The fix was a narrow exemption so read-only tools can open the media directory.
 
 ## Reproduction
 
-Every time, for any image sent to `lark-team-bot` (lark-channel-bridge plus kimi, running in docker). Text messages work fine; `.md` attachments are equally unreadable.
+Send any image to `lark-team-bot` (lark-channel-bridge plus kimi, running in docker) and it happens every time. Plain text works fine, and `.md` attachments are just as unreadable.
 
 ## Investigation timeline
 
-1. **Find out where attachments actually live.** `lark-channel-bridge`'s README has a table of state directories:
+1. I started by finding where attachments actually live, and `lark-channel-bridge`'s README has a table of state directories:
 
    ```bash
    grep -n -A8 "附件" /opt/homebrew/lib/node_modules/lark-channel-bridge/README.zh.md
@@ -29,41 +30,41 @@ Every time, for any image sent to `lark-team-bot` (lark-channel-bridge plus kimi
 
    `README.zh.md:232` names `~/.lark-channel/profiles/<profile>/media/` as the attachment cache.
 
-2. **Suspect file permissions.** A quick look:
+2. Then I suspected file permissions, and a quick look showed:
 
    ```bash
    ls -la ~/.lark-channel/profiles/claude/media/
    ```
 
-   Directories 755, files 644, all readable. Not a POSIX permission problem.
+   Directories were 755 and files 644, all readable, so it wasn't POSIX permissions.
 
-3. **Detour one: assuming it's a Claude Code path boundary.** The media directory is outside the workspace cwd, and `additionalDirectories` in `~/.claude/settings.json` lists only `/tmp` and `~/Desktop`. There is a known issue matching that shape (`anthropics/claude-code#29013`: `additionalDirectories` does not authorise the Read tool, EPERM).
+3. My first detour was thinking I'd hit a Claude Code path boundary. The media directory is outside the workspace cwd, `additionalDirectories` in `~/.claude/settings.json` lists only `/tmp` and `~/Desktop`, and there's a known issue with exactly that shape (`anthropics/claude-code#29013`: `additionalDirectories` does not authorise the Read tool, EPERM).
 
-   But reading one of the local media jpgs with the Read tool displays the image just fine. Checking the bridge's own session transcripts:
+   But the Read tool displayed a jpg from the local media directory just fine. So the next check was the bridge's own session transcripts:
 
    ```bash
    grep -l "profiles/claude/media" ~/.claude/projects/-Users-kelsonqu--lark-channel-workspaces-claude-default/*.jsonl
    ```
 
-   Across four sessions, every `Read` of an image produced a normal `tool_result` of `{"type":"image","source":{"type":"base64",...}}`. ==This path has worked the whole time; the problem is not on the Claude Code side.==
+   In all four sessions, every `Read` of an image had returned a normal `tool_result` of `{"type":"image","source":{"type":"base64",...}}`. So this path had worked all along and nothing was wrong on the Claude Code side.
 
-4. **Detour two: assuming it's the file extension.** The media directory has a few `.bin` files mixed in, suggesting the bridge falls back to `.bin` when it can't determine a MIME type, which would leave the image reader unable to identify them.
+4. The second detour was blaming the file extension. There were a few `.bin` files in the media directory, which suggested the bridge falls back to `.bin` when it can't work out a MIME type, and then the image reader can't identify them.
 
    ```bash
    cd ~/.lark-channel/profiles/claude/media && for f in *.bin; do file -b "$f"; done
    ```
 
-   All three are `Zip archive data` — pptx files, not images. The images were already `.jpg`. Ruled out.
+   All three turned out to be `Zip archive data`, pptx files in fact, and the images had been `.jpg` all along, so that was out too.
 
-5. **Back to the original hint, "go look at kimi's docker".** Everything so far had examined the local Claude bridge, but the failure is coming from a different one:
+5. That brought me back to the original hint, "go look at kimi's docker". Everything so far had looked at the local Claude bridge, but the error was coming from a different one:
 
    ```bash
    docker ps -a --format '{{.Names}}\t{{.Status}}'
    ```
 
-   `lark-team-bot  Up 26 hours`. That container runs the same bridge with kimi swapped in for the agent — `kimi-as-claude.mjs` disguises kimi as the `claude` binary to fool the bridge. In the `Dockerfile`, `LARK_CHANNEL_HOME=/data/lark-channel` and `WORKDIR=/data/workspace`.
+   It showed `lark-team-bot  Up 26 hours`. That container runs the same bridge with kimi as the agent instead, and `kimi-as-claude.mjs` disguises kimi as the `claude` binary so the bridge calls it as usual. The `Dockerfile` sets `LARK_CHANNEL_HOME=/data/lark-channel` and `WORKDIR=/data/workspace`.
 
-6. **Read the guard.** `kimi-guard.sh` is the PreToolUse hook registered in kimi's `config.toml`. Around `kimi-guard.sh:72`:
+6. Next I read the guard. `kimi-guard.sh` is the PreToolUse hook registered in kimi's `config.toml`, a script every tool call goes through before it runs. Around `kimi-guard.sh:72`:
 
    ```sh
    case "$P" in
@@ -71,9 +72,9 @@ Every time, for any image sent to `lark-team-bot` (lark-channel-bridge plus kimi
        block "blocked: /data/lark-channel is the bridge's encrypted keystore, ..." ;;
    ```
 
-   One substring rule covering the entire tree — and the attachment cache sits under that tree, at `profiles/<p>/media/`.
+   One substring rule covers the entire tree, and the attachment cache at `profiles/<p>/media/` sits right inside it.
 
-7. **Get the decisive evidence.** The guard's `block()` writes a log:
+7. The decisive evidence was in the guard's log, since its `block()` writes one:
 
    ```bash
    docker exec lark-team-bot sh -c 'grep media /data/kimi-guard.log | tail -3'
@@ -88,15 +89,15 @@ Every time, for any image sent to `lark-team-bot` (lark-channel-bridge plus kimi
      tool_name:"Bash"  command:"file /data/lark-channel/profiles/team/media/54b2e413….jpg"
    ```
 
-   The last entry's timestamp is the image I had just sent. kimi probes the type with Bash `file` first, gets blocked, and gives up. The two 08-11 entries are more complete: after `ls` was blocked, it switched to the correct `ReadMediaFile` within 12 seconds and was blocked again.
+   The timestamp on the last entry matches the image I had just sent. kimi probed the type with Bash `file` first, got blocked and gave up. The two 08-11 entries show more: after `ls` was blocked, it switched to the correct `ReadMediaFile` within 12 seconds, and the guard blocked that too.
 
 ## Root cause
 
-==The bridge downloads chat attachments into the same tree as the encrypted keystore, and the guard shuts down that entire tree with a single `*lark-channel*` substring rule. The attachments go down with it.==
+The bridge downloads chat attachments into the same tree as the encrypted keystore, and the guard shuts off that whole tree with a single `*lark-channel*` substring rule, so the attachments go down with it.
 
-The timeline lines up too. `kimi-guard.sh`'s own comments record that before 2026-08-10 the hook's matcher was `Bash` only, so Read / Write / Edit never entered the guard at all and images were viewable up to that point. The day the matcher widened to `Bash|Edit|Write|Read`, this batch of path rules — written for *Bash command strings* — started applying to *individual file paths*. The blast radius changed and nobody re-reviewed them.
+The timeline fits as well. The comments in `kimi-guard.sh` record that before 2026-08-10 the hook's matcher was only `Bash`, so Read / Write / Edit never went through the guard and images could be viewed. The day the matcher widened to `Bash|Edit|Write|Read`, rules written for Bash command strings started applying to individual file paths. What they covered changed, and nobody reviewed them again.
 
-One more detail: `ReadMediaFile` does not match the guard's precise `Read|Edit|Write)` case. It falls all the way through to the catch-all rule that matches the whole event JSON, and gets blocked there. The matcher is an unanchored regex (`new RegExp("Bash|Edit|Write|Read").test(name)`), so `ReadMediaFile` gets in and then nothing handles it.
+There's one more detail. `ReadMediaFile` doesn't match the guard's exact `Read|Edit|Write)` case, so it falls all the way through to the catch-all rule that matches the whole event JSON and gets blocked there. The matcher is an unanchored regex (`new RegExp("Bash|Edit|Write|Read").test(name)`), which lets `ReadMediaFile` in, but no branch in the script handles it.
 
 ```mermaid
 flowchart TB
@@ -115,7 +116,7 @@ flowchart TB
 
 Three files, commits `fff71f0` and `bbbfd21`.
 
-**From `kimi-guard.sh:68`** — add `ReadMediaFile` to the file-tool branch (its input field is also called `path`, confirmed against the zod schema in the kimi binary), then grant exactly one precise exemption, to read-only tools:
+From `kimi-guard.sh:68`, I added `ReadMediaFile` to the file-tool branch (its input field is also called `path`, confirmed against the zod schema in the kimi binary) and gave only the read-only tools an explicit exemption:
 
 ```sh
 case "$TOOL:$P" in
@@ -124,35 +125,38 @@ case "$TOOL:$P" in
 esac
 ```
 
-The exemption covers the media directory level and nothing else, paths containing `..` do not qualify, and `Write` / `Edit` are still blocked. Bash still cannot touch that tree at all — it is arbitrary shell and string analysis cannot contain it, as the guard's own comments say — but the block message now points the way, telling it to use `ReadMediaFile` instead, because kimi's habit is to probe with `file` or `ls` first and abandon the whole attempt once it sees "off limits".
+The exemption opens the media directory level and nothing else, paths containing `..` are still blocked, and so are `Write` / `Edit`. Bash still can't touch the tree at all, because it runs arbitrary shell and you can't contain that by analysing strings, which is also what the guard's comments say. But the block message now tells it to use `ReadMediaFile` instead, since kimi tends to probe with `file` or `ls` first and drops the whole attempt once it sees "off limits", so without the hint it won't switch tools.
 
-**`AGENTS.md:285`** — the prose said the whole `/data/lark-channel` tree was off limits; added a sentence noting the media exception. Out of sync, kimi may read the docs and not even try.
+`AGENTS.md:285` still said the whole `/data/lark-channel` tree was off limits, so I added the media exception. If the docs lag behind, kimi may read them and not even try.
 
-**`entrypoint.sh`** — while there, checked whether GC was needed. Conclusion: attachments don't need it, kimi's session directory does.
+`entrypoint.sh` also got a check for whether any GC was needed. Attachments don't, but kimi's session directory does.
 
 | Directory | Growth | Cap |
 |-|-|-|
 | `profiles/*/media/` | 1.2 MB / 6 days | yes, `enforceCacheMaxBytes` 512 MB |
 | `.kimi-code/sessions/` | 13 MB / 5 days | none |
 
-The bridge's `cacheMaxBytes` runs on every attachment received, so capacity is covered. The `cacheTtlMs: 24h` in the config is read once at parse time and never consumed anywhere, so time-based cleanup does not exist at all. I left it alone — there is no disk pressure, and implementing it would make "that image from yesterday" unreadable, which is a net negative.
+The bridge runs `cacheMaxBytes` on every attachment it receives, so size is taken care of. The `cacheTtlMs: 24h` in the config is read once at parse time and never used after that, so there's no time-based cleanup at all. I didn't add it, because the disk isn't under pressure and it would only make "that image from yesterday" unreadable.
 
-Session directories are one per session and never reclaimed, so cleanup goes at startup:
+Session directories are one per session and never reclaimed, so I put their cleanup at startup:
 
 ```sh
 find "$S" -mindepth 2 -maxdepth 2 -type d -name 'session_*' -mtime +30 -prune -exec rm -rf {} +
 ```
 
-30 days matches the expiry of the shim's `.kac-tier` marker — once that marker expires, resume stops working anyway, so everything deleted was already unreachable. The image has no cron, so everything is scheduled at startup.
+30 days matches the expiry of the shim's `.kac-tier` marker, and once that has expired a session can't be resumed anyway, so everything deleted was already beyond recovery. The image has no cron, which is why it runs at startup.
 
-After `docker compose build && up -d`, verification by feeding events to the guard directly inside the container: `ReadMediaFile` on a real attachment exits 0, `Read` on the keystore config exits 2, `Bash file` on the same image exits 2.
+After `docker compose build && up -d`, the check was feeding test events straight to the guard inside the container: `ReadMediaFile` on a real attachment exits 0, `Read` on the keystore config exits 2, and `Bash file` on the same image exits 2 as well.
 
 ## Lessons
 
-- ==When an agent says "I don't have permission to read X", the reason it gives is a paraphrase, not the original error.== Go straight to the hook or guard log for the block record — `tool_name` and the full `tool_input` are both in there, and it is much faster than guessing from the agent's phrasing. See [[check-hook-logs-when-an-agent-claims-no-permission]].
-- A deny rule written as a path substring assumes everything under that tree is sensitive. A cache directory sharing a `HOME` with credentials is a common layout, so `ls` the tree before writing the rule.
-- Widening the set of tools a hook matcher applies to changes what the existing rules mean: a match written for a *shell command string* has a completely different blast radius when applied to a *single file path*.
-- An unanchored matcher regex pulls in tool names you did not intend (`Read` catching `ReadMediaFile`), and if the script dispatches internally on exact cases, you get a gap where a tool gets in and nothing catches it.
+When an agent says "I don't have permission to read X", that's its paraphrase and not the original error. Next time I'll go straight to the block record in the hook or guard log, which has the `tool_name` and the full `tool_input`, and that's much faster than guessing from the agent's wording. See [[check-hook-logs-when-an-agent-claims-no-permission]].
+
+By writing a deny rule as a path substring I was treating everything under that tree as sensitive. A cache directory sharing a `HOME` with credentials is common, so `ls` the tree before writing the rule.
+
+Widening the set of tools a hook matcher covers also changes what the existing rules mean, because a rule written for shell command strings reaches something entirely different when it's applied to a single file path.
+
+An unanchored matcher regex will also pull in tool names you didn't expect, like `Read` catching `ReadMediaFile`. If the script then dispatches on exact names, you get a gap where a tool comes in and no branch takes it.
 
 ## Related
 - [[widening-a-hook-matcher-revisits-every-rule]]

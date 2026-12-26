@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-08-12
 tags: [claude-code, sandbox, tooling, git]
+aliases: [提到 dotenv 就被拦, 密钥保护误杀, 示例环境文件访问被拒, 没读秘密也拒绝]
 ---
 # 环境文件保护的误拦：提到文件名或遍历目录就足够
 

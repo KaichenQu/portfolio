@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-06-29
 tags: [chezmoi, config]
+aliases: [chezmoi 加密配置没了, 加密未配置报错, 模板把手写配置盖掉, init 后解密失败]
 ---
 # 配置模板对手写配置的覆盖
 

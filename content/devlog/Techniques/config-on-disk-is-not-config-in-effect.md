@@ -2,10 +2,11 @@
 type: trick
 date: 2026-06-22
 tags: [debug, config]
+aliases: [config file ignored silently, edited config nothing happens, wrong config path, MCP json has no effect]
 ---
 # Config that "looks right" isn't config that's "being read"
 
-When hand-writing a config file, confirm the path and field names the tool actually reads before you confirm the content format. A file can have valid JSON and the right field names but sit at the wrong path — the tool won't error, it will just quietly do nothing. That kind of failure is harder to spot than a format error. Prefer the tool's own `add`/`init`/`register`-style command to generate the config; it knows the correct location for the current version.
+When I hand-write a config file, I check which path and field names the tool actually reads before I check the format of what's in it. A file with valid JSON and the right field names can still sit at the wrong path, and then the tool won't error, it just quietly does nothing, which is harder to spot than a format mistake. If the tool has its own `add`, `init` or `register` command, I'd use that to generate the config, because it knows where the current version expects it.
 
 ![Checking the path and field a tool actually reads explains why valid hand-written MCP JSON can have no effect.](../Diagrams/config-on-disk-is-not-config-in-effect.read-location.svg)
 

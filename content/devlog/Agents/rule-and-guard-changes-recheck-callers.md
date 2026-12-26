@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-12-20
 tags: [hooks, guard, multi-agent, claude-code]
+aliases: [new guard blocks documented workflow, rules and hooks out of sync, tightening model tier permissions]
 ---
 # Re-read rules against tier guards and ship new guard checks with their callers
 

@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-08-13
 tags: [hooks, guard, docker, lark]
+aliases: [images suddenly unreadable, hook blocks Read after matcher change, path substring rule too broad]
 ---
 # Widening a hook matcher changes what every existing rule means
 

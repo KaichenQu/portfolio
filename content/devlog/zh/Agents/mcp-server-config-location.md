@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-06-22
 tags: [mcp, claude-code, config]
+aliases: [MCP 装了看不到, .mcp.json 不生效, 全局 MCP 配置在哪, mcpServers 写哪]
 ---
 # 工具配置的实际写入位置
 

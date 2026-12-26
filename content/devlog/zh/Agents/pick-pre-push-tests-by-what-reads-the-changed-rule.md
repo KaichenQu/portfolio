@@ -2,6 +2,7 @@
 type: agent-lesson
 date: 2026-12-20
 tags: [testing, ci, review]
+aliases: [本地过了 CI 挂了, 该跑哪些测试, 按文件名挑测试漏了, 改规则影响别的测试]
 ---
 # 按规则的读者挑 pre-push 测试
 
