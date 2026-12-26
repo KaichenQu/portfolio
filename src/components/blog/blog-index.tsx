@@ -17,7 +17,7 @@ import {
 import KeepOpen from "./keep-open";
 import { noteTitle } from "./note-title";
 import { hasCover, PostArt } from "./post-art";
-import { INITIAL_TOPIC_SCRIPT } from "./topic-filter";
+import TopicView from "./topic-view";
 import "./blog-index.css";
 
 /** Reference shelves: listed below the timeline whether or not they are dated. */
@@ -102,32 +102,24 @@ export default function BlogIndex({ locale }: { locale: BlogLocale }) {
   const dated = notes.filter((n) => n.date && !SHELVES.includes(n.section));
   // The newest note with a drawing leads; without any drawing, the newest note.
   const lead = dated.find(hasCover) ?? dated[0];
-  // Every topic has its own folded list, built here so it shows before any script runs.
-  const views = [{ id: 0 }, ...topics].map(({ id }) => {
-    const inView = (n: Note) => !id || topicsOf(n).includes(id);
-    return {
-      id,
-      prefix: id ? `t${id}-` : "",
-      rest: dated.filter((n) => n !== lead && inView(n)),
-      shelved: notes.filter((n) => !dated.includes(n) && inView(n)),
-    };
-  });
-
-  // Show one view: its list, its month links, its topic's map and empty message.
+  const rest = dated.filter((n) => n !== lead);
+  const shelved = notes.filter((n) => !dated.includes(n));
+  // Under a topic: hide the months and the lead outside it, show its map's link.
   const topicStyles = [{ id: 0, count: total }, ...topics]
     .map(({ id, count }) => {
       const root = `.blog-index[data-topic="${id}"]`;
-      const lead = id
-        ? `, ${root} .index-lead:not([data-topics~="${id}"])`
+      const hidden = id
+        ? `${root} [data-topics]:is(.index-lead, .index-jumps, .index-jumps li):not([data-topics~="${id}"]) { display: none; }\n`
         : "";
       const shown = [
         `${root} [data-topic-link="${id}"]`,
         ...(count === 0 ? [`${root} [data-empty-topic]`] : []),
       ];
-      return `${root} [data-view]:not([data-view="${id}"])${lead} { display: none; }
-${shown.join(", ")} { display: block; }`;
+      return `${hidden}${shown.join(", ")} { display: block; }`;
     })
     .join("\n");
+  const idsOf = (group: Note[]) =>
+    [...new Set(group.flatMap(topicsOf))].join(" ");
 
   function topicNav(fallbackLinks = false) {
     return (
@@ -164,38 +156,33 @@ ${shown.join(", ")} { display: block; }`;
 
   const rail = (
     <>
-      <style>{topicStyles}</style>
       {topics.length > 0 && (
         <>
+          <style>{topicStyles}</style>
           {topicNav()}
           <noscript>
             <style>{".blog-index [data-topic-tabs] { display: none; }"}</style>
             {topicNav(true)}
           </noscript>
-          <script dangerouslySetInnerHTML={{ __html: INITIAL_TOPIC_SCRIPT }} />
         </>
       )}
-      {views.map(({ id, prefix, rest }) =>
-        byMonth(rest).map(([year, months]) => (
-          <nav
-            key={`${id}-${year}`}
-            className="index-jumps"
-            aria-label={year}
-            data-view={id}
-          >
-            <p className="index-rail-title">{year}</p>
-            <ul>
-              {months.map(([month, group]) => (
-                <li key={month}>
-                  <a href={`#${prefix}m-${month}`}>
-                    {monthName(group[0].date!, locale)}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )),
-      )}
+      {byMonth(rest).map(([year, months]) => (
+        <nav
+          key={year}
+          className="index-jumps"
+          aria-label={year}
+          data-topics={idsOf(months.flatMap(([, group]) => group))}
+        >
+          <p className="index-rail-title">{year}</p>
+          <ul>
+            {months.map(([month, group]) => (
+              <li key={month} data-topics={idsOf(group)}>
+                <a href={`#m-${month}`}>{monthName(group[0].date!, locale)}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ))}
     </>
   );
 
@@ -244,12 +231,16 @@ ${shown.join(", ")} { display: block; }`;
             </div>
           </NextLink>
         )}
-        {views.map(({ id, prefix, rest, shelved }) => (
-          <div key={id} data-view={id}>
-            <Timeline notes={rest} locale={locale} fold idPrefix={prefix} />
-            <Shelves notes={shelved} locale={locale} idPrefix={prefix} />
-          </div>
-        ))}
+        <div data-view="all">
+          <Timeline notes={rest} locale={locale} topicsOf={topicsOf} fold />
+          <Shelves notes={shelved} locale={locale} topicsOf={topicsOf} />
+        </div>
+        <Suspense fallback={null}>
+          <TopicView
+            topics={topics.map(({ id, slug }) => ({ id, slug }))}
+            locale={locale}
+          />
+        </Suspense>
       </NoteSearch>
       <Suspense fallback={null}>
         <BlogIndexInteractions />

@@ -67,18 +67,36 @@ const folds = () =>
   ]);
 
 describe("folding", () => {
+  it("folds any year but the newest to one line with its count", () => {
+    render(
+      <Timeline
+        notes={[
+          ...month("2026-01", 1),
+          ...month("2025-12", 2),
+          ...month("2025-11", 3),
+        ]}
+        fold
+      />,
+    );
+    expect(folds().map(([id, label, open]) => [id, label, open])).toEqual([
+      ["m-2026-01", "Jan 1", true],
+      ["y-2025", "2025 5", false],
+      ["m-2025-12", "Dec 2", false],
+      ["m-2025-11", "Nov 3", false],
+    ]);
+  });
+
   it("opens only the newest month, at 12 rows, with the rest behind a count", () => {
     render(
       <Timeline
         notes={[...month("2026-12", 15), ...month("2026-11", 13)]}
         fold
-        idPrefix="t1-"
       />,
     );
     expect(folds()).toEqual([
-      ["t1-m-2026-12", "Dec 15", true, 12],
-      ["t1-m-2026-12-more", "3 more", false, 3],
-      ["t1-m-2026-11", "Nov 13", false, 13],
+      ["m-2026-12", "Dec 15", true, 12],
+      ["m-2026-12-more", "3 more", false, 3],
+      ["m-2026-11", "Nov 13", false, 13],
     ]);
   });
 

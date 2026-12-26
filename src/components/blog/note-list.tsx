@@ -3,6 +3,7 @@ import { blogPath, sectionLabel, type BlogLocale } from "@/lib/blog-locale";
 import { ART_KIND } from "@/lib/blog-art";
 import { SECTIONS, type Note } from "@/lib/devlog";
 import { noteTitle } from "@/components/blog/note-title";
+import { FoldedYears, ShelfFolds } from "@/components/blog/folds";
 
 const formatDate = (
   date: string,
@@ -76,16 +77,21 @@ export function byMonth(notes: Note[]) {
 type RowsProps = {
   notes: Note[];
   locale?: BlogLocale;
+  /** The index's topic ids of a note, for the client's topic view to select by. */
+  topicsOf?: (note: Note) => number[];
 };
 
 /** One row per note: the day, the title, then the kind and a tag. */
-export function NoteRows({ notes, locale = "en" }: RowsProps) {
+export function NoteRows({ notes, locale = "en", topicsOf }: RowsProps) {
   return (
     <ol className="index-rows">
       {notes.map((note) => {
         const { kind, tag } = noteKind(note, locale);
         return (
-          <li key={note.slug}>
+          <li
+            key={note.slug}
+            data-topics={topicsOf?.(note).join(" ") || undefined}
+          >
             <NextLink
               href={blogPath(locale, `/${note.slug}`)}
               prefetch={false}
@@ -109,97 +115,34 @@ export function NoteRows({ notes, locale = "en" }: RowsProps) {
   );
 }
 
-/** A month or a shelf as one line, its count beside the name, opening in place. */
-function Fold({
-  id,
-  label,
-  count,
-  open,
-  heading: Heading,
-  className,
-  children,
-}: {
-  id: string;
-  label: string;
-  count: number;
-  open?: boolean;
-  heading: "h2" | "h3";
-  className: string;
-  children: React.ReactNode;
-}) {
-  return (
-    // The reader's choice is restored before React sees the element again.
-    <details
-      id={id}
-      className={`note-fold ${className}`}
-      open={open}
-      suppressHydrationWarning
-    >
-      <summary>
-        <Heading>{label}</Heading> <span>{count}</span>
-      </summary>
-      {children}
-    </details>
-  );
-}
-
-/** Rows the newest month shows before its own toggle. */
-const MONTH_ROWS = 12;
-
-/**
- * Notes by year and month. With `fold`, only the newest month is open, and shows
- * at most MONTH_ROWS. `idPrefix` keeps ids apart between the topic views.
- */
+/** Notes by year and month; with `fold`, as folds.tsx lays them out. */
 export function Timeline({
   notes,
   locale = "en",
+  topicsOf,
   fold = false,
-  idPrefix = "",
-}: RowsProps & { fold?: boolean; idPrefix?: string }) {
-  return byMonth(notes).map(([year, months], y) => (
+}: RowsProps & { fold?: boolean }) {
+  const rows = (items: Note[]) => (
+    <NoteRows notes={items} locale={locale} topicsOf={topicsOf} />
+  );
+  const years = byMonth(notes).map(([year, months]) => ({
+    year,
+    months: months.map(([month, items]) => ({
+      month,
+      label: monthName(items[0].date!, locale),
+      items,
+    })),
+  }));
+  if (fold) return <FoldedYears years={years} rows={rows} locale={locale} />;
+  return years.map(({ year, months }) => (
     <section key={year} className="note-year">
       <h2>{year}</h2>
-      {months.map(([month, group], m) => {
-        const id = `${idPrefix}m-${month}`;
-        const name = monthName(group[0].date!, locale);
-        if (!fold)
-          return (
-            <div key={month} id={id} className="note-group">
-              <h3>{name}</h3>
-              <NoteRows notes={group} locale={locale} />
-            </div>
-          );
-        const newest = y === 0 && m === 0;
-        const shown = newest ? group.slice(0, MONTH_ROWS) : group;
-        const more = group.slice(shown.length);
-        return (
-          <Fold
-            key={month}
-            id={id}
-            label={name}
-            count={group.length}
-            open={newest}
-            heading="h3"
-            className="note-month"
-          >
-            <NoteRows notes={shown} locale={locale} />
-            {more.length > 0 && (
-              <details
-                id={`${id}-more`}
-                className="note-more"
-                suppressHydrationWarning
-              >
-                <summary>
-                  {locale === "zh-Hans"
-                    ? `另 ${more.length} 篇`
-                    : `${more.length} more`}
-                </summary>
-                <NoteRows notes={more} locale={locale} />
-              </details>
-            )}
-          </Fold>
-        );
-      })}
+      {months.map(({ month, label, items }) => (
+        <div key={month} id={`m-${month}`} className="note-group">
+          <h3>{label}</h3>
+          {rows(items)}
+        </div>
+      ))}
     </section>
   ));
 }
@@ -208,24 +151,21 @@ export function Timeline({
 export function Shelves({
   notes,
   locale = "en",
+  topicsOf,
   open,
-  idPrefix = "",
-}: RowsProps & { open?: boolean; idPrefix?: string }) {
-  return SECTIONS.map(([, section]) => {
-    const group = notes.filter((note) => note.section === section);
-    if (!group.length) return null;
-    return (
-      <Fold
-        key={section}
-        id={`${idPrefix}shelf-${section.replace(/ /g, "-")}`}
-        label={sectionLabel(section, locale)}
-        count={group.length}
-        open={open}
-        heading="h2"
-        className="note-shelf"
-      >
-        <NoteRows notes={group} locale={locale} />
-      </Fold>
-    );
-  });
+}: RowsProps & { open?: boolean }) {
+  const shelves = SECTIONS.map(([, section]) => ({
+    shelf: section.replace(/ /g, "-"),
+    label: sectionLabel(section, locale),
+    items: notes.filter((note) => note.section === section),
+  })).filter(({ items }) => items.length > 0);
+  return (
+    <ShelfFolds
+      shelves={shelves}
+      rows={(items) => (
+        <NoteRows notes={items} locale={locale} topicsOf={topicsOf} />
+      )}
+      open={open}
+    />
+  );
 }

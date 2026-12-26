@@ -82,6 +82,12 @@ beforeEach(() => history.replaceState(null, "", "/blog"));
 const rows = () =>
   [...document.querySelectorAll<HTMLAnchorElement>("[data-row-link]")]
     .filter((a) => {
+      // blog-index.css, not loaded here, hides the All view behind a topic's.
+      if (
+        a.closest('[data-view="all"]') &&
+        document.querySelector('[data-view="topic"]')
+      )
+        return false;
       for (let el: HTMLElement | null = a; el; el = el.parentElement)
         if (getComputedStyle(el).display === "none") return false;
       return true;
@@ -185,6 +191,22 @@ describe("BlogIndex", () => {
     history.replaceState(null, "", "/blog?topic=unknown");
     rerender(<BlogIndex />);
     expect(rows()).toEqual(ALL);
+  });
+
+  it("counts a topic's months and shelves in the view built from the rows", () => {
+    history.replaceState(null, "", "/blog?topic=map");
+    render(<BlogIndex />);
+    expect(
+      [...document.querySelectorAll('[data-view="topic"] summary')].map(
+        (summary) => summary.textContent,
+      ),
+    ).toEqual([
+      "Oct 1",
+      "Maps 1",
+      "Techniques 1",
+      "Lessons 1",
+      "Cheatsheets 1",
+    ]);
   });
 
   it("localizes the topic links and preserves the order and the redacted title", () => {

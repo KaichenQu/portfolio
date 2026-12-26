@@ -376,6 +376,18 @@
   }
 }
 
+/* A topic's view, once the client has built it, stands in for the All view. */
+.blog-index:has([data-view="topic"]) [data-view="all"] {
+  display: none;
+}
+/* An earlier year is one line; its months sit inside. */
+.note-past {
+  margin-top: 16px;
+}
+.blog-root .note-past > summary > h2 {
+  font-size: 16px;
+}
+
 /* Search results, in place of the timeline. */
 .index-results {
   overflow: hidden;

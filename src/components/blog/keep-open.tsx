@@ -2,6 +2,18 @@
 
 import { useLayoutEffect } from "react";
 
+const storageKey = () => `blog-open:${location.pathname}`;
+
+/** The folds the reader has toggled on this page, by id. */
+const toggled = (): Record<string, boolean> =>
+  JSON.parse(sessionStorage.getItem(storageKey()) ?? "{}");
+
+export function restoreFolds(root: Element) {
+  const open = toggled();
+  for (const fold of root.querySelectorAll("details"))
+    if (fold.id in open) fold.open = open[fold.id];
+}
+
 /**
  * Keeps the reader's open months and shelves for Back, and opens the month a
  * `#` link names. Works on the `<details>` inside `[data-folds]`.
@@ -10,40 +22,41 @@ export default function KeepOpen() {
   useLayoutEffect(() => {
     const root = document.querySelector("[data-folds]");
     if (!root) return;
-    const key = `blog-open:${location.pathname}`;
-    const folds = () => [...root.querySelectorAll("details")];
-    const openTarget = (hash: string) => {
-      const target = document.getElementById(hash.slice(1));
-      if (target instanceof HTMLDetailsElement) target.open = true;
+    // A topic's view has its own copy of the month, under its own id.
+    const find = (hash: string) => {
+      const id = hash.slice(1);
+      const topic = root.getAttribute("data-topic");
+      return (
+        document.getElementById(`t${topic}-${id}`) ??
+        document.getElementById(id)
+      );
+    };
+    // With the year around it.
+    const openFolds = (target: Element | null) => {
+      for (let el = target; el; el = el.parentElement)
+        if (el instanceof HTMLDetailsElement) el.open = true;
     };
 
-    const saved = sessionStorage.getItem(key);
-    if (saved) {
-      const open = new Set<string>(JSON.parse(saved));
-      for (const fold of folds()) fold.open = open.has(fold.id);
-    }
-    openTarget(location.hash);
+    restoreFolds(root);
+    openFolds(find(location.hash));
 
-    // `toggle` does not bubble, so both listen on the way down.
-    const save = () =>
+    // `toggle` does not bubble, so it is heard on the way down.
+    const save = (event: Event) => {
+      const fold = event.target as HTMLDetailsElement;
       sessionStorage.setItem(
-        key,
-        JSON.stringify(
-          folds()
-            .filter((fold) => fold.open)
-            .map((fold) => fold.id),
-        ),
+        storageKey(),
+        JSON.stringify({ ...toggled(), [fold.id]: fold.open }),
       );
+    };
     // A native `#` jump leaves a history entry without Next's state, and Back to it
     // would keep the note on screen; a hash left in the URL would override the restored scroll.
     const click = (event: MouseEvent) => {
       const link = (event.target as Element).closest('a[href^="#"]');
       if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
-      const hash = link.getAttribute("href")!;
-      const target = document.getElementById(hash.slice(1));
+      const target = find(link.getAttribute("href")!);
       if (!target) return;
       event.preventDefault();
-      openTarget(hash);
+      openFolds(target);
       const focus = target.querySelector("summary") ?? target;
       focus.focus({ preventScroll: true });
       target.scrollIntoView();

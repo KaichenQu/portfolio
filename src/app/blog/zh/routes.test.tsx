@@ -114,7 +114,7 @@ describe("Chinese blog routes", () => {
       within(main).getByRole("searchbox", { name: "搜索笔记" }),
     ).toBeInTheDocument();
     const shelf = (id: string) =>
-      main.querySelector<HTMLElement>(`[data-view="0"] #shelf-${id}`)!;
+      main.querySelector<HTMLElement>(`[data-view="all"] #shelf-${id}`)!;
     expect(shelf("Debug-cases")).toHaveTextContent("水泵故障");
     expect(within(shelf("Glossary")).getByRole("heading")).toHaveTextContent(
       "术语",

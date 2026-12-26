@@ -32,12 +32,33 @@ describe("KeepOpen", () => {
     dec.open = false;
     nov.open = true;
     await waitFor(() =>
-      expect(sessionStorage.getItem("blog-open:/blog")).toBe('["m-2026-11"]'),
+      expect(
+        JSON.parse(sessionStorage.getItem("blog-open:/blog")!),
+      ).toMatchObject({ "m-2026-12": false, "m-2026-11": true }),
     );
     first.unmount();
 
     render(page());
     expect(open()).toEqual(["m-2026-11"]);
+  });
+
+  it("opens the year around the month too", () => {
+    render(
+      <>
+        <a href="#m-2025-11">Nov</a>
+        <main data-folds>
+          <details id="y-2025">
+            <summary>2025</summary>
+            <details id="m-2025-11">
+              <summary>Nov</summary>
+            </details>
+          </details>
+        </main>
+        <KeepOpen />
+      </>,
+    );
+    fireEvent.click(screen.getByRole("link", { name: "Nov" }));
+    expect(open()).toEqual(["y-2025", "m-2025-11"]);
   });
 
   it("opens the month a link names, without a history entry", () => {
