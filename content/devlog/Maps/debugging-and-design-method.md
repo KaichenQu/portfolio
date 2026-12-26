@@ -4,7 +4,7 @@ tags: [moc, debug, design, method]
 ---
 # Debugging and design method
 
-29 notes, grouped by method: how a failure was narrowed down, how a fix was checked, and what
+32 notes, grouped by method: how a failure was narrowed down, how a fix was checked, and what
 decided a design. The other maps group them by topic.
 
 ![Debugging narrows the suspect range, verification compares the same evidence, and design puts rules at the boundaries that own them.](../Diagrams/debugging-and-design-method.mechanism-groups.svg)
@@ -13,6 +13,7 @@ decided a design. The other maps group them by topic.
 
 - [[pick-pre-push-tests-by-what-reads-the-changed-rule]] — search the tests for the registry, ids and fixture files a changed rule matches; file names missed both files that failed
 - [[test-embedded-ui-under-the-hosts-iframe-sandbox]] — serve embedded UI tests with the host's `Content-Security-Policy: sandbox ...` header so iframe restrictions fail in CI rather than live
+- [[2026-12-25-long-screenshot-pdf-takes-ocr-past-container-memory]] — the sliced OCR path checked on the two real strips, five runs in a 1200 MB container, peak 710 to 799 MB
 - [[repro]] · [[RCA]] · [[bisect]]
 - [[measure-alternating-pairs-before-calling-a-regression]] — one run per side is not a slowdown
 
