@@ -139,7 +139,11 @@
 .blog-root #note-body a {
   color: var(--blog-accent-ink);
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--blog-accent) 45%, transparent);
+  text-decoration-color: color-mix(
+    in srgb,
+    var(--blog-accent) 45%,
+    transparent
+  );
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
@@ -357,14 +361,10 @@
       no-repeat scroll,
     var(--box);
 }
-.dark
-  .blog-root
-  :is(.code-block pre, .figure-box, #note-body .mermaid) {
+.dark .blog-root :is(.code-block pre, .figure-box, #note-body .mermaid) {
   --box: #1b2231;
 }
-.dark
-  .blog-root
-  :is(.code-block pre, .figure-box, #note-body .mermaid) {
+.dark .blog-root :is(.code-block pre, .figure-box, #note-body .mermaid) {
   --edge: rgb(0 0 0 / 75%);
 }
 
@@ -442,9 +442,9 @@
 
 /*
  * A table, code block or diagram wider than the reading column takes the width its content needs,
- * growing into the free space on both sides up to the page's edges or the contents rail. The two
- * spacers give way first, in proportion to their sides. Past that a table wraps its cells, so it
- * never scrolls sideways; code and diagrams scroll.
+ * growing into the free space: on both sides up to the page's edges below the rail's breakpoint,
+ * to the right only, up to the contents rail, from it. The spacers give way first. Past that a
+ * table wraps its cells, so it never scrolls sideways; a diagram scales and code scrolls.
  */
 .blog-root :is(.table-wrap, .bleed) {
   --bleed-left: max(0px, (100cqw - var(--blog-measure)) / 2);
