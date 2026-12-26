@@ -238,6 +238,14 @@ describe("article markup", () => {
     expect(html).toContain('<div class="bleed"><div class="mermaid">');
   });
 
+  it("links a diagram to its full-size page and any other image to its file", async () => {
+    const { html } = await renderBody(
+      "![a](/blog/diagrams/zh/x.y.svg)\n\n![b](/blog/covers/z.webp)",
+    );
+    expect(html).toContain('href="/blog/figure/zh/x.y"');
+    expect(html).toContain('href="/blog/covers/z.webp"');
+  });
+
   it("labels code blocks, captions lone images and marks quotes", async () => {
     const { html } = await renderBody(
       "## Fix\n\n```python\nx = 1\n```\n\n```\nraw\n```\n\n![Flow of x](a.png)\n\n> Quote",
@@ -248,8 +256,9 @@ describe("article markup", () => {
     expect(html).toMatch(
       /<figure class="code-block"><figcaption><svg .*?<\/svg>Text<button .*?<\/figcaption><pre class="shiki.*?raw/,
     );
+    // The figure is a link to its file, so a scaled drawing can be read at full size.
     expect(html).toMatch(
-      /<img [^>]*alt="Flow of x"[^>]*><\/div><figcaption aria-hidden="true">Flow of x<\/figcaption>/,
+      /<div class="figure-box"><a class="figure-zoom" href="a.png" target="_blank" rel="noopener" aria-label="Open full size: Flow of x"><img [^>]*alt="Flow of x"[^>]*><\/a><\/div><figcaption aria-hidden="true">Flow of x<\/figcaption>/,
     );
     expect(html).toContain(
       '<blockquote><svg class="note-icon" aria-hidden="true"><use href="#note-icon-quote">',

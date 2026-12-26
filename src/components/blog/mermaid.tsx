@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { wrapRedactedRuns } from "@/components/blog/mosaic";
+import { zoomPage } from "@/lib/zoom-page";
 import type { BlogLocale } from "@/lib/blog-locale";
 import { useTheme } from "@/containers/theme-context";
 
@@ -49,12 +50,57 @@ export const readableClasses = (source: string) =>
       "$1,color:#111827",
     );
 
+/** The page's `@font-face` rules, with addresses that still work from a `blob:` page. */
+const fontFaces = () =>
+  Array.from(document.styleSheets)
+    .flatMap((sheet) => {
+      try {
+        return Array.from(sheet.cssRules);
+      } catch {
+        return []; // A sheet from another origin keeps its rules to itself.
+      }
+    })
+    .filter((rule) => rule.cssText.startsWith("@font-face"))
+    .map((rule) =>
+      rule.cssText.replace(
+        /url\(["']?([^"')]+)["']?\)/g,
+        (_, url) =>
+          `url("${new URL(url, rule.parentStyleSheet?.href ?? location.href)}")`,
+      ),
+    )
+    .join("");
+
+/**
+ * Lays a link over the drawn diagram, to a standalone page of it, and returns that page's URL.
+ * Over it, not around it: a link's name would stand in for the diagram's own text.
+ */
+export function linkFullSize(
+  el: HTMLElement,
+  locale: BlogLocale,
+  background: string,
+) {
+  const label = locale === "zh-Hans" ? "查看大图" : "Open diagram full size";
+  // Mermaid sized each label for the site's font: bring it, and let a label run over its box.
+  const style = `body{background:${background}}foreignObject{overflow:visible}${fontFaces()}`;
+  const page = zoomPage(locale, label, el.querySelector("svg")!.outerHTML, style);
+  const url = URL.createObjectURL(new Blob([page], { type: "text/html" }));
+  const link = document.createElement("a");
+  link.className = "figure-zoom";
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.setAttribute("aria-label", label);
+  el.append(link);
+  return url;
+}
+
 /** Renders every `.mermaid` block inside `#note-body`; mounted only on pages that have one. */
 export default function Mermaid({ locale = "en" }: { locale?: BlogLocale }) {
   const { theme } = useTheme();
 
   useEffect(() => {
     let cancelled = false;
+    const urls: string[] = [];
     const blocks = Array.from(
       document.querySelectorAll<HTMLElement>("#note-body .mermaid"),
     );
@@ -72,7 +118,7 @@ export default function Mermaid({ locale = "en" }: { locale?: BlogLocale }) {
         theme: "base",
         fontFamily: themeVariables.fontFamily,
         themeVariables: { darkMode: theme === "dark", ...themeVariables },
-        // Natural width: a wide diagram scrolls inside its card instead of shrinking.
+        // Natural width: the CSS scales it to its card, and the full-size page shows it at this one.
         flowchart: { useMaxWidth: false },
         sequence: { useMaxWidth: false },
         state: { useMaxWidth: false },
@@ -90,10 +136,14 @@ export default function Mermaid({ locale = "en" }: { locale?: BlogLocale }) {
           if (cancelled) return;
           el.innerHTML = svg;
           wrapRedactedRuns(el, locale);
+          urls.push(
+            linkFullSize(
+              el,
+              locale,
+              theme === "dark" ? "#1b2231" : "#ffffff",
+            ),
+          );
           el.dataset.rendered = "true";
-          el.tabIndex = 0;
-          el.setAttribute("role", "region");
-          el.setAttribute("aria-label", locale === "zh-Hans" ? "图表" : "Diagram");
         } catch {
           // Leave the source visible when a diagram fails to parse.
           el.textContent = el.dataset.source;
@@ -102,6 +152,7 @@ export default function Mermaid({ locale = "en" }: { locale?: BlogLocale }) {
     });
     return () => {
       cancelled = true;
+      urls.forEach((url) => URL.revokeObjectURL(url));
     };
   }, [theme, locale]);
 

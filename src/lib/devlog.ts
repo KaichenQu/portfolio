@@ -1011,18 +1011,26 @@ function rehypeDevlog(
           parent.children.length === 1
         ) {
           parent.tagName = "figure";
-          parent.children = [
-            el(
-              "div",
-              {
-                className: ["figure-box"],
-                tabIndex: 0,
-                role: "region",
-                ariaLabel: node.properties.alt,
-              },
-              node,
-            ),
-          ];
+          // The drawing scales to the column, so it links to a page showing it at full size.
+          const alt = String(node.properties.alt ?? "");
+          const open = locale === "zh-Hans" ? "查看原图" : "Open full size";
+          const link = el(
+            "a",
+            {
+              className: ["figure-zoom"],
+              href: String(node.properties.src).replace(
+                /^\/blog\/diagrams\/(.*)\.svg$/,
+                "/blog/figure/$1",
+              ),
+              target: "_blank",
+              rel: ["noopener"],
+              ariaLabel: alt
+                ? `${open}${locale === "zh-Hans" ? "：" : ": "}${alt}`
+                : open,
+            },
+            node,
+          );
+          parent.children = [el("div", { className: ["figure-box"] }, link)];
           if (node.properties.alt)
             parent.children.push(
               el(
