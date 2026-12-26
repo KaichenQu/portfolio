@@ -52,13 +52,6 @@
   margin-bottom: 28px;
   border-radius: 14px;
 }
-.blog-root .note-dek {
-  margin-bottom: 18px;
-  font-size: 16px;
-  line-height: 1.7;
-  overflow-wrap: anywhere;
-}
-
 /* Contents. */
 .blog-root .note-toc {
   display: none;
@@ -132,17 +125,17 @@
 .blog-root #note-body strong {
   font-weight: 600;
 }
-.blog-root :is(#note-body, .note-dek) a {
+.blog-root #note-body a {
   color: var(--blog-accent-ink);
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, var(--blog-accent) 45%, transparent);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
-.blog-root :is(#note-body, .note-dek) a:hover {
+.blog-root #note-body a:hover {
   text-decoration-thickness: 2px;
 }
-.blog-root :is(#note-body, .note-dek) code {
+.blog-root #note-body code {
   padding: 0.14em 0.24em;
   border-radius: 5px;
   background: var(--blog-accent-soft);
@@ -165,11 +158,6 @@
 .blog-root #note-body mark code {
   padding: 0;
   background: none;
-}
-/* The line under the title is set apart already. */
-.blog-root .note-dek mark {
-  background: none;
-  color: inherit;
 }
 .blog-root .note-icon {
   fill: none;

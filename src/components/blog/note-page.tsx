@@ -82,7 +82,7 @@ export default async function NotePage({
   const note = getNote(slug, { locale });
   if (!note) notFound();
   const zh = locale === "zh-Hans";
-  const { html, dek, toc, related, hasMermaid } = await renderNote(note, {
+  const { html, toc, related, hasMermaid } = await renderNote(note, {
     locale,
   });
   // A note already listed under "Related" is not listed again.
@@ -137,9 +137,6 @@ export default async function NotePage({
             </div>
             {hasCover(note) && (
               <PostArt note={note} className="note-banner" banner />
-            )}
-            {dek && (
-              <p className="note-dek" dangerouslySetInnerHTML={{ __html: dek }} />
             )}
           </header>
 

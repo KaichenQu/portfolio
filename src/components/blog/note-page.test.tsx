@@ -36,8 +36,7 @@ vi.mock("@/lib/devlog", () => ({
   getNote: (slug: string) => notes.find((n) => n.slug === slug),
   getBacklinks: () => [notes[0], notes[3]],
   renderNote: ({ slug }: Note) => ({
-    html: '<h2 id="fix">Fix</h2><figure class="code-block"><pre>x\n</pre><button class="code-copy" aria-label="Copy code"></button></figure>',
-    dek: "One <code>UPDATE</code> waits.",
+    html: '<p>One <code>UPDATE</code> waits.</p><h2 id="fix">Fix</h2><figure class="code-block"><pre>x\n</pre><button class="code-copy" aria-label="Copy code"></button></figure>',
     toc: [
       { depth: 2, id: "fix", text: "Fix" },
       ...(slug === "middle"
@@ -76,11 +75,8 @@ describe("note page", () => {
       (e) => e.textContent,
     );
 
-  it("shows the lead paragraph and one metadata line under the title", async () => {
+  it("shows one metadata line under the title", async () => {
     const { container } = await show("middle");
-    expect(screen.getByText("UPDATE").closest("p")).toHaveTextContent(
-      "One UPDATE waits.",
-    );
     expect(meta(container)).toEqual([
       "Debug case",
       "Solved",

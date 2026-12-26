@@ -66,11 +66,11 @@ describe("DevLog locales", () => {
     expect(getBacklinks("pump", source("en"))).toEqual([]);
     expect(getTags(zh)).toContainEqual({ tag: "中文", count: 1 });
 
-    const { dek, html } = await renderNote(note, zh);
-    expect(dek).toContain('<a href="/blog/zh/pump">水泵计时</a>');
-    expect(dek).toContain('<a href="/blog/valve">Valve sizing</a>');
-    expect(dek).toContain('和 gauge。');
-    expect(dek + html).not.toContain('/blog/zh/gauge');
+    const { html } = await renderNote(note, zh);
+    expect(html).toContain('<a href="/blog/zh/pump">水泵计时</a>');
+    expect(html).toContain('<a href="/blog/valve">Valve sizing</a>');
+    expect(html).toContain('和 gauge。');
+    expect(html).not.toContain('/blog/zh/gauge');
     expect(html).toContain('<a href="/blog/zh/pump">自定义名称</a>');
     expect(html).toContain('<code>[[zh/Techniques/pump|pump]]</code>');
   });
@@ -81,12 +81,12 @@ describe("DevLog locales", () => {
       "| 术语 |\n| --- |\n| [[zh/Techniques/pump\\|水泵]] |\n");
     const zh = source("zh-Hans");
     const note = getNote("targets", zh)!;
-    const { dek, html } = await renderNote(note, zh);
+    const { html } = await renderNote(note, zh);
 
     expect(note.links).toEqual(["pump", "valve"]);
     expect(note.summary).toBe("水泵计时、Valve sizing。");
-    expect(dek).toContain('<a href="/blog/zh/pump">水泵计时</a>');
-    expect(dek).toContain('<a href="/blog/valve">Valve sizing</a>');
+    expect(html).toContain('<a href="/blog/zh/pump">水泵计时</a>');
+    expect(html).toContain('<a href="/blog/valve">Valve sizing</a>');
     expect(html).toContain('<td><a href="/blog/zh/pump">水泵</a></td>');
   });
 

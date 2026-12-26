@@ -991,53 +991,6 @@ function rehypeDevlog(
   };
 }
 
-const SENTENCE_END =
-  /(?<!\b(?:e\.g|i\.e|vs))[.!?]["”’)]*(?=\s|$)|[。！？][」』”’）]*/;
-const LAST_SENTENCE_END = new RegExp(`(?:${SENTENCE_END.source})$`);
-
-/** Cuts the opening paragraph's first sentence off the body, for the line under the title. */
-function takeDek(tree: HastRoot): ElementContent[] {
-  const at = tree.children.findIndex((n) => n.type === "element");
-  const para = tree.children[at];
-  if (para?.type !== "element" || para.tagName !== "p") return [];
-  const kids = para.children;
-  let dek = kids;
-  let rest: ElementContent[] = [];
-  for (const [i, kid] of kids.entries()) {
-    const value = plain(kid);
-    // A highlight or bold run is never split: only a sentence ending with it counts.
-    const m = (kid.type === "text" ? SENTENCE_END : LAST_SENTENCE_END).exec(
-      value,
-    );
-    if (!m || (kid.type === "element" && kid.tagName === "code")) continue;
-    const end = m.index + m[0].length;
-    // "foo." right before inline code is not the end of a sentence.
-    const next = kids[i + 1];
-    if (
-      end === value.length &&
-      next &&
-      /^[.!?]/.test(m[0]) &&
-      !/^\s/.test(plain(next))
-    )
-      continue;
-    dek = [
-      ...kids.slice(0, i),
-      kid.type === "text" ? { ...kid, value: value.slice(0, end) } : kid,
-    ];
-    rest = kids.slice(i + 1);
-    if (kid.type === "text")
-      rest.unshift({ type: "text", value: value.slice(end) });
-    break;
-  }
-  if (rest[0]?.type === "text") {
-    rest[0].value = rest[0].value.trimStart();
-    if (!rest[0].value) rest.shift();
-  }
-  if (rest.length > 0) para.children = rest;
-  else tree.children.splice(at, 1);
-  return dek;
-}
-
 /**
  * Wraps each `▒` run the sync left in place of redacted text, code included
  * (runs after Shiki). Mermaid source stays plain: the client parses it as text.
@@ -1085,7 +1038,6 @@ export async function renderNote(
   source: NoteSource = {},
 ): Promise<{
   html: string;
-  dek: string;
   toc: TocEntry[];
   /** Slugs of the notes linked under the "Related" heading. */
   related: string[];
@@ -1095,7 +1047,6 @@ export async function renderNote(
   const targets = linkTargets(getNotes(source), locale, source);
   const toc: TocEntry[] = [];
   const related = new Set<string>();
-  let dek: ElementContent[] = [];
   const file = await unified()
     .use(remarkParse)
     .use(remarkGfm)
@@ -1114,17 +1065,11 @@ export async function renderNote(
       fallbackLanguage: "text",
     })
     .use(() => rehypeMosaic(locale))
-    .use(() => (tree: HastRoot) => {
-      dek = takeDek(tree);
-    })
     .use(rehypeStringify)
     .process(note.body);
   const html = String(file);
   return {
     html,
-    dek: unified()
-      .use(rehypeStringify)
-      .stringify({ type: "root", children: dek }),
     toc,
     related: [...related],
     hasMermaid: html.includes('<div class="mermaid">'),
