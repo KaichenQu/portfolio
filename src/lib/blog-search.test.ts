@@ -83,3 +83,11 @@ describe("searchNotes", () => {
     expect(hit.snippet).toMatch(/^….*…$/);
   });
 });
+
+describe("snippets", () => {
+  it("start and end between Latin words", () => {
+    const body = `${"alpha ".repeat(10)}needle ${"omega ".repeat(20)}`;
+    const [{ snippet }] = searchNotes([doc("a")], "needle", { a: body });
+    expect(snippet).toMatch(/^…alpha( alpha)* needle( omega)+…$/);
+  });
+});

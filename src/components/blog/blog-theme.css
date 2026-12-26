@@ -38,7 +38,7 @@
 .dark .blog-root {
   --blog-surface: rgba(255, 255, 255, 0.04);
   --blog-text: #f3f4f6;
-  --blog-muted: #9ca3af;
+  --blog-muted: #a3aab6;
   --blog-faint: #6b7280;
   --blog-border: rgba(255, 255, 255, 0.08);
   --blog-border-strong: rgba(255, 255, 255, 0.16);
@@ -58,7 +58,7 @@
   word-break: keep-all;
 }
 .blog-root :focus-visible {
-  outline: 2px solid var(--blog-accent);
+  outline: 2px solid var(--blog-accent-ink);
   outline-offset: 3px;
   border-radius: 4px;
 }

@@ -14,14 +14,6 @@ const formatDate = (
     ...options,
   });
 
-export function noteDate(date: string, locale: BlogLocale) {
-  return formatDate(date, locale, {
-    year: "numeric",
-    month: locale === "zh-Hans" ? "long" : "short",
-    day: "numeric",
-  });
-}
-
 export const shortDate = (date: string, locale: BlogLocale) =>
   formatDate(date, locale, { month: "short", day: "numeric" });
 
@@ -98,7 +90,7 @@ type RowsProps = {
 /** One row per note: the day, the title, then the kind and a tag. */
 export function NoteRows({ notes, locale = "en", topicsOf }: RowsProps) {
   return (
-    <ol className="note-rows">
+    <ol className="index-rows">
       {notes.map((note) => {
         const { kind, tag } = noteKind(note, locale);
         return (

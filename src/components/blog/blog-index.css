@@ -87,7 +87,7 @@
 .index-rail-title,
 .note-year h3,
 .note-shelf > h2,
-.note-rows time,
+.index-rows time,
 .note-row-kind,
 .index-lead p,
 .index-results small,
@@ -242,11 +242,11 @@
 .note-shelf {
   margin-top: 36px;
 }
-.note-rows {
+.index-rows {
   min-width: 0;
 }
 /* Shelves are compact: the heading names the kind, so rows are titles only. */
-.note-shelf .note-rows {
+.note-shelf .index-rows {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   align-content: start;
@@ -255,7 +255,11 @@
 .note-shelf .note-row-kind {
   display: none;
 }
-.note-rows a {
+/* A tag page's undated notes have no heading beside them. */
+.note-shelf > .index-rows:only-child {
+  grid-column: 1 / -1;
+}
+.index-rows a {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr);
   gap: 0 10px;
@@ -264,13 +268,13 @@
   min-height: 44px;
   padding: 9px 0;
 }
-.note-shelf .note-rows a {
+.note-shelf .index-rows a {
   grid-template-columns: minmax(0, 1fr);
 }
 .note-shelf .note-row-title {
   grid-column: 1;
 }
-.note-rows time {
+.index-rows time {
   grid-column: 1;
   color: var(--blog-muted);
   font-size: 13px;
@@ -292,7 +296,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.note-rows a:is(:hover, :focus-visible) :is(.note-row-title, time) {
+.index-rows a:is(:hover, :focus-visible) :is(.note-row-title, time) {
   color: var(--blog-accent-ink);
 }
 @media (min-width: 720px) {
@@ -310,11 +314,11 @@
     padding: 13px 0;
     border: 0;
   }
-  .note-rows {
+  .index-rows {
     padding-block: 4px;
     border-top: 1px solid var(--blog-border);
   }
-  .note-rows a {
+  .index-rows a {
     grid-template-columns: 28px minmax(0, 1fr) 216px;
     min-height: 40px;
     padding-block: 7px;
@@ -324,7 +328,7 @@
     grid-column: 3;
     grid-template-columns: 74px minmax(0, 1fr);
   }
-  .note-shelf .note-rows a {
+  .note-shelf .index-rows a {
     grid-template-columns: minmax(0, 1fr);
   }
   .note-shelf .note-row-title {

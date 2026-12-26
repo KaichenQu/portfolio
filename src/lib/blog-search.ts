@@ -1,4 +1,4 @@
-// Ranked note search, shared by the explorer panel and scripts/eval-search.mjs.
+// Ranked note search, shared by the index's search field and scripts/eval-search.mjs.
 
 export type SearchDoc = {
   slug: string;
@@ -68,9 +68,19 @@ function matcher(term: string): RegExp {
 const SNIPPET_BEFORE = 24;
 const SNIPPET_LENGTH = 90;
 
+const LATIN = /[\p{Script=Latin}\p{N}]/u;
+const midWord = (text: string, i: number) =>
+  LATIN.test(text[i - 1] ?? "") && LATIN.test(text[i] ?? "");
+
+/** Text around the hit at `at`, cut between words. */
 function around(text: string, at: number): string {
-  const start = Math.max(0, at - SNIPPET_BEFORE);
-  const end = start + SNIPPET_LENGTH;
+  let start = Math.max(0, at - SNIPPET_BEFORE);
+  while (start < at && midWord(text, start)) start++;
+  const limit = Math.min(text.length, start + SNIPPET_LENGTH);
+  let end = limit;
+  while (end > at && midWord(text, end)) end--;
+  // One word longer than the snippet is cut where it is.
+  if (end <= at) end = limit;
   return (
     (start > 0 ? "…" : "") +
     text.slice(start, end).trim() +

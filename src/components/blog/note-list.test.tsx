@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { Note } from "@/lib/devlog";
-import { NoteRows, Timeline, noteDate } from "./note-list";
+import { NoteRows, Timeline } from "./note-list";
 
 const base: Omit<Note, "slug" | "title"> = {
   section: "Debug cases",
@@ -43,10 +43,9 @@ describe("note rows", () => {
     ]);
   });
 
-  it("writes the kind, the month and the date in Chinese on the Chinese edition", () => {
+  it("writes the kind, and the month in Chinese on the Chinese edition", () => {
     render(<Timeline notes={notes.slice(0, 1)} locale="zh-Hans" />);
     expect(screen.getByRole("link")).toHaveTextContent("排错");
     expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("12月");
-    expect(noteDate("2026-12-01", "zh-Hans")).toBe("2026年12月1日");
   });
 });

@@ -41,12 +41,6 @@ export function statusLabel(status: string, locale: BlogLocale) {
   return STATUS[status]?.[locale] ?? status;
 }
 
-export function noteCount(count: number, locale: BlogLocale) {
-  return locale === "zh-Hans"
-    ? `${count} 篇笔记`
-    : `${count} ${count === 1 ? "note" : "notes"}`;
-}
-
 export function redactedLabel(locale: BlogLocale) {
   return locale === "zh-Hans" ? "已遮盖" : "redacted";
 }

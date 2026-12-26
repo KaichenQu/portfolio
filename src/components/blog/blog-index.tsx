@@ -203,10 +203,10 @@ export default function BlogIndex({ locale }: { locale: BlogLocale }) {
       data-topic="0"
       suppressHydrationWarning
     >
-      <a href="#index-title" className="blog-index-skip">
+      <a href="#index-notes" className="blog-index-skip">
         {copy.skip}
       </a>
-      <h1 id="index-title" tabIndex={-1} className="sr-only">
+      <h1 className="sr-only">
         {copy.title}
       </h1>
       <NoteSearch locale={locale} rail={rail}>

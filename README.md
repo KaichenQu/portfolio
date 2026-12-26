@@ -42,7 +42,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 `/blog` is built at compile time from Markdown notes in `content/devlog/` and SVG diagrams in `public/blog/diagrams/`, both mirrored from an Obsidian vault (`DEVLOG_DIR`, default `~/Obsidian/DevLog`). The Simplified Chinese edition at `/blog/zh` uses the same relative note paths under `zh/` in the vault, with localized figures in `zh/Diagrams/`. Sync writes them to `content/devlog/zh/` and `public/blog/diagrams/zh/`.
 
-The index has one newest-first, two-lane case log. The topic links show case counts and filter the log using the `topic` query parameter. A selected topic links to its page and shows counts of other linked notes. With JavaScript disabled, the topic links open those pages directly. The sidebar explorer lists the whole notebook.
+The index leads with the newest note that has a drawn cover, lists the other dated notes as a year and month timeline, and ends with the reference shelves. The topic links show note counts and filter everything using the `topic` query parameter. A selected topic links to its page. With JavaScript disabled, the topic links open those pages directly. The search field ranks notes by title, alias, tag, summary and body text, fetched from `search-index.json` on first use.
 
 ### Case covers
 
@@ -83,7 +83,7 @@ A Chinese note follows the publication decision of its English twin at the same 
 
 Publishing runs unattended: the notebook repository runs `DEVLOG_DIR=<notebook checkout> npm run devlog:publish` on every push to its `main`, so nobody reads a new note before it goes public. That is why a case waits for its own `publish: true`: masking hides terms, but a case's story can be the sensitive part.
 
-The reading layout (explorer, table of contents, backlinks, tag pages) follows [Quartz 4](https://github.com/jackyzha0/quartz) by jackyzha0, MIT License. No Quartz code is included.
+The reading layout (table of contents, backlinks, tag pages) follows [Quartz 4](https://github.com/jackyzha0/quartz) by jackyzha0, MIT License. No Quartz code is included.
 
 ## Contact
 

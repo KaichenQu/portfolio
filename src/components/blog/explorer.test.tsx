@@ -63,7 +63,7 @@ describe("NoteSearch", () => {
     expect(screen.getByText("timeline")).not.toBeVisible();
 
     type("nothing-matches");
-    expect(screen.getByText("No matching notes.")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("No matching notes.");
     type("");
     expect(screen.getByText("timeline")).toBeVisible();
   });
@@ -74,11 +74,37 @@ describe("NoteSearch", () => {
     render(<NoteSearch>timeline</NoteSearch>);
     type("stale");
     expect(screen.getByText("timeline")).toBeVisible();
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
 
     arrive({ ok: true, json: () => Promise.resolve(NOTES) });
     await waitFor(() => expect(results()).toHaveLength(2));
     expect(screen.getByText("timeline")).not.toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("2 results");
+  });
+
+  it("leaves the arrows and Escape to an input method that is composing", async () => {
+    render(<NoteSearch />);
+    field().focus();
+    type("stale");
+    await waitFor(() => expect(results()).toHaveLength(2));
+    fireEvent.keyDown(field(), { key: "ArrowDown", isComposing: true });
+    fireEvent.keyDown(field(), { key: "Escape", keyCode: 229 });
+    expect(field()).toHaveFocus();
+    expect(field()).toHaveValue("stale");
+  });
+
+  it("keeps the query in the URL, and a rail link clears it", async () => {
+    history.replaceState(null, "", "/blog?topic=frontend");
+    render(
+      <NoteSearch rail={<a href="#m-2026-12">Dec</a>}>timeline</NoteSearch>,
+    );
+    type("stale");
+    expect(location.search).toBe("?topic=frontend&q=stale");
+    await waitFor(() => expect(results()).toHaveLength(2));
+    fireEvent.click(screen.getByRole("link", { name: "Dec" }));
+    expect(field()).toHaveValue("");
+    expect(location.search).toBe("?topic=frontend");
+    expect(screen.getByText("timeline")).toBeVisible();
   });
 
   it("walks the results with the arrows and clears with Escape", async () => {

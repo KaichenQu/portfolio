@@ -148,6 +148,17 @@ describe("BlogIndex", () => {
     ]);
   });
 
+  it("skips past the search field and the topics to the list", () => {
+    render(<BlogIndex />);
+    const href = screen
+      .getByRole("link", { name: "Skip to notes" })
+      .getAttribute("href")!;
+    const target = document.querySelector<HTMLElement>(href)!;
+    expect(target).toContainElement(document.querySelector(".index-lead"));
+    expect(target).not.toContainElement(screen.getByRole("searchbox"));
+    expect(target).toHaveAttribute("tabindex", "-1");
+  });
+
   it("filters everything by topic, and shows all of it for an unknown one", () => {
     history.replaceState(null, "", "/blog?topic=map");
     const { rerender } = render(<BlogIndex />);
