@@ -255,6 +255,18 @@ body:has(.blog-root) > :is(nav, footer, canvas, svg, div.fixed) {
 .blog-explorer-panel li li a[aria-current] {
   color: var(--blog-accent-ink);
 }
+.blog-explorer-results a {
+  display: block;
+  padding: 6px 4px;
+  overflow-wrap: anywhere;
+}
+.blog-explorer-results small {
+  display: block;
+  color: var(--blog-muted);
+}
+.blog-explorer-results a[aria-current] {
+  color: var(--blog-accent-ink);
+}
 
 /* Footer. */
 .blog-foot {

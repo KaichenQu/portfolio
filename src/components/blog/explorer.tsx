@@ -7,13 +7,14 @@ import clsx from "clsx";
 import { ChevronRight, Search } from "lucide-react";
 import { blogPath, type BlogLocale } from "@/lib/blog-locale";
 import { mosaic } from "@/components/blog/mosaic";
+import { searchNotes, type SearchDoc } from "@/lib/blog-search";
 
 export type ExplorerGroup = {
   section: string;
-  notes: { slug: string; title: string; tags: string[] }[];
+  notes: SearchDoc[];
 };
 
-/** Every note behind one top-bar button: a title and tag filter over the sections. */
+/** Every note behind one top-bar button: by section, or ranked by the search box. */
 export default function Explorer({
   groups,
   locale = "en",
@@ -31,6 +32,9 @@ export default function Explorer({
   const [panelOpen, setPanelOpen] = useState(false);
   // Sections the reader toggled; untouched ones open only when they hold the current note.
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  // Body text by slug, fetched once the reader starts typing.
+  const [bodies, setBodies] = useState<Record<string, string>>();
+  const fetching = useRef(false);
   const nav = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -54,19 +58,28 @@ export default function Explorer({
     };
   }, [panelOpen]);
 
-  const q = query.trim().toLowerCase();
-  const filtered = groups
-    .map((g) => ({
-      ...g,
-      notes: q
-        ? g.notes.filter(
-            (n) =>
-              n.title.toLowerCase().includes(q) ||
-              n.tags.some((t) => t.toLowerCase().includes(q)),
-          )
-        : g.notes,
-    }))
-    .filter((g) => !q || g.notes.length > 0);
+  function loadBodies() {
+    if (fetching.current) return;
+    fetching.current = true;
+    fetch(blogPath(locale, "/search-index.json"))
+      .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
+      .then(setBodies)
+      // Titles, aliases and tags still match; the next keystroke retries.
+      .catch(() => (fetching.current = false));
+  }
+
+  const q = query.trim();
+  const notes = new Map(
+    groups.flatMap((g) =>
+      g.notes.map((n) => [n.slug, { ...n, section: g.section }] as const),
+    ),
+  );
+  const results = q ? searchNotes([...notes.values()], q, bodies) : [];
+  const link = (slug: string) => ({
+    href: blogPath(locale, `/${slug}`),
+    "aria-current": slug === current ? ("page" as const) : undefined,
+    onClick: () => setPanelOpen(false),
+  });
 
   return (
     <nav
@@ -98,70 +111,83 @@ export default function Explorer({
         className={clsx("blog-explorer-panel", !panelOpen && "hidden")}
       >
         <label className="relative block">
-          <span className="sr-only">
-            {zh ? "按标题或标签筛选笔记" : "Filter notes by title or tag"}
-          </span>
+          <span className="sr-only">{zh ? "搜索笔记" : "Search notes"}</span>
           <Search aria-hidden />
           <input
             ref={input}
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={zh ? "按标题或标签筛选" : "Filter by title or tag"}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              if (e.target.value.trim()) loadBodies();
+            }}
+            placeholder={zh ? "搜索" : "Search"}
           />
         </label>
 
-        {filtered.length === 0 && (
+        {q && results.length === 0 && (
           <p className="mt-4 px-1">
             {zh ? "没有匹配的笔记。" : "No matching notes."}
           </p>
         )}
 
-        <ul className="mt-3">
-          {filtered.map((g) => {
-            const expanded =
-              !!q ||
-              (open[g.section] ?? g.notes.some((n) => n.slug === current));
-            const id = `explorer-${g.section.replace(/\s+/g, "-").toLowerCase()}`;
-            return (
-              <li key={g.section}>
-                <button
-                  type="button"
-                  aria-expanded={expanded}
-                  aria-controls={id}
-                  onClick={() =>
-                    setOpen((s) => ({ ...s, [g.section]: !expanded }))
-                  }
-                >
-                  <ChevronRight
-                    aria-hidden
-                    className={clsx(
-                      "transition-transform",
-                      expanded && "rotate-90",
-                    )}
-                  />
-                  <span>{g.section}</span>
-                  <span className="tabular-nums">{g.notes.length}</span>
-                </button>
-                {expanded && (
-                  <ul id={id} className="mb-2">
-                    {g.notes.map((n) => (
-                      <li key={n.slug}>
-                        <NextLink
-                          href={blogPath(locale, `/${n.slug}`)}
-                          aria-current={n.slug === current ? "page" : undefined}
-                          onClick={() => setPanelOpen(false)}
-                        >
-                          {mosaic(n.title, locale)}
-                        </NextLink>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        {q ? (
+          <ol className="blog-explorer-results mt-3">
+            {results.map(({ slug, snippet }) => {
+              const note = notes.get(slug)!;
+              return (
+                <li key={slug}>
+                  <NextLink {...link(slug)}>
+                    <span>{mosaic(note.title, locale)}</span>
+                    <small>{note.section}</small>
+                    {snippet && <small>{mosaic(snippet, locale)}</small>}
+                  </NextLink>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <ul className="mt-3">
+            {groups.map((g) => {
+              const expanded =
+                open[g.section] ?? g.notes.some((n) => n.slug === current);
+              const id = `explorer-${g.section.replace(/\s+/g, "-").toLowerCase()}`;
+              return (
+                <li key={g.section}>
+                  <button
+                    type="button"
+                    aria-expanded={expanded}
+                    aria-controls={id}
+                    onClick={() =>
+                      setOpen((s) => ({ ...s, [g.section]: !expanded }))
+                    }
+                  >
+                    <ChevronRight
+                      aria-hidden
+                      className={clsx(
+                        "transition-transform",
+                        expanded && "rotate-90",
+                      )}
+                    />
+                    <span>{g.section}</span>
+                    <span className="tabular-nums">{g.notes.length}</span>
+                  </button>
+                  {expanded && (
+                    <ul id={id} className="mb-2">
+                      {g.notes.map((n) => (
+                        <li key={n.slug}>
+                          <NextLink {...link(n.slug)}>
+                            {mosaic(n.title, locale)}
+                          </NextLink>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
     </nav>
   );

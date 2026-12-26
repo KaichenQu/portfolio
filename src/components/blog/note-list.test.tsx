@@ -8,6 +8,7 @@ const base: Omit<Note, "slug" | "title"> = {
   tags: [],
   description: "",
   summary: "",
+  aliases: [],
   readingMinutes: 1,
   links: [],
   body: "",

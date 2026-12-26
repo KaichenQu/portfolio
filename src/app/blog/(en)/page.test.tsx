@@ -12,6 +12,7 @@ const note = (slug: string, section: Note["section"], date?: string): Note => ({
   tags: [],
   description: "",
   summary: `Summary ${slug}`,
+  aliases: [],
   readingMinutes: 1,
   links: [],
   body: "",

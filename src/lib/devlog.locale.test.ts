@@ -3,7 +3,15 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { beforeEach, afterEach, describe, expect, it } from "vitest";
-import { getBacklinks, getNote, getNotes, getTags, renderNote } from "./devlog";
+import { searchDocs } from "./blog-search";
+import {
+  getBacklinks,
+  getNote,
+  getNotes,
+  getSearchBodies,
+  getTags,
+  renderNote,
+} from "./devlog";
 
 let root: string;
 
@@ -140,5 +148,23 @@ describe("DevLog locales", () => {
     expect(n.description).toBe([...body].slice(0, 159).join("") + "…");
     expect(n.readingMinutes).toBe(3);
     expect(n.summary).toContain("API 测量");
+  });
+});
+
+describe("search data", () => {
+  it("carries the other edition's title and aliases, and bodies as plain prose", () => {
+    write(
+      "notes/zh/Techniques/pump.md",
+      "---\naliases: [泵停了, 节拍不对]\n---\n# 水泵计时\n\n见 [[zh/Techniques/valve|valve]] 和 ==`npm test`==。\n\n```sh\nsecret-command\n```\n",
+    );
+    const en = getNotes(source("en"));
+    const notes = getNotes(source("zh-Hans"));
+    const [zh] = searchDocs(notes, en);
+    expect(zh.aliases).toEqual(["泵停了", "节拍不对"]);
+    expect(zh.alt).toEqual({ title: "Pump timing", aliases: [] });
+    expect(searchDocs(en, notes)[0].alt?.aliases).toEqual(zh.aliases);
+    expect(getSearchBodies(source("zh-Hans")).pump).toBe(
+      "见 Valve sizing 和 npm test。",
+    );
   });
 });

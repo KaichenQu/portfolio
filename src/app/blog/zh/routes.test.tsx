@@ -37,6 +37,7 @@ const note = (
   summary: "排查记录。",
   links: [],
   body: "",
+  aliases: [],
   readingMinutes: 2,
   status: "solved",
 });
@@ -116,7 +117,7 @@ describe("Chinese blog routes", () => {
 
     const explorer = screen.getByRole("navigation", { name: "工程笔记" });
     expect(
-      within(explorer).getByRole("searchbox", { name: "按标题或标签筛选笔记" }),
+      within(explorer).getByRole("searchbox", { name: "搜索笔记" }),
     ).toBeInTheDocument();
     expect(
       within(explorer).getByRole("link", { name: "水泵故障" }),

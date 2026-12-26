@@ -3,6 +3,7 @@ import Explorer from "@/components/blog/explorer";
 import { blogFonts } from "@/components/blog/fonts";
 import { EditionLink, ThemeToggle } from "@/components/blog/top-bar-controls";
 import { getNotes, SECTIONS } from "@/lib/devlog";
+import { searchDocs } from "@/lib/blog-search";
 import { blogPath, sectionLabel, type BlogLocale } from "@/lib/blog-locale";
 import "./blog-theme.css";
 
@@ -15,17 +16,17 @@ export default function BlogLayout({
 }) {
   const zh = locale === "zh-Hans";
   const notes = getNotes({ locale });
-  const twins = new Set(
-    getNotes({ locale: zh ? "en" : "zh-Hans" }).map((n) => n.slug),
-  );
+  const others = getNotes({ locale: zh ? "en" : "zh-Hans" });
+  const twins = new Set(others.map((n) => n.slug));
   const untranslated = notes
     .filter((n) => !twins.has(n.slug))
     .map((n) => n.slug);
+  const docs = new Map(searchDocs(notes, others).map((d) => [d.slug, d]));
   const groups = SECTIONS.map(([, section]) => ({
     section: sectionLabel(section, locale),
     notes: notes
       .filter((n) => n.section === section)
-      .map(({ slug, title, tags }) => ({ slug, title, tags })),
+      .map(({ slug }) => docs.get(slug)!),
   })).filter((g) => g.notes.length > 0);
   const home = (
     <NextLink href="/" className="blog-home">

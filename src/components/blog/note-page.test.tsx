@@ -17,6 +17,7 @@ const note = (
   summary: "",
   links: [],
   body: "",
+  aliases: [],
   readingMinutes: 4,
   ...extra,
 });

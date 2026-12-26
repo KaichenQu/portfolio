@@ -60,6 +60,8 @@ export type Note = {
   type?: string;
   date?: string;
   tags: string[];
+  /** Recall phrases in this edition's language, searched and never shown as text. */
+  aliases: string[];
   status?: string;
   description: string;
   /** The first paragraph's first highlight, else its first sentence, as plain text. */
@@ -342,14 +344,18 @@ function readNote(
   }
   const str = (k: string) =>
     typeof data[k] === "string" ? (data[k] as string) : undefined;
-  const tags = data.tags;
+  const list = (k: string) => {
+    const v = data[k];
+    return Array.isArray(v) ? v : v ? [v] : [];
+  };
   return {
     slug,
     title,
     section,
     type: str("type"),
     date: str("date") || undefined,
-    tags: Array.isArray(tags) ? tags : tags ? [tags] : [],
+    tags: list("tags"),
+    aliases: list("aliases"),
     status: str("status") || undefined,
     description,
     summary,
@@ -480,6 +486,37 @@ export function getTags(source?: NoteSource): { tag: string; count: number }[] {
   return [...counts]
     .map(([tag, count]) => ({ tag, count }))
     .sort((a, b) => a.tag.localeCompare(b.tag));
+}
+
+// ---- search ------------------------------------------------------------
+
+/** Each note's published body as plain prose, by slug: no code blocks, no Markdown syntax. */
+export function getSearchBodies(
+  source: NoteSource = {},
+): Record<string, string> {
+  const locale = source.locale ?? "en";
+  const notes = getNotes(source);
+  const targets = linkTargets(notes, locale, source);
+  const text = (node: MdRoot | RootContent): string => {
+    if (node.type === "code" || node.type === "html") return "";
+    if (node.type === "text" || node.type === "inlineCode") return node.value;
+    if (!("children" in node)) return " ";
+    const inline = ["paragraph", "heading", "tableCell"].includes(node.type);
+    const joined = node.children.map(text).join("");
+    return inline ? ` ${joined} ` : joined;
+  };
+  return Object.fromEntries(
+    notes.map((n) => [
+      n.slug,
+      text(parser.parse(n.body))
+        .replace(WIKILINK, (_, t: string, a?: string) =>
+          wikilinkLabel(t, a, targets.get(slugify(linkStem(t))), locale),
+        )
+        .replace(/==/g, "")
+        .replace(/\s+/g, " ")
+        .trim(),
+    ]),
+  );
 }
 
 // ---- rendering ---------------------------------------------------------

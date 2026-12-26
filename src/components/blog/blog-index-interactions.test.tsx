@@ -28,7 +28,15 @@ beforeEach(() => {
         groups={[
           {
             section: "Glossary",
-            notes: [{ slug: "etag", title: "ETag", tags: [] }],
+            notes: [
+              {
+                slug: "etag",
+                title: "ETag",
+                tags: [],
+                aliases: [],
+                summary: "",
+              },
+            ],
           },
         ]}
       />

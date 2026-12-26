@@ -1,29 +1,36 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import Explorer, { type ExplorerGroup } from "./explorer";
 
 const usePathname = vi.fn();
 vi.mock("next/navigation", () => ({ usePathname: () => usePathname() }));
 
+const note = (slug: string, title: string, tags: string[]) => ({
+  slug,
+  title,
+  tags,
+  aliases: [] as string[],
+  summary: "",
+});
+
 const groups: ExplorerGroup[] = [
   {
     section: "Debug cases",
     notes: [
-      {
-        slug: "cache-goes-stale",
-        title: "Cache goes stale",
-        tags: ["debug", "cache"],
-      },
-      {
-        slug: "port-conflict",
-        title: "Port conflict on boot",
-        tags: ["debug", "network"],
-      },
+      note("cache-goes-stale", "Cache goes stale", ["debug", "cache"]),
+      note("port-conflict", "Port conflict on boot", ["debug", "network"]),
     ],
   },
   {
     section: "Glossary",
-    notes: [{ slug: "etag", title: "ETag", tags: ["glossary", "cache"] }],
+    notes: [note("etag", "ETag", ["glossary", "cache"])],
   },
 ];
 
@@ -81,27 +88,35 @@ describe("Explorer", () => {
     expect(screen.getByRole("link", { name: "After" })).toHaveFocus();
   });
 
-  it("filters by title and by tag across sections", () => {
+  it("lists ranked matches flat, with their section, then the sections again", async () => {
+    const fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ etag: "a stale entity tag" }),
+    });
+    vi.stubGlobal("fetch", fetch);
     render(<Explorer groups={groups} />);
-    const input = screen.getByRole("searchbox", { name: /filter notes/i });
+    const input = screen.getByRole("searchbox", { name: "Search notes" });
+    const links = () =>
+      within(screen.getByRole("navigation"))
+        .queryAllByRole("link")
+        .map((a) => a.getAttribute("href"));
+    expect(fetch).not.toHaveBeenCalled();
 
-    fireEvent.change(input, { target: { value: "cache" } });
-    const nav = screen.getByRole("navigation");
-    expect(
-      within(nav)
-        .getAllByRole("link")
-        .map((a) => a.textContent),
-    ).toEqual(["Cache goes stale", "ETag"]);
-    expect(sectionButton("Debug cases")).toHaveTextContent("1");
-
-    fireEvent.change(input, { target: { value: "PORT" } });
-    expect(
-      within(nav)
-        .getAllByRole("link")
-        .map((a) => a.textContent),
-    ).toEqual(["Port conflict on boot"]);
-
+    // Title first, then the note whose body holds the word once it arrives.
+    fireEvent.change(input, { target: { value: "STALE" } });
+    expect(links()).toEqual(["/blog/cache-goes-stale"]);
+    await waitFor(() =>
+      expect(links()).toEqual(["/blog/cache-goes-stale", "/blog/etag"]),
+    );
+    expect(screen.getByRole("link", { name: /ETag/ })).toHaveTextContent(
+      "Glossarya stale entity tag",
+    );
     fireEvent.change(input, { target: { value: "nothing-matches" } });
     expect(screen.getByText("No matching notes.")).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledExactlyOnceWith("/blog/search-index.json");
+
+    fireEvent.change(input, { target: { value: "" } });
+    expect(sectionButton("Debug cases")).toHaveTextContent("2");
+    vi.unstubAllGlobals();
   });
 });

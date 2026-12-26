@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { assertClean, syncDevlog } from "./sync-devlog.mjs";
+import { parseFrontmatter } from "../src/lib/devlog";
 
 let tmp, src, notesDir, diagramsDir;
 
@@ -148,6 +149,28 @@ describe("syncDevlog", () => {
     ).toThrow(/No DevLog notes found/);
     expect(tree(notesDir)).toHaveLength(3);
     expect(tree(diagramsDir)).toEqual(["case.flow.svg"]);
+  });
+
+  it("masks a private term inside aliases like body text, and the site still parses them", () => {
+    write(
+      path.join(src, "Techniques", "kept.md"),
+      note("aliases: [ask SECRET-HOST, 重启 SECRET-HOST]\n", "On SECRET-HOST."),
+    );
+    write(path.join(src, "_meta", "redactions.txt"), "SECRET-HOST\n");
+
+    syncDevlog({ src, notesDir, diagramsDir });
+
+    const out = fs.readFileSync(
+      path.join(notesDir, "Techniques", "kept.md"),
+      "utf8",
+    );
+    const mask = "▒".repeat(12);
+    expect(out).toContain(`On ${mask}.`);
+    expect(out).not.toContain("SECRET");
+    expect(parseFrontmatter(out).data.aliases).toEqual([
+      `ask ${mask}`,
+      `重启 ${mask}`,
+    ]);
   });
 
   it("fails when the vault is missing", () => {
