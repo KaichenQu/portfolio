@@ -1,8 +1,8 @@
 /* The article page: note-page.tsx and the HTML src/lib/devlog.ts renders into #note-body. */
 
 /*
- * The reading column is centred at every width; the contents hang to its right from 1180px.
- * The article is wider than the site's column, to leave room beside the text.
+ * Below 1180px the reading column is centred. From there, where the contents appear, the article
+ * sits in the top bar's container: text starts under the site name, contents end with the bar.
  */
 .blog-root .blog-wrap.note-main {
   container-type: inline-size;
@@ -139,7 +139,11 @@
 .blog-root #note-body a {
   color: var(--blog-accent-ink);
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--blog-accent) 45%, transparent);
+  text-decoration-color: color-mix(
+    in srgb,
+    var(--blog-accent) 45%,
+    transparent
+  );
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
@@ -357,14 +361,10 @@
       no-repeat scroll,
     var(--box);
 }
-.dark
-  .blog-root
-  :is(.code-block pre, .figure-box, #note-body .mermaid) {
+.dark .blog-root :is(.code-block pre, .figure-box, #note-body .mermaid) {
   --box: #1b2231;
 }
-.dark
-  .blog-root
-  :is(.code-block pre, .figure-box, #note-body .mermaid) {
+.dark .blog-root :is(.code-block pre, .figure-box, #note-body .mermaid) {
   --edge: rgb(0 0 0 / 75%);
 }
 
@@ -442,9 +442,9 @@
 
 /*
  * A table, code block or diagram wider than the reading column takes the width its content needs,
- * growing into the free space on both sides up to the page's edges or the contents rail. The two
- * spacers give way first, in proportion to their sides. Past that a table wraps its cells, so it
- * never scrolls sideways; code and diagrams scroll.
+ * growing into the free space: on both sides up to the page's edges below the rail's breakpoint,
+ * to the right only, up to the contents rail, from it. The spacers give way first. Past that a
+ * table wraps its cells, so it never scrolls sideways; a diagram scales and code scrolls.
  */
 .blog-root :is(.table-wrap, .bleed) {
   --bleed-left: max(0px, (100cqw - var(--blog-measure)) / 2);
@@ -731,7 +731,7 @@
   }
 }
 /* Where the margin holds the mark, it hangs there and the title keeps the whole column. */
-@media (min-width: 1000px) {
+@media (min-width: 1000px) and (max-width: 1179px) {
   .blog-root .note-head .note-mark {
     position: absolute;
     grid-area: auto;
@@ -741,31 +741,38 @@
   }
 }
 @media (min-width: 1180px) {
-  /* Room on each side for a wide box, stopping short of the contents (200px, 24px clear). */
+  .blog-root .blog-wrap.note-main {
+    --blog-measure: 720px;
+    max-width: 1152px;
+  }
+  .blog-root :is(.note-head, .note-text, .note-turn) {
+    margin-inline: 0;
+  }
+  /* A wide box grows to the right only, stopping 16px short of the contents (200px). */
   .blog-root .note-main > article {
-    --room: clamp(16px, (100cqw - var(--blog-measure)) / 2 - 224px, 180px);
+    --room: calc(100cqw - var(--blog-measure) - 216px);
     display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--blog-measure) minmax(0, 1fr);
+    grid-template-columns: var(--blog-measure) minmax(0, 1fr);
   }
   .blog-root :is(.table-wrap, .bleed) {
-    --bleed-left: var(--room);
+    --bleed-left: 0px;
     --bleed-right: var(--room);
   }
   .blog-root .note-main > article > :is(.note-head, .note-text) {
-    grid-column: 2;
+    grid-column: 1;
   }
   .blog-root .note-toc {
     display: block;
     position: sticky;
     top: 28px;
-    grid-column: 3;
+    grid-column: 2;
     grid-row: 1 / span 2;
     align-self: start;
+    justify-self: end;
     width: 200px;
     max-height: calc(100vh - 56px);
-    margin: 8px 0 0 calc(var(--room) + 24px);
+    margin-top: 8px;
     overflow-y: auto;
     border-left: 1px solid var(--blog-border);
   }
 }
-
