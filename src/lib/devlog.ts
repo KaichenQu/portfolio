@@ -915,7 +915,6 @@ function rehypeDevlog(
   related: Set<string>,
   targets: LinkTargets,
   locale: BlogLocale,
-  section: Section,
 ) {
   return (tree: HastRoot) => {
     sectionLists(tree, related, targets, locale);
@@ -931,8 +930,6 @@ function rehypeDevlog(
           id: String(node.properties.id),
           text: plain(node).trim(),
         });
-        const name = node.tagName === "h2" && headingIcon(plain(node), section);
-        if (name) node.children.unshift(icon(name));
       }
       if (node.tagName === "blockquote") node.children.unshift(icon("quote"));
       if (node.tagName === "pre" && parent && index !== undefined) {
@@ -1053,7 +1050,7 @@ export async function renderNote(
     .use(() => remarkDevlog(targets, locale, source.diagrams ?? DIAGRAMS_DIR))
     .use(remarkRehype)
     .use(rehypeSlug)
-    .use(() => rehypeDevlog(toc, related, targets, locale, note.section))
+    .use(() => rehypeDevlog(toc, related, targets, locale))
     .use(rehypeShiki, {
       themes: {
         light: "github-light-high-contrast",

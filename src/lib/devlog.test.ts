@@ -234,6 +234,12 @@ describe("article markup", () => {
     );
   });
 
+  it("puts an icon in a lesson part and none in a heading", async () => {
+    const { html } = await renderBody("**Mistake**: one.\n\n**Root cause**: two.\n\n## Fix\n\nEnd.");
+    expect(html).toContain('<h2 id="fix">Fix</h2>');
+    expect(html).toMatch(/<section class="note-part"[^>]*><svg /);
+  });
+
   it("shows the linked note's section in a Related list only", async () => {
     const { html } = await renderBody(
       "## Fix\n\n- [[b]]\n\n## Related\n\n- [[b]]\n- [[b]]: why",
