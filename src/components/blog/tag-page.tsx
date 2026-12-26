@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { languageAlternates } from "@/components/blog/language-link";
-import { NoteRows, Timeline } from "@/components/blog/note-list";
+import KeepOpen from "@/components/blog/keep-open";
+import { NoteRows, Shelves, Timeline } from "@/components/blog/note-list";
 import "./blog-index.css";
 import { blogPath, type BlogLocale } from "@/lib/blog-locale";
 import { getNotes, getTags } from "@/lib/devlog";
@@ -53,17 +54,28 @@ export default async function TagPage({
   )
     notFound();
 
+  // A long tag folds like the index does.
+  const fold = notes.length > 24;
+  const dated = notes.filter((n) => n.date);
+  const undated = notes.filter((n) => !n.date);
+
   return (
-    <main className="blog-tag-page blog-wrap">
+    <main className="blog-tag-page blog-wrap" data-folds>
       <h1>#{tag}</h1>
       {notes.length > 0 ? (
         <>
-          <Timeline notes={notes.filter((n) => n.date)} locale={locale} />
-          {notes.some((n) => !n.date) && (
-            <div className="note-group note-shelf">
-              <NoteRows notes={notes.filter((n) => !n.date)} locale={locale} />
-            </div>
+          <Timeline notes={dated} locale={locale} fold={fold} />
+          {fold ? (
+            // Open when there is nothing above it to read.
+            <Shelves notes={undated} locale={locale} open={!dated.length} />
+          ) : (
+            undated.length > 0 && (
+              <div className="note-group note-shelf">
+                <NoteRows notes={undated} locale={locale} />
+              </div>
+            )
           )}
+          {fold && <KeepOpen />}
         </>
       ) : (
         <p>

@@ -34,6 +34,11 @@ beforeEach(() => {
             Gone
           </NextLink>
         </div>
+        <details>
+          <NextLink href="/blog/folded" data-row-link>
+            Folded
+          </NextLink>
+        </details>
         <NextLink href="/blog/two" data-row-link>
           Two
         </NextLink>

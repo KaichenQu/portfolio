@@ -207,7 +207,7 @@
 
 /* The timeline and the shelves. */
 .blog-root .note-year > h2 {
-  margin: 44px 0 16px;
+  margin: 28px 0 8px;
   font-size: 44px;
   font-weight: 700;
   line-height: 1;
@@ -217,9 +217,7 @@
   grid-template-columns: minmax(0, 1fr);
   scroll-margin-top: 12px;
 }
-.blog-root .note-group > :is(h2, h3) {
-  padding: 18px 0 6px;
-  border-bottom: 1px solid var(--blog-border);
+.blog-root :is(.note-group > h3, .note-fold > summary > :is(h2, h3)) {
   font-family: var(--blog-mono);
   font-size: 12px;
   font-weight: 700;
@@ -227,8 +225,58 @@
   text-transform: uppercase;
   color: var(--blog-accent-ink);
 }
-.note-shelf {
-  margin-top: 36px;
+.blog-root .note-group > h3 {
+  padding: 18px 0 6px;
+  border-bottom: 1px solid var(--blog-border);
+}
+.note-fold > summary,
+.note-more > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  cursor: pointer;
+  list-style: none;
+}
+.note-fold > summary::-webkit-details-marker,
+.note-more > summary::-webkit-details-marker {
+  display: none;
+}
+.note-fold > summary {
+  border-bottom: 1px solid var(--blog-border);
+}
+.note-fold > summary > :is(h2, h3) {
+  min-width: 60px;
+}
+.note-fold > summary > span,
+.note-more > summary {
+  color: var(--blog-muted);
+  font: 400 12px var(--blog-mono);
+}
+.note-more > summary {
+  color: var(--blog-accent-ink);
+}
+.note-fold > summary::after {
+  content: "+";
+  margin-left: auto;
+  color: var(--blog-muted);
+  font: 400 16px var(--blog-mono);
+}
+.note-fold[open] > summary::after {
+  content: "\2212";
+}
+.note-fold > summary:hover::after {
+  color: var(--blog-accent-ink);
+}
+.note-more > summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+.note-shelf.note-fold > summary > h2 {
+  min-width: 128px;
+}
+.note-shelf.note-fold:first-of-type {
+  margin-top: 28px;
 }
 .index-rows {
   min-width: 0;
@@ -291,20 +339,24 @@
   .note-group {
     grid-template-columns: 72px minmax(0, 1fr);
   }
-  /* "CHEATSHEETS" is wider than a month. */
-  .note-shelf {
-    grid-template-columns: 128px minmax(0, 1fr);
-  }
-  .blog-root .note-group > :is(h2, h3) {
+  .blog-root .note-group > h3 {
     position: sticky;
     top: 0;
     align-self: start;
     padding: 13px 0;
     border: 0;
   }
+  .note-fold .index-rows,
+  .note-more > summary {
+    margin-left: 72px;
+  }
   .index-rows {
     padding-block: 4px;
     border-top: 1px solid var(--blog-border);
+  }
+  /* The summary's own rule is above these. */
+  .note-fold .index-rows {
+    border-top: 0;
   }
   .index-rows a {
     grid-template-columns: 28px minmax(0, 1fr) 216px;

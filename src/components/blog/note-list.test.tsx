@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { Note } from "@/lib/devlog";
-import { NoteRows, Timeline } from "./note-list";
+import { NoteRows, Shelves, Timeline } from "./note-list";
 
 const base: Omit<Note, "slug" | "title"> = {
   section: "Debug cases",
@@ -47,5 +47,48 @@ describe("note rows", () => {
     render(<Timeline notes={notes.slice(0, 1)} locale="zh-Hans" />);
     expect(screen.getByRole("link")).toHaveTextContent("排错");
     expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("12月");
+  });
+});
+
+const month = (yearMonth: string, count: number): Note[] =>
+  Array.from({ length: count }, (_, i) => ({
+    ...base,
+    slug: `${yearMonth}-${i}`,
+    title: `Note ${yearMonth} ${i}`,
+    date: `${yearMonth}-01`,
+  }));
+
+const folds = () =>
+  [...document.querySelectorAll("details")].map((fold) => [
+    fold.id,
+    fold.querySelector("summary")!.textContent,
+    fold.open,
+    fold.querySelectorAll(":scope > ol > li").length,
+  ]);
+
+describe("folding", () => {
+  it("opens only the newest month, at 12 rows, with the rest behind a count", () => {
+    render(
+      <Timeline
+        notes={[...month("2026-12", 15), ...month("2026-11", 13)]}
+        fold
+        idPrefix="t1-"
+      />,
+    );
+    expect(folds()).toEqual([
+      ["t1-m-2026-12", "Dec 15", true, 12],
+      ["t1-m-2026-12-more", "3 more", false, 3],
+      ["t1-m-2026-11", "Nov 13", false, 13],
+    ]);
+  });
+
+  it("needs no second toggle at 12 rows", () => {
+    render(<Timeline notes={month("2026-12", 12)} fold />);
+    expect(folds()).toEqual([["m-2026-12", "Dec 12", true, 12]]);
+  });
+
+  it("closes each shelf under its name and count", () => {
+    render(<Shelves notes={[{ ...notes[0], section: "Glossary" }]} />);
+    expect(folds()).toEqual([["shelf-Glossary", "Glossary 1", false, 1]]);
   });
 });
