@@ -67,6 +67,18 @@ const folds = () =>
   ]);
 
 describe("folding", () => {
+  it("counts the lead in its month, hiding its row unless it is alone", () => {
+    const dec = month("2026-12", 3);
+    const nov = month("2026-11", 1);
+    const hidden = () => document.querySelectorAll("[hidden] li").length;
+    const { rerender } = render(<Timeline notes={dec} lead={dec[0]} fold />);
+    expect(folds()[0][1]).toBe("Dec 3");
+    expect([document.querySelectorAll("li").length, hidden()]).toEqual([3, 1]);
+    rerender(<Timeline notes={[...dec, ...nov]} lead={nov[0]} fold />);
+    expect(folds()[1][1]).toBe("Nov 1");
+    expect([document.querySelectorAll("li").length, hidden()]).toEqual([4, 0]);
+  });
+
   it("folds any year but the newest to one line with its count", () => {
     render(
       <Timeline

@@ -129,7 +129,7 @@ export function Timeline({
   const years = byMonth(notes).map(([year, months]) => ({
     year,
     months: months.map(([month, all]) => {
-      // The lead is shown above, so its month counts it without a row; alone
+      // The lead is shown above, so its month counts it and hides its row; alone
       // in its month, it keeps the row rather than leave the fold empty.
       const extra = lead && all.length > 1 && all.includes(lead) ? 1 : 0;
       return {
@@ -137,6 +137,7 @@ export function Timeline({
         label: monthName(all[0].date!, locale),
         items: extra ? all.filter((note) => note !== lead) : all,
         extra,
+        unlisted: extra ? lead : undefined,
       };
     }),
   }));

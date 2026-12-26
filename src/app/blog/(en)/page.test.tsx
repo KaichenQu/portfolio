@@ -202,6 +202,27 @@ describe("BlogIndex", () => {
     expect(rows()).toEqual(ALL);
   });
 
+  it("selects a direct link's topic while parsing, hiding other rows by CSS", () => {
+    history.replaceState(null, "", "/blog?topic=map");
+    const { container } = render(<BlogIndex />);
+    expect(container.innerHTML).toContain("document.currentScript.closest");
+    expect(container.innerHTML).toContain(
+      '[data-topic="1"] [data-view="all"] li:not([data-topics~="1"])',
+    );
+  });
+
+  it("lists the lead's hidden row when its topic has no other that month", () => {
+    NOTES.push(note("other-nov", "Design cases", "2026-11-02"));
+    onTestFinished(() => void NOTES.pop());
+    history.replaceState(null, "", "/blog?topic=second-map");
+    render(<BlogIndex />);
+    const fold = document.querySelector<HTMLElement>(
+      '[data-view="topic"] details',
+    )!;
+    expect(fold.querySelector("summary")).toHaveTextContent("Nov 1");
+    expect(hrefs(fold)).toEqual(["/blog/design-new"]);
+  });
+
   it("counts a topic's months and shelves in the view built from the rows", () => {
     history.replaceState(null, "", "/blog?topic=map");
     render(<BlogIndex />);

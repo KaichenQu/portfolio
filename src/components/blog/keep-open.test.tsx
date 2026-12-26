@@ -42,6 +42,24 @@ describe("KeepOpen", () => {
     expect(open()).toEqual(["m-2026-11"]);
   });
 
+  it("hands the skip link's target the focus, not a fold line inside it", () => {
+    render(
+      <>
+        <a href="#index-notes">Skip</a>
+        <main data-folds>
+          <div id="index-notes" tabIndex={-1}>
+            <details id="m-2026-12">
+              <summary>Dec</summary>
+            </details>
+          </div>
+        </main>
+        <KeepOpen />
+      </>,
+    );
+    fireEvent.click(screen.getByRole("link", { name: "Skip" }));
+    expect(document.activeElement?.id).toBe("index-notes");
+  });
+
   it("opens the year around the month too", () => {
     render(
       <>

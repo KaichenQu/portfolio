@@ -41,12 +41,13 @@ function Fold({
 /** Rows the newest month shows before its own toggle. */
 const MONTH_ROWS = 12;
 
-/** `extra` counts a note of the month shown elsewhere. */
+/** `unlisted` is a note of the month shown elsewhere: counted, its row hidden. */
 export type Month<T> = {
   month: string;
   label: string;
   items: T[];
   extra?: number;
+  unlisted?: T;
 };
 
 /**
@@ -66,7 +67,8 @@ export function FoldedYears<T>({
   idPrefix?: string;
 }) {
   return years.map(({ year, months }, y) => {
-    const folds = months.map(({ month, label, items, extra = 0 }, m) => {
+    const folds = months.map((entry, m) => {
+      const { month, label, items, extra = 0, unlisted } = entry;
       const id = `${idPrefix}m-${month}`;
       const newest = y === 0 && m === 0;
       const shown = newest ? items.slice(0, MONTH_ROWS) : items;
@@ -83,6 +85,8 @@ export function FoldedYears<T>({
           className="note-month"
         >
           {rows(shown)}
+          {/* For a topic's view, which may have no other row in this month. */}
+          {unlisted && <div hidden>{rows([unlisted])}</div>}
           {more.length > 0 && (
             <details
               id={`${id}-more`}

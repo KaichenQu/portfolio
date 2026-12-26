@@ -16,24 +16,21 @@ type View = {
 
 /** A topic's months and shelves, read from the rows the All view already holds. */
 function read(all: Element, id: number): View {
-  // The lead has no row in its month; it still counts there.
-  const lead = all.parentElement!.querySelector(
-    `.index-lead[data-topics~="${id}"]`,
-  );
-  const leadHref = lead?.getAttribute("href");
-  const leadMonth = lead?.querySelector("time")?.dateTime.slice(0, 7);
   const folds = (name: "month" | "shelf") =>
     [...all.querySelectorAll<HTMLElement>(`[data-${name}]`)].flatMap((fold) => {
-      const items = [
+      const matches = [
         ...fold.querySelectorAll(`li[data-topics~="${id}"] > a`),
-      ].map((a) => ({ href: a.getAttribute("href")!, html: a.innerHTML }));
-      const label = fold.querySelector("summary > :first-child")!.textContent!;
+      ];
+      // The hidden row is the lead's: listed only if the topic has no other here.
+      const listed = matches.filter((a) => !a.closest("[hidden]"));
+      const items = (listed.length ? listed : matches).map((a) => ({
+        href: a.getAttribute("href")!,
+        html: a.innerHTML,
+      }));
+      const extra = matches.length - items.length;
       const key = fold.dataset[name]!;
-      const extra =
-        key === leadMonth && !fold.querySelector(`a[href="${leadHref}"]`)
-          ? 1
-          : 0;
-      return items.length + extra ? [{ key, label, items, extra }] : [];
+      const label = fold.querySelector("summary > :first-child")!.textContent!;
+      return items.length ? [{ key, label, items, extra }] : [];
     });
   const years = new Map<string, Month<Row>[]>();
   for (const { key, label, items, extra } of folds("month")) {
