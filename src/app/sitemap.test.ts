@@ -22,9 +22,6 @@ describe("sitemap", () => {
   it("lists the site routes, the blog, every note and every tag", () => {
     expect(entries.map((e) => e.url)).toEqual([
       "https://kelsonqu.com",
-      "https://kelsonqu.com/about",
-      "https://kelsonqu.com/showcase",
-      "https://kelsonqu.com/contact",
       "https://kelsonqu.com/blog",
       "https://kelsonqu.com/blog/dated-note",
       "https://kelsonqu.com/blog/undated-note",
