@@ -4,7 +4,7 @@ tags: [moc, infra, chezmoi, config, shell, cron, macos, security]
 ---
 # Dotfiles and infrastructure
 
-47 notes, the largest cluster. Cross-cuts `Cases/`, `Techniques/`, `Agents/`, `Glossary/`.
+48 notes, the largest cluster. Cross-cuts `Cases/`, `Techniques/`, `Agents/`, `Glossary/`.
 
 ![A generated config, the process’s exit or network evidence, and the delivery path need separate checks to explain infrastructure failures.](../Diagrams/dotfiles-and-infra.mechanism-groups.svg)
 

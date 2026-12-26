@@ -4,7 +4,7 @@ tags: [moc, frontend, react, css, three]
 ---
 # Frontend
 
-29 notes. The smallest cluster, and its threads are about state that outlives the render.
+31 notes. The smallest cluster, and its threads are about state that outlives the render.
 
 ![Resetting React state leaves a useLoader error cached, so the retry needs to evict that entry to reach the loader again.](../Diagrams/frontend.state-boundaries.svg)
 
@@ -64,6 +64,10 @@ The browser can hide text but cannot remove it; redaction belongs where the text
 ## State shared between tabs
 
 - [[check-then-delete-needs-the-writers-lock]] — hold the writer's lock across the HEAD and the DELETE
+
+## Embedded UI in sandboxed iframes
+
+- [[test-embedded-ui-under-the-hosts-iframe-sandbox]] — match the host's iframe sandbox in tests before writing the first one
 
 ## Terms
 

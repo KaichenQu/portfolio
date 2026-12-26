@@ -4,7 +4,7 @@ tags: [moc, debug, design, method]
 ---
 # Debugging and design method
 
-43 notes. The reusable procedure notes that no single incident owns; the case-specific maps
+45 notes. The reusable procedure notes that no single incident owns; the case-specific maps
 link to the cases, this one links to the method.
 
 ![Debugging narrows the suspect range, verification compares the same evidence, and design puts rules at the boundaries that own them.](../Diagrams/debugging-and-design-method.mechanism-groups.svg)
@@ -26,6 +26,7 @@ link to the cases, this one links to the method.
 - [[pick-pre-push-tests-by-what-reads-the-changed-rule]] — search the tests for the registry, ids and fixture files a changed rule matches; file names missed both files that failed
 - [[2026-12-21-local-pre-push-gate-fails-under-load-on-two-frontend-tests]] — a pre-push gate fails only under CPU load: a lazy preload inside `beforeAll` counts against `hookTimeout`, and a real request settles after teardown
 - [[vitest-flakes-under-cpu-load]] — busy loops to reproduce the flake, then instrument the suspect phase instead of raising the timeout
+- [[test-embedded-ui-under-the-hosts-iframe-sandbox]] — serve embedded UI tests with the host's `Content-Security-Policy: sandbox ...` header so iframe restrictions fail in CI rather than live
 - [[repro]] · [[RCA]]
 
 ## Making failures visible
