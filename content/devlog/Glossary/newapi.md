@@ -23,6 +23,4 @@ Example usage:
 > This newapi gateway returns `bad_response_body` for the entire gemini family — the upstream is sending back HTML, not JSON.
 
 ## Related
-- [[2026-06-25-newapi-model-listed-but-unusable]]
-- [[verifying-an-llm-proxy-serves-the-real-model]]
 - [[MCP]]

@@ -32,5 +32,3 @@ don't read the error.
   itself: `git show HEAD:<file> | grep <secret>` (must be empty) and
   `git ls-tree HEAD --name-only | grep <encrypted-file>` (must be present).
   Do not trust that "the command ran" means "the right thing was committed."
-
-**Source**: [[2026-06-29-chezmoi-plaintext-secrets-to-age-encryption]] (full case, with the investigation timeline).

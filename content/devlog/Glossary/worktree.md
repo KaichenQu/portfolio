@@ -21,5 +21,4 @@ Example usage:
 
 ## Related
 
-- [[parallel-claude-code-sessions-with-git-worktrees]]
 - [[bisect]]

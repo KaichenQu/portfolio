@@ -20,5 +20,3 @@ aliases: [UI broken but tests green, accepting agent redesign work, thumbnail cr
 - Check artwork and covers inside every real rendered slot and aspect ratio (banner, card, square), not only on an uncropped contact sheet, and open generated sheets to confirm light and dark tokens rendered as intended.
 - Send what is found as one bounded second round: the file names, the defects, nothing else. Open the same files again before the merge.
 - Keep the checks that do not need eyes as well: a diff stat over the paths the brief forbids, the changed lines of tests that existed before, and a hash of anything vendored.
-
-Source: [[2026-11-21-acceptance-gates-for-a-delegated-ui-redesign]], [[2026-12-25-blog-redesign-built-by-three-agents-on-one-contract]]

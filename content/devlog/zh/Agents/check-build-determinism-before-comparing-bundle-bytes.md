@@ -18,4 +18,4 @@ aliases: [同样代码构建结果不一样, 包体积莫名多几个字节, 哈
 - 基线没确认可重复前，别拿构建产物差异做二分。对着来回切换的产物跑二分，结论直接作废，被它怪罪的改动退回「没验证过」的状态。
 - 常量去掉 `export` 后，检查用到它的 chunk 大小，打包器可能就此不再内联它。
 
-**来源**：▒▒▒▒▒▒▒▒（完整案例，含排查时间线）。同一类问题，换了个生成器：[[zh/Agents/regenerated-contract-nondeterministic-enum-order|重新生成契约后的 hunk 取舍]]。
+同一类问题，换了个生成器：[[zh/Agents/regenerated-contract-nondeterministic-enum-order|重新生成契约后的 hunk 取舍]]。

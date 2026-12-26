@@ -4,14 +4,12 @@ tags: [moc, git]
 ---
 # Git 与历史
 
-共 16 篇，三条线：找改动、找引入的人、重写或隔离改动。
+共 10 篇，三条线：找改动、找引入的人、重写或隔离改动。
 
 ![Git 二分查找何时坏掉，历史搜索查谁引入，工作树与索引分别用于判定隔离及暂存。](../Diagrams/git-and-history.history-questions.svg)
 
 ## 引发故障的改动
 
-- [[zh/Techniques/locating-regressions-with-git-bisect|locating-regressions-with-git-bisect]]：用 `git bisect run` 自动二分。
-- [[zh/Techniques/binary-search-fault-localization|binary-search-fault-localization]]：bisect 背后的通用思路。
 - [[zh/Cheatsheets/git|git]]：排查速查表，含 `log -L`、`log -S` 和 blame 行范围。
 - [[zh/Agents/check-build-determinism-before-comparing-bundle-bytes|check-build-determinism-before-comparing-bundle-bytes]]：构建产物在两次运行间来回变，拿它做 bisect 就作废了。
 - [[zh/Glossary/bisect|bisect]] · [[zh/Glossary/regression|regression]]
@@ -22,8 +20,6 @@ tags: [moc, git]
 
 ## 历史重写与隔离
 
-- [[zh/Cases/Design/2026-06-29-chezmoi-plaintext-secrets-to-age-encryption|2026-06-29-chezmoi-plaintext-secrets-to-age-encryption]]：把秘密移出纳入跟踪的仓库。
-- [[zh/Techniques/parallel-claude-code-sessions-with-git-worktrees|parallel-claude-code-sessions-with-git-worktrees]]：每个会话独立一份检出。
 - [[zh/Cases/Design/2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits|2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits]]：四个并行工作树靠线性 cherry-pick 合入 95 个提交（0 个合并提交），并用 `git patch-id --stable` 去重跨分支重复补丁。
 - [[zh/Glossary/worktree|worktree]]
 

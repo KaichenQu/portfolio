@@ -14,7 +14,3 @@ Gotcha: even a "normal" case like `grep` returning 1 for no match makes the pipe
 
 Example usage:
 > The script opens with `set -euo pipefail`, but the keychain-sync pipeline needs `|| true`, or it dies every time under cron.
-
-## Related
-- [[command-substitution-failure-kills-script-under-set-e]]
-- [[2026-07-07-cron-job-appears-untriggered-script-died-silently]]

@@ -15,4 +15,3 @@ Example usage:
 
 ## Related
 - [[2026-11-04-structure-assistant-submit-recovery-and-abandon]]
-- [[persist-id-before-next-step]]

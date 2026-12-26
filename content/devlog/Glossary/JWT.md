@@ -12,6 +12,3 @@ A self-contained authentication token: three segments — `header.payload.signat
 
 Example usage:
 > TradingView's `auth_token` is a JWT — its real lifetime is whatever the `exp` claim says, not the "~4 hours" the docs estimate.
-
-## Related
-- [[2026-07-08-tradingview-auth-token-no-longer-a-cookie]]

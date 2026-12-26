@@ -15,5 +15,3 @@ aliases: [哈希对不上但不报错, 缓存规则悄悄失效, 改了示例文
 - 用入口实际发出的身份来测（把示例绑定给一个新任务，对那份文件断言），不要用从规则所读的表里抄来的 digest。
 - 注释或提交信息写着「X 是共享的」「X 有缓存」时，push 前用一条成员表达式验证一下。
 - 改内置文件的字节时，在整个仓库里搜它的旧 digest；每处命中都是一条从此会查不到的规则。
-
-**来源**：[[zh/Cases/Debug/2026-12-20-shared-inventory-skips-new-tasks-after-sample-bytes-changed|2026-12-20-shared-inventory-skips-new-tasks-after-sample-bytes-changed]]

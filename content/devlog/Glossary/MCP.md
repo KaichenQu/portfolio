@@ -12,7 +12,3 @@ A standard protocol that lets an LLM client (e.g. Claude Code) plug in external 
 
 Example usage:
 > Wiring a new data source into Claude Code is, at bottom, registering an MCP server — prefer `claude mcp add` over hand-writing a config file.
-
-## Related
-- [[2026-06-22-tradingview-mcp-not-registering]]
-- [[config-on-disk-is-not-config-in-effect]]

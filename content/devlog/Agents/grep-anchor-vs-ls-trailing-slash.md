@@ -16,5 +16,3 @@ aliases: [grep misses folders in ls output, dollar anchor matches nothing, direc
 - Never anchor a regex to `$` against `ls`/`find`/tool output without first checking whether that tool appends a suffix (trailing slash, permission prefix, color codes). Drop the `$` anchor unless you've confirmed the exact line format.
 - When a filtered command returns fewer results than expected (especially exactly one, or zero), re-run the same query with the filter removed before trusting the result — a silent filter bug looks identical to "there's only one item" or "there's nothing here."
 - Prefer machine-readable output flags over piping into `grep` when available (e.g. a tool's own `--json` or `-1` flag) — regex-over-formatted-text is exactly where trailing decorations bite.
-
-**Source**: [[2026-07-08-tradingview-auth-token-no-longer-a-cookie]] (full case, with the investigation timeline).

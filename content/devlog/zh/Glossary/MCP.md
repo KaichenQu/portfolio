@@ -13,8 +13,3 @@ tags: [glossary, mcp]
 用例：
 
 > 给 Claude Code 接新数据源，说到底就是注册 MCP server。优先用 `claude mcp add`，别手写配置文件。
-
-## 相关
-
-- [[zh/Cases/Debug/2026-06-22-tradingview-mcp-not-registering|2026-06-22-tradingview-mcp-not-registering]]
-- [[zh/Techniques/config-on-disk-is-not-config-in-effect|config-on-disk-is-not-config-in-effect]]

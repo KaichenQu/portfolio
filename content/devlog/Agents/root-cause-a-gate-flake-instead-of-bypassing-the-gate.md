@@ -11,8 +11,6 @@ aliases: [do not use --no-verify, pre-push hook keeps blocking, fix flaky test n
 **Root cause**: both failures were test bugs with a load dependency, not gate problems: a lazy preload of 451 modules inside `beforeAll` queuing behind other workers on the one Vite server until the hook timeout fired, and a test that faked `window` without stubbing `fetch` so a real response landed after teardown. Retrying or bypassing hides a failure that reproduces on demand under load.
 
 **Rule going forward**:
-- When a gate fails intermittently, reproduce it under load (CPU busy loops plus the failing selection), instrument the suspect phase with `performance.now()` and the module-evaluation count, and fix the test. The method is [[vitest-flakes-under-cpu-load]].
+- When a gate fails intermittently, reproduce it under load (CPU busy loops plus the failing selection), instrument the suspect phase with `performance.now()` and the module-evaluation count, and fix the test.
 - Never bypass the gate (`--no-verify`), raise the timeout, or add reruns. A raised `hookTimeout` hides queueing and leaves the test slow on every loaded machine; reruns turn a deterministic-under-load bug into a coin flip.
 - A permission system denying the bypass is the gate working, not an obstacle. Hand the two failures to an investigation instead.
-
-**Source**: [[2026-12-21-local-pre-push-gate-fails-under-load-on-two-frontend-tests]] (full case, with the investigation timeline)

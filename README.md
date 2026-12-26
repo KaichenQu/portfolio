@@ -42,7 +42,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 `/blog` is built at compile time from Markdown notes in `content/devlog/` and SVG diagrams in `public/blog/diagrams/`, both mirrored from an Obsidian vault (`DEVLOG_DIR`, default `~/Obsidian/DevLog`). The Simplified Chinese edition at `/blog/zh` uses the same relative note paths under `zh/` in the vault, with localized figures in `zh/Diagrams/`. Sync writes them to `content/devlog/zh/` and `public/blog/diagrams/zh/`.
 
-The index leads with the newest note that has a drawn cover, lists the other dated notes as a year and month timeline, and ends with the reference shelves. The topic links show note counts and filter everything using the `topic` query parameter. A selected topic links to its page. With JavaScript disabled, the topic links open those pages directly. The search field ranks notes by title, alias, tag, summary and body text, fetched from `search-index.json` on first use.
+The index lists cases only: it leads with the newest case that has a drawn cover and shows the rest as a year and month timeline. Maps, techniques, lessons, cheatsheets and glossary terms are reached through links and search. A map that links to at least one case is a topic link, which shows its case count and filters everything using the `topic` query parameter. A selected topic links to its page. With JavaScript disabled, the topic links open those pages directly. The search field ranks notes by title, alias, tag, summary and body text, fetched from `search-index.json` on first use.
 
 ### Case covers
 

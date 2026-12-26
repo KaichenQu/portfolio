@@ -67,7 +67,7 @@ Don't re-run a failure nobody has explained yet. A re-run would very likely have
 
 A test that changes the schema under a running application has to stop the application's background loops first. The version of this lesson written for agents is [[stop-background-loops-before-migrating-under-a-live-test-app]].
 
-A timing bug that won't reproduce can be forced by sleeping between the two lock acquisitions and listing the locks during the sleep. Running the same forced test on the base branch then tells you whether the change under review caused it. The method is written up in [[widen-the-race-window-to-reproduce-a-timing-bug]].
+A timing bug that won't reproduce can be forced by sleeping between the two lock acquisitions and listing the locks during the sleep. Running the same forced test on the base branch then tells you whether the change under review caused it.
 
 ## References
 
@@ -79,9 +79,6 @@ A timing bug that won't reproduce can be forced by sleeping between the two lock
 
 ## Related
 
-- [[widen-the-race-window-to-reproduce-a-timing-bug]]
 - [[stop-background-loops-before-migrating-under-a-live-test-app]]
-- [[reproduce-before-fixing-verify-after]]
 - [[2026-11-05-requests-hang-then-fail-in-500-batches]]
-- [[2026-12-20-shared-inventory-skips-new-tasks-after-sample-bytes-changed]]
 - [[repro]]

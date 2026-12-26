@@ -12,8 +12,6 @@ aliases: [别用 no-verify, 推送被钩子拦住, 绕过检查不行, push 一�
 
 **以后的规则**：
 
-- 关卡偶尔失败，就在负载下复现（CPU busy loop 加上失败的那组测试），用 `performance.now()` 和模块求值计数给可疑阶段加仪表，然后修测试。做法在 [[zh/Techniques/vitest-flakes-under-cpu-load|vitest-flakes-under-cpu-load]]。
+- 关卡偶尔失败，就在负载下复现（CPU busy loop 加上失败的那组测试），用 `performance.now()` 和模块求值计数给可疑阶段加仪表，然后修测试。
 - 不要绕过关卡（`--no-verify`）、调大超时或加重跑。调大 `hookTimeout` 藏起排队，测试在每台有负载的机器上都慢；重跑把负载下确定会现形的 bug 变成掷硬币。
 - 权限系统拒绝绕过，说明关卡在正常工作，不是它在挡路。把两个失败交给排查。
-
-**来源**：[[zh/Cases/Debug/2026-12-21-local-pre-push-gate-fails-under-load-on-two-frontend-tests|2026-12-21-local-pre-push-gate-fails-under-load-on-two-frontend-tests]]（完整案例，带排查过程）

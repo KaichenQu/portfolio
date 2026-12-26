@@ -14,4 +14,5 @@ aliases: [download link expires midway, resume request refused, Azure SAS 10 min
 
 **Rule going forward**:
 - Before building retry, resume or timeout changes around any pre-signed URL, fetch one and read its validity window. Design for "finish inside the window", not "survive longer".
+- When a download is too slow for the window, probe whether the path is per-connection limited (1/4/16/32 parallel `Range` requests for 20 seconds each) before considering a relay.
 - Keep resume as a safety net for drops inside the window, and say in the docs that a resume after expiry fails closed.

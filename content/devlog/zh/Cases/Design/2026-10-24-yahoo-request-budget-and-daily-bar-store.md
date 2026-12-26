@@ -23,7 +23,7 @@ KairoTrade 的服务端要从 Yahoo 拉两样数据，一样是 sparkline，就�
 public:<kind>:v<n>:<id>
 ```
 
-10/29 又给期货和日线的 K 线加了类似的存储。数据来自 TradingView，拉失败的时候日线回退到 Yahoo。上线当天 TradingView 那边一直在报错，存储始终是空的，这次故障记在 [[zh/Cases/Debug/2026-10-26-tradingview-intraday-snapshots-stuck-pending|2026-10-26-tradingview-intraday-snapshots-stuck-pending]] 里。后来又跟进改了一次，凡是不报错就直接返回的地方都会记下原因，空结果不再当成「没有数据」缓存 1 小时，拉取失败以后 5 分钟内重试。
+10/29 又给期货和日线的 K 线加了类似的存储。数据来自 TradingView，拉失败的时候日线回退到 Yahoo。上线当天 TradingView 那边一直在报错，存储始终是空的，原因还没查清。后来又跟进改了一次，凡是不报错就直接返回的地方都会记下原因，空结果不再当成「没有数据」缓存 1 小时，拉取失败以后 5 分钟内重试。访问 TradingView 用的 token 有效期只有约 4 小时，现在会在到期前 10 分钟用登录会话自动换成新的，还有个接口能查到它什么时候到期。
 
 ## 结果
 
@@ -93,7 +93,4 @@ after:   ⌈52 / 20⌉ = 3 batches   × 416 slots ≈  1,250 requests/day
 
 ## 相关
 
-- [[zh/Cases/Debug/2026-10-26-tradingview-intraday-snapshots-stuck-pending|2026-10-26-tradingview-intraday-snapshots-stuck-pending]]
-- [[zh/Cases/Design/2026-07-10-quiet-desk-redesign-four-parallel-agents|2026-07-10-quiet-desk-redesign-four-parallel-agents]]
-- [[zh/Techniques/yagni-and-designing-for-present-requirements|yagni-and-designing-for-present-requirements]]
 - [[zh/Glossary/TTL|TTL]] · [[zh/Glossary/SPA|SPA]] · [[zh/Glossary/PR|PR]]

@@ -15,5 +15,3 @@ aliases: [hardcoded SHA-256 no longer matches, cache never hits and no error, sa
 - Test with the identity the entry point hands out (bind the sample to a fresh task and assert on that file), not with a digest copied from the table the rule reads.
 - When a comment or commit message says "X is shared" or "X is cached", check it with one membership expression before pushing.
 - When changing a built-in file's bytes, search for its old digest across the repository; every hit is a rule that will now miss.
-
-**Source**: [[2026-12-20-shared-inventory-skips-new-tasks-after-sample-bytes-changed]]

@@ -16,5 +16,3 @@ aliases: [MCP 装了看不到, .mcp.json 不生效, 全局 MCP 配置在哪, mcp
 - 增改全局工具或 agent 配置（MCP server、CLI 集成等），优先用工具自带的 `add`、`register`、`init`，别靠猜路径手写文件。
 - 必须手写时，用 `<tool> list`、`<tool> doctor` 之类命令确认工具真读到了，再算完事。看着没毛病的配置放错地方，失效时往往毫无报错。
 - 多账号或多配置目录并存时（如 `claude1`、`claude2` alias 指向不同 `CLAUDE_CONFIG_DIR`），先确认用的命令或 alias 确实指向想改的那套配置，再信它的输出。
-
-**来源**：[[zh/Cases/Debug/2026-06-22-tradingview-mcp-not-registering|2026-06-22-tradingview-mcp-not-registering]]（完整案例，含排查时间线）。

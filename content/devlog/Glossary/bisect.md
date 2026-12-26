@@ -13,9 +13,8 @@ Binary search through history to quickly find which commit introduced a [[regres
 Example usage:
 > Found the regression in 200 commits — bisect nailed it in 8 steps.
 
-See the [[git]] cheatsheet and [[locating-regressions-with-git-bisect]] for the full workflow.
+See the [[git]] cheatsheet for the commands.
 
 ## Related
 - [[regression]]
 - [[git]]
-- [[locating-regressions-with-git-bisect]]

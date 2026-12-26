@@ -16,5 +16,3 @@ aliases: [钩子没触发, 钩子形同虚设, 拦截规则从没生效, 钩子�
 - hook 命令必须从 stdin 读 JSON（`tool_input.command`、`tool_input.file_path`），不要用 `CLAUDE_*` 环境变量取工具输入。
 - 新增或审计 hook 后，要验证它确实会触发：查 `~/.claudekit/logs/hook-stats.json` 或 debug 日志，或者手造一份 stdin JSON 传给它，确认走到了拒绝分支。
 - 声明式权限规则（`deny: Write(**/.env*)`）能表达同一拦截时，优先用规则，少一层会静默失效的逻辑。
-
-**来源**：[[zh/Cases/Design/2026-07-07-unifying-dual-account-claude-config|2026-07-07-unifying-dual-account-claude-config]]（完整案例，含排查时间线）。

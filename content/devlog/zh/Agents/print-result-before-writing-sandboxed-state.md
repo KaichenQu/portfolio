@@ -13,5 +13,3 @@ aliases: [命令什么都没输出, 沙箱里写日志报错, 先打印再写盘
 **后续规则**：
 - 凡是既要打印决策又要写日志或状态文件的 CLI，先打印并 flush 结果，再尝试写盘。
 - 写状态文件时捕获 `OSError`，把原因写到 stderr，只在调用方真依赖该文件时返回非零退出码（例如后续 guard 会校验票据的 `fable` 档）。
-
-**来源**：[[zh/Cases/Design/2026-12-20-agent-stages-bound-to-tracker-status-and-a-fable-advisor|按看板状态拆分代理阶段规则与 Fable 顾问模式]]。

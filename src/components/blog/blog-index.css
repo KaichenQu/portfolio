@@ -14,8 +14,7 @@
 .blog-root .index-main:focus-visible {
   outline: none;
 }
-.blog-index [data-topic-link],
-.blog-index [data-empty-topic] {
+.blog-index [data-topic-link] {
   display: none;
 }
 .index-note {

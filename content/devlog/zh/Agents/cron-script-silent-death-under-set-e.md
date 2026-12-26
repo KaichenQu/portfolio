@@ -18,5 +18,3 @@ aliases: [定时任务没触发, cron 脚本悄悄挂了, stderr 没人看, cron
 - 尽力而为的函数写成 `f || log "WARN..."`，`||` 会同时关掉函数体内的 `set -e`。
 - 用 `env -i HOME=... PATH=<crontab PATH>` 模拟 cron，但 macOS 钥匙串权限跟安全会话走、不跟环境变量走，钥匙串不可用的分支得单独做最小复现（用 `false` 替 `security`）。
 - 定时任务「不触发」，先查日志里有没有 start 标记，确认过调度再怀疑 cron。
-
-**来源**：[[zh/Cases/Debug/2026-07-07-cron-job-appears-untriggered-script-died-silently|2026-07-07-cron-job-appears-untriggered-script-died-silently]]（完整案例，含排查时间线）。

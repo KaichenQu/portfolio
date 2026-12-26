@@ -28,6 +28,3 @@ in a `.mcp.json` file placed manually under `~/.claude/`.
   aliases pointing at different `CLAUDE_CONFIG_DIR`), confirm which
   command/alias actually targets the config you intend to change before
   trusting its output.
-
-**Source**: [[2026-06-22-tradingview-mcp-not-registering]] (full case, with the investigation
-timeline).

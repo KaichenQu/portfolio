@@ -12,6 +12,3 @@ The browser loads one HTML/JS payload, and page transitions happen through clien
 
 Example usage:
 > This is a React SPA, no SSR — page transitions happen entirely on the client.
-
-## Related
-- [[2026-07-10-quiet-desk-redesign-four-parallel-agents]]

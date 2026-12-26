@@ -16,5 +16,4 @@ tags: [glossary, backend]
 
 ## 相关
 
-- [[zh/Cases/Design/2026-07-10-quiet-desk-redesign-four-parallel-agents|2026-07-10-quiet-desk-redesign-four-parallel-agents]]
 - [[zh/Glossary/p99|p99]]

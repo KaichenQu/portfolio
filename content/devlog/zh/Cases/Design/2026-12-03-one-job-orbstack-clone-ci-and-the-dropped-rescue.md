@@ -51,7 +51,7 @@ PostgreSQL 测试留在了 Ubicloud。它的数据库放在内存里，试跑时
 
 选 B 是因为 A 里共用的那些东西正是之前出事的地方。四个旧 runner 共用一个临时目录和一个 Docker，12/01 临时目录写满了，在那之前还攒下 160 个没清掉的 Docker volume。GitHub 文档也建议，自动扩缩的时候用一次性的 runner，不要用常驻的。C 几乎省不了钱，唯一值得挪过去的是 Claude 审查工作流，后来它改用 GitHub 自家的 runner，用的是套餐自带的分钟数。
 
-B 也有短处。OrbStack 的机器共用内核，官方文档的原话是 "aren't a full security boundary"，算不上完整的安全边界。
+B 也有短处。OrbStack 的机器共用内核，官方文档的原话是 "aren't a full security boundary"，算不上完整的安全边界。十月第一次在这台 Mac mini 上搭 CI 虚拟机，做隔离之前在里面查过一遍，Mac 的主目录能读，Mac 的系统目录也挂载在里面，而且可以写。别的虚拟机的存储也看得到，里面有数据库，还有某个机器人的密钥。
 
 ## 删掉的补救
 
@@ -125,11 +125,8 @@ job 丢了，或者还在排队，服务都不会自动恢复，要由人重跑�
 
 ## 相关
 
-- [[zh/Cases/Design/2026-10-13-mac-mini-ci-runners-in-an-isolated-orbstack-vm|在隔离的 OrbStack VM 里跑 Mac mini CI runner]]（这次替换掉的第一套自建方案）
 - [[zh/Cases/Design/2026-10-26-self-hosted-ci-on-shared-mac-mini|把停摆的 GitHub Actions 流水线搬到共享 Mac mini]]（共享的 Mac mini 及其 runner 预算）
 - [[zh/Cases/Design/2026-10-24-plaid-item-removal-retry-after-verification|Plaid Item 删除与验证后重试]]（另一个每轮审查都在上一轮修复里找到缺陷的设计）
 - [[zh/Cases/Design/2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits|四个并行 Codex 提速内部招聘站点与规则审查]]（并行 worker 与独立审查）
-- [[zh/Cases/Design/2026-06-19-teardown-by-prefix-instead-of-exact-name|Teardown 按前缀清理资源]]（清理一侧：卸载时按名字前缀删除并检查剩余）
-- [[zh/Agents/look-up-prior-art-before-designing-job-recovery|设计任务恢复机制前先查成熟做法]] · [[zh/Agents/test-fixture-must-not-suppress-the-path-under-test|测试夹具不能关掉被测路径]] · [[zh/Techniques/triage-review-findings-then-recheck-a-closed-list|审查意见先分流，再按封闭清单复查]]
-- [[zh/Techniques/config-on-disk-is-not-config-in-effect|磁盘上的配置与实际生效的配置]]
+- [[zh/Agents/look-up-prior-art-before-designing-job-recovery|设计任务恢复机制前先查成熟做法]] · [[zh/Agents/test-fixture-must-not-suppress-the-path-under-test|测试夹具不能关掉被测路径]]
 - [[zh/Glossary/CI-CD|CI/CD]] · [[zh/Glossary/PR|PR]] · [[zh/Glossary/JIT|JIT]] · [[zh/Glossary/e2e|e2e]]

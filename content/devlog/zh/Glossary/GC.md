@@ -16,5 +16,4 @@ tags: [glossary, infra]
 
 ## 相关
 
-- [[zh/Cases/Debug/2026-08-13-feishu-image-blocked-by-overbroad-guard|2026-08-13-feishu-image-blocked-by-overbroad-guard]]
 - [[zh/Glossary/TTL|TTL]]

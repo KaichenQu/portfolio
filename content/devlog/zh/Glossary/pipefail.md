@@ -15,8 +15,3 @@ tags: [glossary, shell]
 用例：
 
 > 脚本开头写了 `set -euo pipefail`，同步钥匙串那条管道得加 `|| true`，不然在 cron 下每次都退出。
-
-## 相关
-
-- [[zh/Techniques/command-substitution-failure-kills-script-under-set-e|command-substitution-failure-kills-script-under-set-e]]
-- [[zh/Cases/Debug/2026-07-07-cron-job-appears-untriggered-script-died-silently|2026-07-07-cron-job-appears-untriggered-script-died-silently]]

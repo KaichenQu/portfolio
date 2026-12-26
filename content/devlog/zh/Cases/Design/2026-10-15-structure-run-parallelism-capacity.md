@@ -82,5 +82,4 @@ runs_ahead = max(0, holding + older - (N - 1))
 ## 相关
 
 - [[zh/Cases/Design/2026-11-04-structure-assistant-submit-recovery-and-abandon|2026-11-04-structure-assistant-submit-recovery-and-abandon]]
-- [[zh/Techniques/yagni-and-designing-for-present-requirements|yagni-and-designing-for-present-requirements]]
 - [[zh/Glossary/Lease|Lease]] · [[zh/Glossary/PR|PR]]

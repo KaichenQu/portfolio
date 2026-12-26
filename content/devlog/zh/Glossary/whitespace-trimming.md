@@ -19,4 +19,3 @@ Go 模板（[[zh/Glossary/chezmoi|chezmoi]]、Helm 等都在用）在动作分�
 ## 相关
 
 - [[zh/Glossary/chezmoi|chezmoi]]
-- [[zh/Cases/Debug/2026-06-29-chezmoi-platform-template-breaks-decryption|2026-06-29-chezmoi-platform-template-breaks-decryption]]

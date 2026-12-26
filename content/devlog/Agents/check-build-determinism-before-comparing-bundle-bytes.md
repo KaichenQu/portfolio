@@ -18,4 +18,4 @@ aliases: [build output differs each time, bundle size changed without reason, co
 - Never bisect on a build-output difference until the baseline is shown to be repeatable; a bisect over an alternating output is void, and anything it blamed goes back to being untested.
 - After dropping `export` from a constant, check the size of the chunk that uses it; the bundler may stop inlining it.
 
-**Source**: ▒▒▒▒▒▒▒▒ (full case, with the investigation timeline). Same shape, different generator: [[regenerated-contract-nondeterministic-enum-order]].
+Same shape, different generator: [[regenerated-contract-nondeterministic-enum-order]].

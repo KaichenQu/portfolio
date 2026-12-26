@@ -25,4 +25,3 @@ tags: [glossary, infra, dotfiles]
 ## 相关
 
 - [[zh/Glossary/age|age]]
-- [[zh/Cases/Design/2026-06-29-chezmoi-plaintext-secrets-to-age-encryption|2026-06-29-chezmoi-plaintext-secrets-to-age-encryption]]

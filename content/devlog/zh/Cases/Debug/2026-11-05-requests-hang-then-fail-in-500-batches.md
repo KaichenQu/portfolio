@@ -109,6 +109,4 @@ sqlalchemy.exc.TimeoutError: QueuePool limit of size 5 overflow 10 reached, conn
 
 ## 相关
 
-- [[zh/Techniques/reproduce-before-fixing-verify-after|reproduce-before-fixing-verify-after]]
-- [[zh/Techniques/systematic-troubleshooting|systematic-troubleshooting]]
 - [[zh/Glossary/Lease|Lease]] · [[zh/Glossary/repro|repro]] · [[zh/Glossary/PR|PR]]
