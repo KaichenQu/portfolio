@@ -37,9 +37,10 @@
   font: inherit;
 }
 .blog-root .note-meta a {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
+  min-height: 0;
   color: inherit;
 }
 .blog-root .note-meta a:hover {
@@ -541,6 +542,17 @@
   font: 11px/1.6 var(--blog-mono);
   letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+
+/* A 40px tap area on a phone without making the rows of tags that tall. */
+@media (max-width: 619px) {
+  .blog-root .note-meta a::after {
+    content: "";
+    position: absolute;
+    inset: 50% -6px auto;
+    height: 40px;
+    transform: translateY(-50%);
+  }
 }
 
 @media (min-width: 620px) {
