@@ -607,11 +607,12 @@
   max-width: 100%;
   margin-inline: auto;
 }
-/* On a phone a diagram scrolls in its box, so its labels stay readable. */
-@media (max-width: 619px) {
-  .blog-root .figure-box img[src$=".svg"] {
-    min-width: 560px;
-  }
+/* A diagram never scrolls sideways: it scales to its box, and its link opens it at full size. */
+.blog-root #note-body .figure-zoom {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  cursor: zoom-in;
 }
 .blog-root #note-body figure:not(.code-block) > figcaption {
   margin-top: 12px;
@@ -630,8 +631,10 @@
 .blog-root #note-body .mermaid[data-rendered] {
   white-space: normal;
 }
-/* Preflight makes svg a block: auto margins centre a narrow one, and resolve to 0 when it overflows. */
+/* Preflight makes svg a block: auto margins centre a narrow one. */
 .blog-root #note-body .mermaid svg {
+  max-width: 100%;
+  height: auto;
   margin-inline: auto;
 }
 

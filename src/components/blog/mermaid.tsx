@@ -49,12 +49,36 @@ export const readableClasses = (source: string) =>
       "$1,color:#111827",
     );
 
+/** Wraps the drawn diagram in a link to a standalone copy of it, and returns that copy's URL. */
+export function linkFullSize(el: HTMLElement, label: string, background: string) {
+  const svg = el.querySelector("svg")!;
+  const copy = svg.cloneNode(true) as SVGSVGElement;
+  // Alone in a tab there is no card behind it, and dark text colours are pale.
+  copy.style.background = background;
+  // Serialized as XML: the labels' HTML (`<br>`) would not parse in an SVG file otherwise.
+  const url = URL.createObjectURL(
+    new Blob([new XMLSerializer().serializeToString(copy)], {
+      type: "image/svg+xml",
+    }),
+  );
+  const link = document.createElement("a");
+  link.className = "figure-zoom";
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.setAttribute("aria-label", label);
+  svg.replaceWith(link);
+  link.append(svg);
+  return url;
+}
+
 /** Renders every `.mermaid` block inside `#note-body`; mounted only on pages that have one. */
 export default function Mermaid({ locale = "en" }: { locale?: BlogLocale }) {
   const { theme } = useTheme();
 
   useEffect(() => {
     let cancelled = false;
+    const urls: string[] = [];
     const blocks = Array.from(
       document.querySelectorAll<HTMLElement>("#note-body .mermaid"),
     );
@@ -72,7 +96,7 @@ export default function Mermaid({ locale = "en" }: { locale?: BlogLocale }) {
         theme: "base",
         fontFamily: themeVariables.fontFamily,
         themeVariables: { darkMode: theme === "dark", ...themeVariables },
-        // Natural width: a wide diagram scrolls inside its card instead of shrinking.
+        // Natural width: the CSS scales it to its card, and the full-size link opens it at this one.
         flowchart: { useMaxWidth: false },
         sequence: { useMaxWidth: false },
         state: { useMaxWidth: false },
@@ -90,10 +114,14 @@ export default function Mermaid({ locale = "en" }: { locale?: BlogLocale }) {
           if (cancelled) return;
           el.innerHTML = svg;
           wrapRedactedRuns(el, locale);
+          urls.push(
+            linkFullSize(
+              el,
+              locale === "zh-Hans" ? "查看大图" : "Open diagram full size",
+              theme === "dark" ? "#1b2231" : "#ffffff",
+            ),
+          );
           el.dataset.rendered = "true";
-          el.tabIndex = 0;
-          el.setAttribute("role", "region");
-          el.setAttribute("aria-label", locale === "zh-Hans" ? "图表" : "Diagram");
         } catch {
           // Leave the source visible when a diagram fails to parse.
           el.textContent = el.dataset.source;
@@ -102,6 +130,7 @@ export default function Mermaid({ locale = "en" }: { locale?: BlogLocale }) {
     });
     return () => {
       cancelled = true;
+      urls.forEach((url) => URL.revokeObjectURL(url));
     };
   }, [theme, locale]);
 
