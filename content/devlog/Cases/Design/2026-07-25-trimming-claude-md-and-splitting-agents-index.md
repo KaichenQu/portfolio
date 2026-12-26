@@ -88,7 +88,7 @@ Before moving any structure, search for a second copy of what you're moving. Som
 
 Check what an official number measures before applying it. The 80% is about Claude Code's own system prompt and the 200 lines are about a user's CLAUDE.md, and applying one to the other leads to bad deletions. So I read docs together with their publication date and what they're measuring.
 
-Remove duplicates for the model's sake as well as for the tokens. Three versions of "don't dispatch subagents carelessly" don't make the model any more obedient, they only dilute the signal.
+Delete repeated instructions, because that saves tokens and the model also follows instructions better. Writing "don't dispatch subagents carelessly" three different ways doesn't make the model any more obedient, and it makes the other instructions easier to miss.
 
 ## References
 

@@ -71,7 +71,7 @@ This time the whole backend suite ran before the push, 9974 passed, and CI passe
 
 Test a rule that matches by digest with the file the entry point really hands out. Here that's whatever file a new task is given, and not a value copied from the table the rule reads.
 
-A comment that states a behaviour is a claim someone can check. The reviewer checked this one with one line, and that line was the whole finding.
+A comment that states a behaviour is a claim someone can check. The reviewer checked this one with one line, and that is how the problem was found.
 
 Pick the tests to run by what reads the changed data, and not by file name. I chose by name and missed both files that mattered, when a search of the tests for the sample's table and its id would have listed them.
 

@@ -9,7 +9,7 @@ status: solved
 
 我想让 Claude Code 用上跑在自己电脑上的 TradingView 服务，就手写了一份配置，然后重启会话。结果 Claude Code 的 [[zh/Glossary/MCP|MCP]] 服务列表（也就是它能调用的外部工具）里一直没有它，也不报错。
 
-毛病出在我选的那个文件。Claude Code 从来不读 `~/.claude/.mcp.json`，整个账号通用的服务记在另一个文件里。改用 Claude Code 自带的命令注册，配置写到了对的地方，服务就连上了。
+毛病出在我把配置写到了错的文件里。Claude Code 从来不读 `~/.claude/.mcp.json`，整个账号通用的服务记在另一个文件里。改用 Claude Code 自带的命令注册，配置写到了对的地方，服务就连上了。
 
 ![手写的配置没有读到，用命令注册以后写进当前账号的配置，服务才出现在列表里。](../../Diagrams/2026-06-22-tradingview-mcp-not-registering.config-read-path.svg)
 
@@ -19,11 +19,11 @@ status: solved
 
 ## 原因
 
-先排除文件内容写错。JSON 合法，条目完整，命令和参数都对，所以毛病在别处。
+先看是不是文件内容写错了。JSON 合法，条目完整，命令和参数都对，所以毛病不在内容上。
 
-接着看 Claude Code 到底读不读这个路径。Claude Code 的另一个配置文件 `~/.claude.json`，顶层没有服务列表，只有各个项目底下散着一些空的，所以整个账号通用的列表应该放在别的地方。
+接着看 Claude Code 到底读不读这个路径。Claude Code 的另一个配置文件 `~/.claude.json`，顶层没有服务列表，只在各个项目底下有一些空列表，所以整个账号通用的列表应该放在别的地方。
 
-然后用官方命令列出已经注册的服务。第一次没跑起来，因为这台机器上 `claude` 只是个别名，作用是提醒改用另外两个命令，它们各对应一个账号，配置目录也是分开的。换成对的账号再跑，连接器都在，还是没有 TradingView，说明它根本没注册上。
+然后用官方命令列出已经注册的服务。第一次没跑起来，因为这台机器上 `claude` 只是个别名，敲了只会提醒你改用另外两个命令，那两个命令各对应一个账号，配置目录也是分开的。换成对的账号再跑，连接器都在，还是没有 TradingView，说明它根本没注册上。
 
 Claude Code 把账号通用的服务记在 `.claude.json` 顶层的 `mcpServers` 字段里，这个文件在账号自己的配置目录下。文件写错了位置，它不读也不报错，看起来就跟什么都没配一样。
 
@@ -35,7 +35,7 @@ Claude Code 把账号通用的服务记在 `.claude.json` 顶层的 `mcpServers`
 claude1 mcp add tradingview --scope user -- node /Users/kelsonqu/mcp-servers/tradingview-mcp/src/server.js
 ```
 
-它会打印改了哪个文件，再列一次，TradingView 已经显示连上了。
+它会打印改了哪个文件。之后再列一次服务，TradingView 已经显示连上了。
 
 ```
 File modified: /Users/kelsonqu/.claude/.claude.json
@@ -45,11 +45,11 @@ File modified: /Users/kelsonqu/.claude/.claude.json
 
 ## 经验
 
-加全局的工具配置，用工具自带的 add 或 register 命令。这次我是猜了路径手写的，看着没毛病，其实根本没人读。命令自己清楚当前版本该写哪个文件、哪个字段。更一般的说法见 [[zh/Techniques/config-on-disk-is-not-config-in-effect|磁盘上的配置与实际生效的配置]]。
+要加全局的工具配置，就用工具自带的 add 或 register 命令，因为它知道当前版本该写哪个文件、哪个字段。这次我猜了个路径手写配置，看着没毛病，其实 Claude Code 根本不读那个文件。更一般的说法见 [[zh/Techniques/config-on-disk-is-not-config-in-effect|磁盘上的配置与实际生效的配置]]。
 
-同一台机器上有几个账号，先确认命令行指向哪套配置。这里直接敲默认命令只会看到一句提醒，想当然地用它，第一步就卡住了。
+同一台机器上有几个账号的话，先确认命令行用的是哪套配置。这台机器上直接敲默认命令只会看到一句提醒，想当然地用它，第一步就会卡住。
 
-配置写了却没生效，按顺序缩小范围。我会先排除格式写错，再排除路径不对，不会反复改内容碰运气。
+配置写了却没生效的话，要按顺序缩小范围。我会先排除格式写错，再排除路径不对，不会反复改内容碰运气。
 
 ## 参考
 

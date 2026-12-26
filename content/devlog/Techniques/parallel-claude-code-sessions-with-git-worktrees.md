@@ -44,7 +44,7 @@ The second account goes through the normal browser login the first time it runs,
 
 Worktrees share one repository database, so branches, stashes and config exist only once, but each directory has its own checkout and its own staging area, which keeps them apart at the file level.
 
-Claude Code keeps its login state and settings in the config directory, and it uses whatever directory that variable points at. So two processes pointed at two directories are two independent accounts. This is an officially supported mechanism rather than a hack.
+Claude Code keeps its login state and settings in the config directory, and it uses whatever directory that variable points at. So two processes pointed at two directories are two independent accounts. Claude Code officially supports this.
 
 ## Caveats
 

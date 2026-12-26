@@ -67,9 +67,9 @@ Requests with mixed vectors, and others like them, still can't be re-measured in
 
 Treat a missing expected value as a failed check. A skipped check looks just like a pass, and here correct measurements next to empty requested values meant the check hadn't run.
 
-When one side accepts exactly one match, the other side has to write exactly one. To a parser like that, two identical sentences make the value unreadable.
+If the reading side accepts only one matching sentence, the writing side has to make sure it writes only one. A parser like that can't read a value from two identical sentences.
 
-Keep the fix as narrow as the bug. Merging only moves with the same axis, direction and distance is what left all 43 replay expectations unchanged.
+Change only the case that went wrong. Merging only moves with the same axis, direction and distance is what left all 43 replay expectations unchanged.
 
 In acceptance, look at the requested column as well as the measured one. A run that "succeeded" with empty requested values carried no independent check of its geometry.
 
