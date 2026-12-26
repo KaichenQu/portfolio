@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, renderHook } from "@testing-library/react";
+import { THEME_SCRIPT } from "@/lib/theme-script";
 import ThemeContextProvider, { useTheme } from "./theme-context";
 
 function mockMatchMedia(matches: boolean) {
@@ -33,25 +34,32 @@ describe("useTheme", () => {
 });
 
 describe("ThemeContextProvider", () => {
-  it("restores the saved theme from localStorage", () => {
-    localStorage.setItem("theme", "light");
-    const { result } = renderHook(() => useTheme(), { wrapper: ThemeContextProvider });
+  it.each([
+    ["light", true, "light"],
+    ["dark", false, "dark"],
+    [null, true, "dark"],
+    [null, false, "light"],
+  ])(
+    "saved %s, system dark %s: %s from the head script on, and nothing is written",
+    (saved, systemDark, expected) => {
+      if (saved) localStorage.setItem("theme", saved);
+      mockMatchMedia(systemDark);
+      const root = document.documentElement;
 
-    expect(result.current.theme).toBe("light");
-    expect(document.documentElement.classList.contains("dark")).toBe(false);
-  });
+      new Function(THEME_SCRIPT)();
+      expect(root.classList.contains("dark")).toBe(expected === "dark");
 
-  it("falls back to the system preference when nothing is saved", () => {
-    mockMatchMedia(false);
-    const { result } = renderHook(() => useTheme(), { wrapper: ThemeContextProvider });
+      // Any class change while React mounts would be a flash.
+      const observer = new MutationObserver(() => {});
+      observer.observe(root, { attributes: true });
+      const { result } = renderHook(() => useTheme(), { wrapper: ThemeContextProvider });
 
-    expect(result.current.theme).toBe("light");
-
-    mockMatchMedia(true);
-    localStorage.clear();
-    const dark = renderHook(() => useTheme(), { wrapper: ThemeContextProvider });
-    expect(dark.result.current.theme).toBe("dark");
-  });
+      expect(result.current.theme).toBe(expected);
+      expect(observer.takeRecords()).toHaveLength(0);
+      expect(localStorage.getItem("theme")).toBe(saved);
+      observer.disconnect();
+    },
+  );
 
   it("toggleTheme flips the theme, the 'dark' class and the persisted value", () => {
     localStorage.setItem("theme", "light");

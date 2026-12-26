@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import {
   MotionValue,
   motion,
+  useReducedMotion,
   useSpring,
   useTransform,
   motionValue,
@@ -21,9 +22,12 @@ function Digit({ value, place }: { value: number; place: number }) {
   const initial = motionValue(valueRoundedToPlace);
   const animatedValue = useSpring(initial, TRANSITION);
 
+  const reduceMotion = useReducedMotion();
+
   useEffect(() => {
-    animatedValue.set(valueRoundedToPlace);
-  }, [animatedValue, valueRoundedToPlace]);
+    if (reduceMotion) animatedValue.jump(valueRoundedToPlace);
+    else animatedValue.set(valueRoundedToPlace);
+  }, [animatedValue, valueRoundedToPlace, reduceMotion]);
 
   return (
     <span className="relative inline-block w-[1ch] overflow-x-visible overflow-y-clip leading-none tabular-nums">

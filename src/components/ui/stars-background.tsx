@@ -1,5 +1,6 @@
 "use client";
 import { cn } from "@/lib/utils";
+import { useReducedMotion } from "framer-motion";
 import React, {
   useState,
   useEffect,
@@ -34,6 +35,7 @@ export const StarsBackground: React.FC<StarBackgroundProps> = ({
 }) => {
   const [stars, setStars] = useState<StarProps[]>([]);
   const canvasRef = useRef<HTMLCanvasElement>(null!);
+  const reduceMotion = useReducedMotion();
 
   const generateStars = useCallback(
     (width: number, height: number): StarProps[] => {
@@ -101,7 +103,8 @@ export const StarsBackground: React.FC<StarBackgroundProps> = ({
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    // Empty while the canvas is hidden: the observer above measures it at 0 by 0.
+    if (!canvas || stars.length === 0) return;
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
@@ -123,7 +126,8 @@ export const StarsBackground: React.FC<StarBackgroundProps> = ({
         }
       });
 
-      animationFrameId = requestAnimationFrame(render);
+      // The browser itself holds these callbacks while the tab is hidden.
+      if (!reduceMotion) animationFrameId = requestAnimationFrame(render);
     };
 
     render();
@@ -131,12 +135,13 @@ export const StarsBackground: React.FC<StarBackgroundProps> = ({
     return () => {
       cancelAnimationFrame(animationFrameId);
     };
-  }, [stars]);
+  }, [stars, reduceMotion]);
 
   return (
     <canvas
       ref={canvasRef}
-      className={cn("h-full w-full absolute inset-0", className)}
+      // Not drawn in the light theme: white dots on it reach 1.1:1 and cannot be seen.
+      className={cn("h-full w-full absolute inset-0 hidden dark:block", className)}
     />
   );
 };

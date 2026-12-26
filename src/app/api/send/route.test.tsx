@@ -49,14 +49,11 @@ describe("POST /api/send", () => {
     );
   });
 
-  it("falls back to a generic subject when the name is blank", async () => {
-    send.mockResolvedValue({ error: null });
+  it.each([undefined, "   "])("400s when the name is %j", async (name) => {
+    const res = await POST(request({ name, message: "hi" }));
 
-    await POST(request({ name: "   ", message: "hi" }));
-
-    expect(send).toHaveBeenCalledWith(
-      expect.objectContaining({ subject: "Message from contact form" }),
-    );
+    expect(res.status).toBe(400);
+    expect(send).not.toHaveBeenCalled();
   });
 
   it("400s when the message is missing", async () => {
@@ -66,6 +63,18 @@ describe("POST /api/send", () => {
     await expect(res.json()).resolves.toEqual({ error: "Message is required" });
     expect(send).not.toHaveBeenCalled();
   });
+
+  it.each(["{not json", "", "null", "[]", '{"message": 5}'])(
+    "400s on the body %j",
+    async (body) => {
+      const res = await POST(
+        new Request("http://localhost/api/send", { method: "POST", body }) as never,
+      );
+
+      expect(res.status).toBe(400);
+      expect(send).not.toHaveBeenCalled();
+    },
+  );
 
   it("400s when the message is only whitespace", async () => {
     const res = await POST(request({ message: "   " }));
@@ -77,7 +86,7 @@ describe("POST /api/send", () => {
   it("500s with the provider error message", async () => {
     send.mockResolvedValue({ error: { message: "domain not verified" } });
 
-    const res = await POST(request({ message: "hi" }));
+    const res = await POST(request({ name: "Kelson", message: "hi" }));
 
     expect(res.status).toBe(500);
     await expect(res.json()).resolves.toEqual({ error: "domain not verified" });
@@ -86,7 +95,7 @@ describe("POST /api/send", () => {
   it("500s when the provider throws", async () => {
     send.mockRejectedValue(new Error("network down"));
 
-    const res = await POST(request({ message: "hi" }));
+    const res = await POST(request({ name: "Kelson", message: "hi" }));
 
     expect(res.status).toBe(500);
     await expect(res.json()).resolves.toEqual({ error: "network down" });

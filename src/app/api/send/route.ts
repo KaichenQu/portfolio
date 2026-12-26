@@ -6,20 +6,23 @@ import { NextRequest, NextResponse } from "next/server";
 export async function POST(request: NextRequest) {
   const resend = new Resend(process.env.RESEND_API_KEY);
 
-  const { name, message } = await request.json();
+  const { name, message } = (await request.json().catch(() => null)) ?? {};
 
-  if (!message?.trim()) {
+  if (typeof message !== "string" || !message.trim()) {
     return NextResponse.json({ error: "Message is required" }, { status: 400 });
+  }
+  if (typeof name !== "string" || !name.trim()) {
+    return NextResponse.json({ error: "Name is required" }, { status: 400 });
   }
 
   try {
     const { error } = await resend.emails.send({
       from: "onboarding@resend.dev",
       to: "kelsonqu@gmail.com",
-      subject: name?.trim() ? `Message from ${name.trim()}` : "Message from contact form",
+      subject: `Message from ${name.trim()}`,
       react: EmailTemplate({
         message: message.trim(),
-        name: name?.trim() || "Anonymous",
+        name: name.trim(),
       }) as React.ReactElement,
     });
 

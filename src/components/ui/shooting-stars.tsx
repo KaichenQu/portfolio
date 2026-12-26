@@ -1,5 +1,6 @@
 "use client";
 import { cn } from "@/lib/utils";
+import { useReducedMotion } from "framer-motion";
 import React, { useEffect, useState, useRef } from "react";
 
 interface ShootingStar {
@@ -54,8 +55,12 @@ export const ShootingStars: React.FC<ShootingStarsProps> = ({
 }) => {
   const [star, setStar] = useState<ShootingStar | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
+    if (reduceMotion) return;
+    let timer: ReturnType<typeof setTimeout>;
+
     const createStar = () => {
       const { x, y, angle } = getRandomStartPoint();
       const newStar: ShootingStar = {
@@ -70,13 +75,13 @@ export const ShootingStars: React.FC<ShootingStarsProps> = ({
       setStar(newStar);
 
       const randomDelay = Math.random() * (maxDelay - minDelay) + minDelay;
-      setTimeout(createStar, randomDelay);
+      timer = setTimeout(createStar, randomDelay);
     };
 
     createStar();
 
-    return () => {};
-  }, [minSpeed, maxSpeed, minDelay, maxDelay]);
+    return () => clearTimeout(timer);
+  }, [minSpeed, maxSpeed, minDelay, maxDelay, reduceMotion]);
 
   useEffect(() => {
     const moveStar = () => {

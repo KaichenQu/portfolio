@@ -1,7 +1,13 @@
 "use client";
 import { cn } from "@/lib/utils";
-import { useMotionValue, animate, motion } from "framer-motion";
-import { useState, useEffect } from "react";
+import {
+  useMotionValue,
+  animate,
+  motion,
+  useInView,
+  useReducedMotion,
+} from "framer-motion";
+import { useState, useEffect, useRef } from "react";
 import useMeasure from "react-use-measure";
 
 export type InfiniteSliderProps = {
@@ -28,26 +34,33 @@ export function InfiniteSlider({
   const translation = useMotionValue(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [key, setKey] = useState(0);
+  const viewport = useRef<HTMLDivElement>(null);
+  const inView = useInView(viewport);
+  const reduceMotion = useReducedMotion();
+  // Where the loop stopped, so that it resumes there on the way back into view.
+  const elapsed = useRef(0);
 
   useEffect(() => {
-    let controls;
+    if (reduceMotion || !inView) return;
     const size = direction === "horizontal" ? width : height;
     const contentSize = size + gap;
     const from = reverse ? -contentSize / 2 : 0;
     const to = reverse ? 0 : -contentSize / 2;
 
     if (isTransitioning) {
-      controls = animate(translation, [translation.get(), to], {
+      const controls = animate(translation, [translation.get(), to], {
         ease: "linear",
         duration:
           currentDuration * Math.abs((translation.get() - to) / contentSize),
         onComplete: () => {
+          elapsed.current = 0;
           setIsTransitioning(false);
           setKey((prevKey) => prevKey + 1);
         },
       });
+      return () => controls.stop();
     } else {
-      controls = animate(translation, [from, to], {
+      const controls = animate(translation, [from, to], {
         ease: "linear",
         duration: currentDuration,
         repeat: Infinity,
@@ -57,9 +70,12 @@ export function InfiniteSlider({
           translation.set(from);
         },
       });
+      controls.time = elapsed.current;
+      return () => {
+        elapsed.current = controls.time;
+        controls.stop();
+      };
     }
-
-    return controls?.stop;
   }, [
     key,
     translation,
@@ -70,6 +86,8 @@ export function InfiniteSlider({
     isTransitioning,
     direction,
     reverse,
+    inView,
+    reduceMotion,
   ]);
 
   const hoverProps = durationOnHover
@@ -86,7 +104,7 @@ export function InfiniteSlider({
     : {};
 
   return (
-    <div className={cn("overflow-hidden", className)}>
+    <div ref={viewport} className={cn("overflow-hidden", className)}>
       <motion.div
         className="flex w-max"
         style={{
@@ -99,12 +117,7 @@ export function InfiniteSlider({
         ref={ref}
         {...hoverProps}
       >
-        {children}
-        {children}
-        {children}
-        {children}
-        {children}
-        {children}
+        {/* The loop moves by one copy, so the box must stay narrower than one copy. */}
         {children}
         {children}
       </motion.div>

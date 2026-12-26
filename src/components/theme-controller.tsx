@@ -19,11 +19,9 @@ export default function ThemeSwitch() {
         }
         className="bg-white/80 dark:bg-gray-800/80 p-1.5 md:p-3 rounded-full shadow-lg border border-gray-200 dark:border-gray-700 backdrop-blur-sm hover:scale-110 active:scale-95 transition-all"
       >
-        {theme === "light" ? (
-          <Sun className="w-6 h-6" />
-        ) : (
-          <Moon className="w-6 h-6" />
-        )}
+        {/* By class, not state: the state says "dark" until hydration reads the class. */}
+        <Sun className="w-6 h-6 dark:hidden" />
+        <Moon className="w-6 h-6 hidden dark:block" />
       </button>
     </div>
   );
