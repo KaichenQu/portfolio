@@ -1,8 +1,8 @@
 /* The article page: note-page.tsx and the HTML src/lib/devlog.ts renders into #note-body. */
 
 /*
- * The reading column is centred at every width; the contents hang to its right from 1180px.
- * The article is wider than the site's column, to leave room beside the text.
+ * Below 1180px the reading column is centred. From there, where the contents appear, the article
+ * sits in the top bar's container: text starts under the site name, contents end with the bar.
  */
 .blog-root .blog-wrap.note-main {
   container-type: inline-size;
@@ -731,7 +731,7 @@
   }
 }
 /* Where the margin holds the mark, it hangs there and the title keeps the whole column. */
-@media (min-width: 1000px) {
+@media (min-width: 1000px) and (max-width: 1179px) {
   .blog-root .note-head .note-mark {
     position: absolute;
     grid-area: auto;
@@ -741,31 +741,38 @@
   }
 }
 @media (min-width: 1180px) {
-  /* Room on each side for a wide box, stopping short of the contents (200px, 24px clear). */
+  .blog-root .blog-wrap.note-main {
+    --blog-measure: 720px;
+    max-width: 1152px;
+  }
+  .blog-root :is(.note-head, .note-text, .note-turn) {
+    margin-inline: 0;
+  }
+  /* A wide box grows to the right only, stopping 16px short of the contents (200px). */
   .blog-root .note-main > article {
-    --room: clamp(16px, (100cqw - var(--blog-measure)) / 2 - 224px, 180px);
+    --room: calc(100cqw - var(--blog-measure) - 216px);
     display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--blog-measure) minmax(0, 1fr);
+    grid-template-columns: var(--blog-measure) minmax(0, 1fr);
   }
   .blog-root :is(.table-wrap, .bleed) {
-    --bleed-left: var(--room);
+    --bleed-left: 0px;
     --bleed-right: var(--room);
   }
   .blog-root .note-main > article > :is(.note-head, .note-text) {
-    grid-column: 2;
+    grid-column: 1;
   }
   .blog-root .note-toc {
     display: block;
     position: sticky;
     top: 28px;
-    grid-column: 3;
+    grid-column: 2;
     grid-row: 1 / span 2;
     align-self: start;
+    justify-self: end;
     width: 200px;
     max-height: calc(100vh - 56px);
-    margin: 8px 0 0 calc(var(--room) + 24px);
+    margin-top: 8px;
     overflow-y: auto;
     border-left: 1px solid var(--blog-border);
   }
 }
-
