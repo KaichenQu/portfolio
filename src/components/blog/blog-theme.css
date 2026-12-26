@@ -1,25 +1,26 @@
 /* Tokens and chrome of every /blog page. Everything is scoped to .blog-root so the
    rest of the portfolio keeps its own look. */
 .blog-root {
-  --blog-bg: #faf9f5;
-  --blog-surface: #f5f4ed;
-  --blog-text: #141413;
-  --blog-muted: #5e5d59;
-  /* Below 4.5:1 on --blog-bg: rules and icons only, never text. */
-  --blog-faint: #87867f;
-  --blog-border: #e8e6dc;
-  --blog-border-strong: #d6d3c6;
-  --blog-accent: #c46849;
-  --blog-accent-soft: #f3d9cd;
-  /* Accent and sage dark enough for text. */
-  --blog-accent-ink: #a84a2c;
-  --blog-sage-soft: #a9c7bb;
-  --blog-sage-ink: #3c6e5d;
-  --blog-ink: #141413;
-  --blog-measure: 640px;
-  --blog-serif:
-    var(--font-blog-serif), "Iowan Old Style", Charter, Georgia, "Songti SC",
-    "Noto Serif CJK SC", serif;
+  --blog-bg: transparent;
+  --blog-surface: rgba(255, 255, 255, 0.6);
+  --blog-text: #111827;
+  --blog-muted: #4b5563;
+  /* Below 4.5:1 on the page: rules and icons only, never text. */
+  --blog-faint: #9ca3af;
+  --blog-border: rgba(17, 24, 39, 0.08);
+  --blog-border-strong: rgba(17, 24, 39, 0.16);
+  --blog-accent: #0ea5e9;
+  --blog-accent-soft: #e0f2fe;
+  /* Accent dark enough for text. */
+  --blog-accent-ink: #0369a1;
+  --blog-ink: #111827;
+  --blog-measure: 660px;
+  /* The home page's two faces; the root layout sets the variables on <body>. */
+  --blog-display:
+    var(--font-sans), "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+  --blog-mono:
+    var(--font-mono), ui-monospace, Menlo, "PingFang SC", "Noto Sans CJK SC",
+    monospace;
   --blog-sans:
     var(--font-blog-sans), system-ui, -apple-system, "PingFang SC",
     "Noto Sans CJK SC", sans-serif;
@@ -35,26 +36,21 @@
 }
 
 .dark .blog-root {
-  --blog-bg: #141413;
-  --blog-surface: #1a1918;
-  --blog-text: #faf9f5;
-  --blog-muted: #b0aea5;
-  --blog-faint: #87867f;
-  --blog-border: #30302e;
-  --blog-border-strong: #45443f;
-  --blog-accent: #d97757;
-  --blog-accent-soft: #4a2c20;
-  --blog-accent-ink: #e39478;
-  --blog-sage-soft: #2b4a40;
-  --blog-sage-ink: #8fc0b0;
-  --blog-ink: #faf9f5;
+  --blog-surface: rgba(255, 255, 255, 0.04);
+  --blog-text: #f3f4f6;
+  --blog-muted: #9ca3af;
+  --blog-faint: #6b7280;
+  --blog-border: rgba(255, 255, 255, 0.08);
+  --blog-border-strong: rgba(255, 255, 255, 0.16);
+  --blog-accent-soft: rgba(14, 165, 233, 0.16);
+  --blog-accent-ink: #7dd3fc;
+  --blog-ink: #f3f4f6;
 }
 
 .blog-root :is(h1, h2, h3) {
-  font-family: var(--blog-serif);
-  font-weight: 530;
-  font-variation-settings: "opsz" 22;
-  letter-spacing: -0.014em;
+  font-family: var(--blog-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 /* note-title.tsx marks where a Chinese title may break. */
@@ -70,210 +66,86 @@
 /* The page column shared by the top bar, the pages and the footer. */
 .blog-root .blog-wrap {
   width: 100%;
-  max-width: 1360px;
+  max-width: 1152px;
   margin-inline: auto;
   padding-inline: 20px;
 }
-@media (min-width: 481px) {
-  .blog-root .blog-wrap {
-    padding-inline: 24px;
-  }
-}
-@media (min-width: 1180px) {
-  .blog-root .blog-wrap {
-    padding-inline: 40px;
-  }
+
+/* Mono labels, as on the home page. */
+.blog-top,
+.blog-foot {
+  font: 400 12px/1.6 var(--blog-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 /* The root layout draws the portfolio's menu, theme switch, footer and stars on every
-   page; the blog has its own bar and footer. */
-body:has(.blog-root) {
-  background: #faf9f5;
-}
-.dark body:has(.blog-root) {
-  background: #141413;
-}
-body:has(.blog-root) > :is(nav, footer, canvas, svg, div.fixed) {
+   page; the blog keeps its background washes (div.fixed) and has its own bar and footer. */
+/* The floating theme switch is a fixed div too, but not a full-screen one. */
+body:has(.blog-root) > :is(nav, footer, canvas, svg, div.fixed:not(.inset-0)) {
   display: none;
-}
-
-/* Skip link: only on pages that have the case list. */
-.blog-index-skip {
-  display: none;
-}
-.blog-root:has(#index-cases-title) > .blog-index-skip {
-  display: block;
-  position: absolute;
-  z-index: 30;
-  top: 8px;
-  left: 20px;
-  padding: 8px 12px;
-  background: var(--blog-text);
-  color: var(--blog-bg);
-  clip-path: inset(50%);
-}
-.blog-root:has(#index-cases-title) > .blog-index-skip:focus-visible {
-  clip-path: none;
 }
 
 /* Top bar. */
-.blog-top {
-  border-bottom: 1px solid var(--blog-border);
-}
 .blog-top > .blog-wrap {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  height: 68px;
-}
-.blog-top svg {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  stroke-width: 1.75;
+  column-gap: 16px;
+  padding-block: 14px;
 }
 .blog-name {
-  font: 500 22px/1 var(--blog-serif);
-  letter-spacing: -0.015em;
-  white-space: nowrap;
-}
-.blog-top-links,
-.blog-site-nav,
-.blog-site-nav a {
   display: flex;
   align-items: center;
-}
-.blog-top-links {
-  gap: 10px;
-}
-.blog-site-nav {
-  gap: 18px;
-  margin-right: 8px;
-  color: var(--blog-muted);
-  font-size: 15px;
+  min-height: 40px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
   white-space: nowrap;
 }
-.blog-site-nav a {
-  gap: 7px;
-  min-height: 40px;
+.blog-site-nav {
+  display: flex;
+  gap: 4px;
+  color: var(--blog-muted);
+  white-space: nowrap;
 }
-.blog-site-nav a:is(:hover, [aria-current]) {
-  color: var(--blog-text);
-}
-.blog-icon-button {
+.blog-site-nav > * {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   min-width: 40px;
-  height: 40px;
-  border: 1px solid var(--blog-border-strong);
-  border-radius: 10px;
-  font-size: 15px;
-  white-space: nowrap;
+  min-height: 40px;
+  padding-inline: 8px;
+  letter-spacing: inherit;
+  text-transform: inherit;
 }
-.blog-icon-button:hover {
-  border-color: var(--blog-text);
-}
-@media (max-width: 480px) {
-  .blog-top-links {
-    gap: 8px;
-  }
-  .blog-site-nav {
-    gap: 14px;
-    margin-right: 4px;
-    font-size: 14px;
-  }
-  .blog-site-nav :is(.blog-home, svg) {
-    display: none;
-  }
-}
-
-/* All-notes panel; fixed, so opening it halfway down a page does not scroll. */
-.blog-explorer-panel {
-  position: fixed;
-  z-index: 20;
-  top: 76px;
-  right: max(20px, calc((100vw - 1360px) / 2 + 40px));
-  width: min(440px, calc(100vw - 40px));
-  max-height: calc(100vh - 100px);
-  overflow-y: auto;
-  padding: 16px;
-  border: 1px solid var(--blog-border-strong);
-  border-radius: 16px;
-  background: var(--blog-bg);
-  box-shadow: 0 16px 40px rgb(20 20 19 / 0.14);
-  font-size: 15px;
-  line-height: 22px;
-}
-.blog-explorer-panel input {
-  width: 100%;
-  height: 40px;
-  padding: 0 12px 0 38px;
-  border: 1px solid var(--blog-border-strong);
-  border-radius: 10px;
-  background: var(--blog-surface);
-}
-.blog-explorer-panel input::placeholder {
-  color: var(--blog-muted);
-  opacity: 1;
-}
-.blog-explorer-panel svg {
-  width: 16px;
-  height: 16px;
-  color: var(--blog-muted);
-}
-.blog-explorer-panel label svg {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-}
-.blog-explorer-panel li > button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 6px 4px;
-  font: 500 17px/24px var(--blog-serif);
-  text-align: left;
-}
-.blog-explorer-panel li > button > :last-child {
-  margin-left: auto;
-  color: var(--blog-muted);
-  font: 400 14px/24px var(--blog-sans);
-}
-.blog-explorer-panel li li a {
-  display: block;
-  padding: 6px 4px 6px 30px;
-  color: var(--blog-muted);
-  overflow-wrap: anywhere;
-}
-.blog-explorer-panel li li a:hover {
+.blog-site-nav > :is(:hover, [aria-current]) {
   color: var(--blog-text);
 }
-.blog-explorer-panel li li a[aria-current] {
-  color: var(--blog-accent-ink);
+.blog-site-nav > [aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: auto 8px 6px;
+  height: 2px;
+  background: var(--blog-accent);
 }
-.blog-explorer-results a {
-  display: block;
-  padding: 6px 4px;
-  overflow-wrap: anywhere;
-}
-.blog-explorer-results small {
-  display: block;
-  color: var(--blog-muted);
-}
-.blog-explorer-results a[aria-current] {
-  color: var(--blog-accent-ink);
+@media (max-width: 480px) {
+  .blog-site-nav {
+    gap: 0;
+    letter-spacing: 0.08em;
+  }
+  .blog-site-nav > * {
+    padding-inline: 6px;
+  }
 }
 
 /* Footer. */
 .blog-foot {
   margin-top: auto;
-  padding-top: 96px;
+  padding-top: 80px;
   color: var(--blog-muted);
-  font-size: 14px;
 }
 .blog-foot::before {
   content: "";
@@ -291,42 +163,10 @@ body:has(.blog-root) > :is(nav, footer, canvas, svg, div.fixed) {
   display: flex;
   gap: 20px;
 }
-.blog-foot svg {
-  display: none;
-}
 .blog-foot a:hover {
   color: var(--blog-text);
 }
 
-/* Facts about a note: kind, date, status, reading time. */
-.blog-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 18px;
-  color: var(--blog-muted);
-  font-size: 14px;
-  line-height: 20px;
-}
-.blog-meta > *,
-.blog-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  white-space: nowrap;
-}
-.blog-meta svg,
-.blog-status svg {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  stroke-width: 1.75;
-}
-.blog-status[data-status="solved"] svg {
-  color: var(--blog-sage-ink);
-}
-.blog-status[data-status="open"] svg {
-  color: var(--blog-accent-ink);
-}
 .blog-tags {
   display: flex;
   flex-wrap: wrap;
@@ -349,62 +189,62 @@ body:has(.blog-root) > :is(nav, footer, canvas, svg, div.fixed) {
    same for all. The four kinds without covers only tint an icon's tile. opengraph-image.tsx reads
    the light values from here. */
 .blog-root [data-kind] {
-  --cv-k: #141413;
-  --cv-d: #2b4a40;
-  --cv-o: #c46849;
+  --cv-k: #1e2a4a;
+  --cv-d: #62b4e4;
+  --cv-o: #f8a170;
 }
 .blog-root [data-kind="debug"] {
-  --cv-g: #e6d8c0;
-  --cv-m: #d6c4a4;
+  --cv-g: #fde6d3;
+  --cv-m: #f9d5bb;
 }
 .blog-root [data-kind="design"] {
-  --cv-g: #a9c7bb;
-  --cv-m: #93b5a8;
+  --cv-g: #d6ecfb;
+  --cv-m: #d8f5e6;
 }
 .blog-root [data-kind="map"] {
-  --cv-g: #b9c6d2;
-  --cv-m: #a3b3c2;
+  --cv-g: #d8f5e6;
+  --cv-m: #c2ecd7;
 }
 .blog-root [data-kind="technique"] {
-  --cv-g: #d0d8de;
+  --cv-g: #d6ecfb;
 }
 .blog-root [data-kind="lesson"] {
-  --cv-g: #ecdfb9;
+  --cv-g: #fde6d3;
 }
 .blog-root [data-kind="cheatsheet"] {
-  --cv-g: #dcd3e0;
+  --cv-g: #d8f5e6;
 }
 .blog-root [data-kind="term"] {
-  --cv-g: #d3dec9;
+  --cv-g: #d8f5e6;
 }
 .dark .blog-root [data-kind] {
-  --cv-k: #ece7d8;
-  --cv-d: #8fc0b0;
-  --cv-o: #d97757;
+  --cv-k: #e5e7eb;
+  --cv-d: #3c7ea8;
+  --cv-o: #eda078;
 }
 .dark .blog-root [data-kind="debug"] {
-  --cv-g: #3a3129;
-  --cv-m: #4b4036;
+  --cv-g: #3a2e26;
+  --cv-m: #4a3a30;
 }
 .dark .blog-root [data-kind="design"] {
-  --cv-g: #2b4a40;
-  --cv-m: #386054;
+  --cv-g: #1f3a52;
+  --cv-m: #1e3a3a;
 }
 .dark .blog-root [data-kind="map"] {
-  --cv-g: #2c3a47;
-  --cv-m: #3a4b5a;
+  --cv-g: #1e3a3a;
+  --cv-m: #28494a;
 }
 .dark .blog-root [data-kind="technique"] {
-  --cv-g: #333c43;
+  --cv-g: #1f3a52;
 }
 .dark .blog-root [data-kind="lesson"] {
-  --cv-g: #453c22;
+  --cv-g: #3a2e26;
 }
 .dark .blog-root [data-kind="cheatsheet"] {
-  --cv-g: #40384a;
+  --cv-g: #1e3a3a;
 }
 .dark .blog-root [data-kind="term"] {
-  --cv-g: #36422e;
+  --cv-g: #1e3a3a;
 }
 .note-art {
   position: relative;
@@ -422,129 +262,25 @@ body:has(.blog-root) > :is(nav, footer, canvas, svg, div.fixed) {
   stroke-width: 1.25;
 }
 
-/* An article's head: a cover as a banner, or the note's icon beside the title. */
+/* The article's cover. */
 .note-banner {
   width: 100%;
   aspect-ratio: 2 / 1;
   border-radius: 16px;
 }
-.blog-root .note-title:has(> .note-topic) {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 16px;
-}
-.blog-root .note-topic {
-  width: 36px;
-  height: 36px;
-  margin-top: 3px;
-  stroke-width: 1.5;
-}
-.blog-root .note-title > .note-topic + h1 {
-  margin-top: 0;
-}
-.blog-root .note-topic ~ .note-dek {
-  grid-column: 1 / -1;
-}
-.blog-root .note-turn-art {
-  align-self: end;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1;
-  border-radius: 10px;
-}
-@media (min-width: 620px) {
-  .blog-root .note-topic {
-    width: 44px;
-    height: 44px;
-    margin-top: 5px;
-  }
-}
-/* The icon hangs in the margin, as the headings' icons do. */
-@media (min-width: 1180px) {
-  .blog-root .note-title:has(> .note-topic) {
-    position: relative;
-    display: block;
-  }
-  .blog-root .note-topic {
-    position: absolute;
-    top: 8px;
-    left: -64px;
-    margin: 0;
-  }
-}
-
-/* Notes as rows: the note's icon and its title. */
-.note-tile {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: var(--cv-g);
-  color: var(--cv-k);
-}
-.note-tile > .lucide {
-  width: 22px;
-  height: 22px;
-  stroke-width: 1.5;
-}
-.blog-rows > li {
-  min-width: 0;
-  border-top: 1px solid var(--blog-border);
-}
-.blog-rows > li > a {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 0;
-}
-.blog-row-title {
-  display: block;
-  min-width: 0;
-  font: 500 17px/23px var(--blog-serif);
-  overflow-wrap: anywhere;
-}
-.blog-rows a:hover .blog-row-title {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.16em;
-}
 
 /* Tag page. */
 .blog-tag-page {
-  padding-top: 44px;
+  padding-top: 24px;
 }
 .blog-tag-page h1 {
-  font-size: 40px;
-  line-height: 1.1;
+  font-size: 34px;
+  line-height: 1.15;
   overflow-wrap: anywhere;
 }
-.blog-tag-page > p {
-  margin: 10px 0 28px;
-  color: var(--blog-muted);
-}
-.blog-tag-page .blog-rows > li > a {
-  align-items: flex-start;
-  gap: 16px;
-  padding: 18px 0;
-}
-.blog-tag-page .blog-row-title {
-  font-size: 20px;
-  line-height: 26px;
-}
-.blog-row-summary {
-  margin: 4px 0 8px;
-  color: var(--blog-muted);
-  font-size: 15px;
-  line-height: 23px;
-}
-@media (min-width: 620px) {
-  .blog-tag-page {
-    padding-top: 60px;
-  }
-  .blog-tag-page h1 {
-    font-size: 52px;
-  }
+.blog-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 40px;
+  min-height: 40px;
 }

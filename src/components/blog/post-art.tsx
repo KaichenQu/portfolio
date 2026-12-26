@@ -56,13 +56,3 @@ export function PostArt({
     </span>
   );
 }
-
-/** The note's icon on its kind's tint, at the start of a row. */
-export function NoteTile({ note }: { note: Note }) {
-  const Icon = noteIcon(note);
-  return (
-    <span className="note-tile" data-kind={ART_KIND[note.section]}>
-      <Icon aria-hidden />
-    </span>
-  );
-}

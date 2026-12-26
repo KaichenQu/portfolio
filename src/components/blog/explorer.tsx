@@ -2,193 +2,139 @@
 
 import { useEffect, useRef, useState } from "react";
 import NextLink from "next/link";
-import { usePathname } from "next/navigation";
-import clsx from "clsx";
-import { ChevronRight, Search } from "lucide-react";
-import { blogPath, type BlogLocale } from "@/lib/blog-locale";
+import { Search } from "lucide-react";
+import { blogPath, sectionLabel, type BlogLocale } from "@/lib/blog-locale";
 import { mosaic } from "@/components/blog/mosaic";
-import { searchNotes, type SearchDoc } from "@/lib/blog-search";
+import { searchNotes } from "@/lib/blog-search";
+import type { IndexedNote } from "@/lib/blog-search-index";
 
-export type ExplorerGroup = {
-  section: string;
-  notes: SearchDoc[];
-};
-
-/** Every note behind one top-bar button: by section, or ranked by the search box. */
-export default function Explorer({
-  groups,
+/**
+ * The index's two columns: the search field over `rail`, and `children`, which ranked
+ * results replace while there is a query. The notes are fetched on first focus.
+ */
+export default function NoteSearch({
   locale = "en",
+  rail,
+  children,
 }: {
-  groups: ExplorerGroup[];
   locale?: BlogLocale;
+  rail?: React.ReactNode;
+  children?: React.ReactNode;
 }) {
-  const pathname = usePathname() ?? "";
-  const prefix = blogPath(locale, "/");
-  const current = pathname.startsWith(prefix)
-    ? pathname.slice(prefix.length)
-    : "";
   const zh = locale === "zh-Hans";
   const [query, setQuery] = useState("");
-  const [panelOpen, setPanelOpen] = useState(false);
-  // Sections the reader toggled; untouched ones open only when they hold the current note.
-  const [open, setOpen] = useState<Record<string, boolean>>({});
-  // Body text by slug, fetched once the reader starts typing.
-  const [bodies, setBodies] = useState<Record<string, string>>();
+  const [notes, setNotes] = useState<IndexedNote[]>();
   const fetching = useRef(false);
-  const nav = useRef<HTMLElement>(null);
-  const toggle = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLOListElement>(null);
 
-  useEffect(() => {
-    if (!panelOpen) return;
-    input.current?.focus();
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
-      setPanelOpen(false);
-      toggle.current?.focus({ preventScroll: true });
-    }
-    function onPointerDown(event: PointerEvent) {
-      if (!nav.current?.contains(event.target as Node)) setPanelOpen(false);
-    }
-    document.addEventListener("keydown", onKeyDown);
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("pointerdown", onPointerDown);
-    };
-  }, [panelOpen]);
-
-  function loadBodies() {
+  function load() {
     if (fetching.current) return;
     fetching.current = true;
     fetch(blogPath(locale, "/search-index.json"))
       .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
-      .then(setBodies)
-      // Titles, aliases and tags still match; the next keystroke retries.
+      .then(setNotes)
+      // The next keystroke retries.
       .catch(() => (fetching.current = false));
   }
 
+  // `?q=` comes from the top bar's Search link on the other pages.
+  useEffect(() => {
+    const q = new URLSearchParams(location.search).get("q");
+    if (q === null) return;
+    setQuery(q);
+    input.current?.focus();
+  }, []);
+
   const q = query.trim();
-  const notes = new Map(
-    groups.flatMap((g) =>
-      g.notes.map((n) => [n.slug, { ...n, section: g.section }] as const),
-    ),
-  );
-  const results = q ? searchNotes([...notes.values()], q, bodies) : [];
-  const link = (slug: string) => ({
-    href: blogPath(locale, `/${slug}`),
-    "aria-current": slug === current ? ("page" as const) : undefined,
-    onClick: () => setPanelOpen(false),
-  });
+  const bySlug = new Map(notes?.map((n) => [n.slug, n]));
+  const results =
+    q && notes
+      ? searchNotes(
+          notes,
+          q,
+          Object.fromEntries(notes.map((n) => [n.slug, n.body])),
+        )
+      : [];
+  const links = () => [...(list.current?.querySelectorAll("a") ?? [])];
+
+  /** Arrows walk from the field through the results; Escape clears from either. */
+  function onKeyDown(event: React.KeyboardEvent) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setQuery("");
+      input.current?.focus();
+      return;
+    }
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    const all = [input.current!, ...links()];
+    const at = all.indexOf(document.activeElement as HTMLAnchorElement);
+    const next = all[at + (event.key === "ArrowDown" ? 1 : -1)];
+    if (at < 0 || !next) return;
+    event.preventDefault();
+    next.focus();
+  }
 
   return (
-    <nav
-      ref={nav}
-      aria-label={zh ? "工程笔记" : "DevLog notes"}
-      data-explorer
-      onBlur={(event) => {
-        // No relatedTarget: the window lost focus, or a click that onPointerDown handles.
-        const next = event.relatedTarget;
-        if (next && !event.currentTarget.contains(next)) setPanelOpen(false);
-      }}
-    >
-      <button
-        ref={toggle}
-        type="button"
-        className="blog-icon-button md:px-3"
-        aria-expanded={panelOpen}
-        aria-controls="explorer-panel"
-        onClick={() => setPanelOpen((o) => !o)}
-      >
-        <Search aria-hidden />
-        <span className="sr-only md:not-sr-only">
-          {zh ? "浏览笔记" : "Browse notes"}
-        </span>
-      </button>
-
-      <div
-        id="explorer-panel"
-        className={clsx("blog-explorer-panel", !panelOpen && "hidden")}
-      >
-        <label className="relative block">
-          <span className="sr-only">{zh ? "搜索笔记" : "Search notes"}</span>
-          <Search aria-hidden />
+    <>
+      <aside className="index-rail">
+        <form
+          role="search"
+          className="index-search"
+          data-search
+          onSubmit={(event) => {
+            event.preventDefault();
+            links()[0]?.click();
+          }}
+          onKeyDown={onKeyDown}
+        >
           <input
             ref={input}
             type="search"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              if (e.target.value.trim()) loadBodies();
-            }}
+            aria-label={zh ? "搜索笔记" : "Search notes"}
             placeholder={zh ? "搜索" : "Search"}
+            autoComplete="off"
+            value={query}
+            onFocus={load}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              load();
+            }}
           />
-        </label>
-
-        {q && results.length === 0 && (
-          <p className="mt-4 px-1">
+          <Search aria-hidden />
+        </form>
+        {rail}
+      </aside>
+      <div className="index-main">
+        {q && notes && results.length === 0 && (
+          <p className="index-note" role="status">
             {zh ? "没有匹配的笔记。" : "No matching notes."}
           </p>
         )}
-
-        {q ? (
-          <ol className="blog-explorer-results mt-3">
+        {results.length > 0 && (
+          <ol ref={list} className="index-results" onKeyDown={onKeyDown}>
             {results.map(({ slug, snippet }) => {
-              const note = notes.get(slug)!;
+              const note = bySlug.get(slug)!;
               return (
                 <li key={slug}>
-                  <NextLink {...link(slug)}>
-                    <span>{mosaic(note.title, locale)}</span>
-                    <small>{note.section}</small>
-                    {snippet && <small>{mosaic(snippet, locale)}</small>}
+                  <NextLink
+                    href={blogPath(locale, `/${slug}`)}
+                    prefetch={false}
+                  >
+                    <small>
+                      {note.date && <time>{note.date}</time>}
+                      <span>{sectionLabel(note.section, locale)}</span>
+                    </small>
+                    <b>{mosaic(note.title, locale)}</b>
+                    {snippet && <p>{mosaic(snippet, locale)}</p>}
                   </NextLink>
                 </li>
               );
             })}
           </ol>
-        ) : (
-          <ul className="mt-3">
-            {groups.map((g) => {
-              const expanded =
-                open[g.section] ?? g.notes.some((n) => n.slug === current);
-              const id = `explorer-${g.section.replace(/\s+/g, "-").toLowerCase()}`;
-              return (
-                <li key={g.section}>
-                  <button
-                    type="button"
-                    aria-expanded={expanded}
-                    aria-controls={id}
-                    onClick={() =>
-                      setOpen((s) => ({ ...s, [g.section]: !expanded }))
-                    }
-                  >
-                    <ChevronRight
-                      aria-hidden
-                      className={clsx(
-                        "transition-transform",
-                        expanded && "rotate-90",
-                      )}
-                    />
-                    <span>{g.section}</span>
-                    <span className="tabular-nums">{g.notes.length}</span>
-                  </button>
-                  {expanded && (
-                    <ul id={id} className="mb-2">
-                      {g.notes.map((n) => (
-                        <li key={n.slug}>
-                          <NextLink {...link(n.slug)}>
-                            {mosaic(n.title, locale)}
-                          </NextLink>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
         )}
+        <div hidden={q !== ""}>{children}</div>
       </div>
-    </nav>
+    </>
   );
 }

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { languageAlternates } from "@/components/blog/language-link";
-import { NoteList } from "@/components/blog/note-list";
-import { blogPath, noteCount, type BlogLocale } from "@/lib/blog-locale";
+import { NoteRows, Timeline } from "@/components/blog/note-list";
+import "./blog-index.css";
+import { blogPath, type BlogLocale } from "@/lib/blog-locale";
 import { getNotes, getTags } from "@/lib/devlog";
 import { pageMetadata } from "@/lib/seo";
 
@@ -55,9 +56,15 @@ export default async function TagPage({
   return (
     <main className="blog-tag-page blog-wrap">
       <h1>#{tag}</h1>
-      <p>{noteCount(notes.length, locale)}</p>
       {notes.length > 0 ? (
-        <NoteList notes={notes} locale={locale} />
+        <>
+          <Timeline notes={notes.filter((n) => n.date)} locale={locale} />
+          {notes.some((n) => !n.date) && (
+            <div className="note-group note-shelf">
+              <NoteRows notes={notes.filter((n) => !n.date)} locale={locale} />
+            </div>
+          )}
+        </>
       ) : (
         <p>
           {zh

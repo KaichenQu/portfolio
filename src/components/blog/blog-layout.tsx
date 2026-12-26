@@ -1,10 +1,12 @@
 import NextLink from "next/link";
-import Explorer from "@/components/blog/explorer";
 import { blogFonts } from "@/components/blog/fonts";
-import { EditionLink, ThemeToggle } from "@/components/blog/top-bar-controls";
-import { getNotes, SECTIONS } from "@/lib/devlog";
-import { searchDocs } from "@/lib/blog-search";
-import { blogPath, sectionLabel, type BlogLocale } from "@/lib/blog-locale";
+import {
+  EditionLink,
+  SearchLink,
+  ThemeToggle,
+} from "@/components/blog/top-bar-controls";
+import { getNotes } from "@/lib/devlog";
+import { blogPath, type BlogLocale } from "@/lib/blog-locale";
 import "./blog-theme.css";
 
 export default function BlogLayout({
@@ -15,19 +17,12 @@ export default function BlogLayout({
   locale: BlogLocale;
 }) {
   const zh = locale === "zh-Hans";
-  const notes = getNotes({ locale });
-  const others = getNotes({ locale: zh ? "en" : "zh-Hans" });
-  const twins = new Set(others.map((n) => n.slug));
-  const untranslated = notes
+  const twins = new Set(
+    getNotes({ locale: zh ? "en" : "zh-Hans" }).map((n) => n.slug),
+  );
+  const untranslated = getNotes({ locale })
     .filter((n) => !twins.has(n.slug))
     .map((n) => n.slug);
-  const docs = new Map(searchDocs(notes, others).map((d) => [d.slug, d]));
-  const groups = SECTIONS.map(([, section]) => ({
-    section: sectionLabel(section, locale),
-    notes: notes
-      .filter((n) => n.section === section)
-      .map(({ slug }) => docs.get(slug)!),
-  })).filter((g) => g.notes.length > 0);
   const home = (
     <NextLink href="/" className="blog-home">
       {zh ? "首页" : "Home"}
@@ -37,28 +32,20 @@ export default function BlogLayout({
 
   return (
     <div lang={zh ? locale : undefined} className={`blog-root ${blogFonts}`}>
-      <a href="#index-cases-title" className="blog-index-skip">
-        {zh ? "跳到案例" : "Skip to cases"}
-      </a>
       <header className="blog-top">
         <div className="blog-wrap">
           <NextLink href="/" className="blog-name">
             Kelson Qu
           </NextLink>
-          <div className="blog-top-links">
-            <nav
-              aria-label={zh ? "站点导航" : "Site"}
-              className="blog-site-nav"
-            >
-              {home}
-              <NextLink href={blogPath(locale)} aria-current="true">
-                {blog}
-              </NextLink>
-              <EditionLink locale={locale} untranslated={untranslated} />
-            </nav>
-            {groups.length > 0 && <Explorer groups={groups} locale={locale} />}
+          <nav aria-label={zh ? "站点导航" : "Site"} className="blog-site-nav">
+            {home}
+            <NextLink href={blogPath(locale)} aria-current="true">
+              {blog}
+            </NextLink>
+            <SearchLink locale={locale} />
+            <EditionLink locale={locale} untranslated={untranslated} />
             <ThemeToggle locale={locale} />
-          </div>
+          </nav>
         </div>
       </header>
       {children}

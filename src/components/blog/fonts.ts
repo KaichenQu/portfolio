@@ -1,12 +1,4 @@
-import { Instrument_Sans, Source_Serif_4 } from "next/font/google";
-
-const serif = Source_Serif_4({
-  subsets: ["latin"],
-  axes: ["opsz"],
-  style: ["normal", "italic"],
-  variable: "--font-blog-serif",
-  display: "swap",
-});
+import { Instrument_Sans } from "next/font/google";
 
 const sans = Instrument_Sans({
   subsets: ["latin"],
@@ -15,4 +7,4 @@ const sans = Instrument_Sans({
   display: "swap",
 });
 
-export const blogFonts = `${serif.variable} ${sans.variable}`;
+export const blogFonts = sans.variable;
