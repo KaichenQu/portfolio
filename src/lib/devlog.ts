@@ -915,8 +915,12 @@ const bleed = (box: Element) => el("div", { className: ["bleed"] }, box);
 
 /** Lets a long path or identifier in a cell wrap: after its punctuation, else every 20 characters. */
 function breakable(node: Element) {
-  node.children = node.children.flatMap((kid): ElementContent[] => {
-    if (kid.type === "element") breakable(kid);
+  node.children = node.children.flatMap((kid, at): ElementContent[] => {
+    if (kid.type === "element") {
+      breakable(kid);
+      // No line breaks between "、" and a "/path", which chains a list of them into one word.
+      if (kid.tagName === "code" && at > 0) return [el("wbr", {}), kid];
+    }
     if (kid.type !== "text") return [kid];
     return kid.value
       .replace(/[!-~]{16,}/g, (token) =>

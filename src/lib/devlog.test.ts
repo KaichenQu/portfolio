@@ -227,6 +227,11 @@ describe("article markup", () => {
     expect(html).toContain('<td role="cell" data-label="Why">styles</td>');
   });
 
+  it("lets a line break before each code span in a cell", async () => {
+    const { html } = await renderBody("| A |\n| --- |\n| `/a`、`/b` |");
+    expect(html).toContain('<code>/a</code>、<wbr><code>/b</code>');
+  });
+
   it("frames code blocks and diagrams so they can grow past the column", async () => {
     const { html } = await renderBody("```\nx\n```\n\n```mermaid\nflowchart LR\n```");
     expect(html).toContain('<div class="bleed"><figure class="code-block">');

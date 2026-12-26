@@ -464,15 +464,24 @@
     100% - var(--bleed-left) - var(--bleed-right) - var(--indent, 0px)
   );
 }
-/* Inside a list the box gets the list's indent back on the left. */
+/*
+ * Inside a list the box gets the indent back on the left. Each list adds its own to the one its
+ * item hands down.
+ */
+.blog-root #note-body li {
+  --outer: var(--indent, 0px);
+}
 .blog-root #note-body ul {
-  --indent: 22px;
+  --indent: calc(var(--outer, 0px) + 22px);
 }
 .blog-root #note-body ol {
-  --indent: 24px;
+  --indent: calc(var(--outer, 0px) + 24px);
 }
 .blog-root #note-body > .note-steps {
   --indent: 40px;
+}
+.blog-root #note-body > .note-marks {
+  --indent: 30px;
 }
 /* The frame carries the space around it. */
 .blog-root #note-body .bleed > * {
@@ -548,6 +557,13 @@
     padding: 4px 0;
     border: 0;
   }
+  /* An empty cell has nothing to put under a label. */
+  .blog-root .table-wrap td:empty {
+    padding: 0;
+  }
+  .blog-root .table-wrap td[data-label]:empty::before {
+    content: none;
+  }
   .blog-root .table-wrap td:first-child {
     color: var(--blog-ink);
     font-size: 15px;
@@ -613,6 +629,16 @@
 /* Preflight makes svg a block: auto margins centre a narrow one, and resolve to 0 when it overflows. */
 .blog-root #note-body .mermaid svg {
   margin-inline: auto;
+}
+
+/* A callout or a lesson panel keeps its boxes inside its own sides. */
+.blog-root #note-body :is(blockquote, .note-part) {
+  --indent: 0px;
+  --outer: 0px;
+}
+.blog-root :is(blockquote, .note-part) :is(.table-wrap, .bleed) {
+  --bleed-left: 0px;
+  --bleed-right: 0px;
 }
 
 /* Previous and next. */
