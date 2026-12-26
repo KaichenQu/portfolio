@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { wrapRedactedRuns } from "@/components/blog/mosaic";
+import { zoomPage } from "@/lib/zoom-page";
 import type { BlogLocale } from "@/lib/blog-locale";
 import { useTheme } from "@/containers/theme-context";
 
@@ -49,26 +50,42 @@ export const readableClasses = (source: string) =>
       "$1,color:#111827",
     );
 
-/** Wraps the drawn diagram in a link to a standalone copy of it, and returns that copy's URL. */
+/** The page's `@font-face` rules, with addresses that still work from a `blob:` page. */
+const fontFaces = () =>
+  Array.from(document.styleSheets)
+    .flatMap((sheet) => {
+      try {
+        return Array.from(sheet.cssRules);
+      } catch {
+        return []; // A sheet from another origin keeps its rules to itself.
+      }
+    })
+    .filter((rule) => rule.cssText.startsWith("@font-face"))
+    .map((rule) =>
+      rule.cssText.replace(
+        /url\(["']?([^"')]+)["']?\)/g,
+        (_, url) =>
+          `url("${new URL(url, rule.parentStyleSheet?.href ?? location.href)}")`,
+      ),
+    )
+    .join("");
+
+/**
+ * Lays a link over the drawn diagram, to a standalone page of it, and returns that page's URL.
+ * Over it, not around it: a link's name would stand in for the diagram's own text.
+ */
 export function linkFullSize(el: HTMLElement, label: string, background: string) {
-  const svg = el.querySelector("svg")!;
-  const copy = svg.cloneNode(true) as SVGSVGElement;
-  // Alone in a tab there is no card behind it, and dark text colours are pale.
-  copy.style.background = background;
-  // Serialized as XML: the labels' HTML (`<br>`) would not parse in an SVG file otherwise.
-  const url = URL.createObjectURL(
-    new Blob([new XMLSerializer().serializeToString(copy)], {
-      type: "image/svg+xml",
-    }),
-  );
+  // Mermaid sized each label for the site's font: bring it, and let a label run over its box.
+  const style = `body{background:${background}}foreignObject{overflow:visible}${fontFaces()}`;
+  const page = zoomPage(label, el.querySelector("svg")!.outerHTML, style);
+  const url = URL.createObjectURL(new Blob([page], { type: "text/html" }));
   const link = document.createElement("a");
   link.className = "figure-zoom";
   link.href = url;
   link.target = "_blank";
   link.rel = "noopener";
   link.setAttribute("aria-label", label);
-  svg.replaceWith(link);
-  link.append(svg);
+  el.append(link);
   return url;
 }
 
@@ -96,7 +113,7 @@ export default function Mermaid({ locale = "en" }: { locale?: BlogLocale }) {
         theme: "base",
         fontFamily: themeVariables.fontFamily,
         themeVariables: { darkMode: theme === "dark", ...themeVariables },
-        // Natural width: the CSS scales it to its card, and the full-size link opens it at this one.
+        // Natural width: the CSS scales it to its card, and the full-size page shows it at this one.
         flowchart: { useMaxWidth: false },
         sequence: { useMaxWidth: false },
         state: { useMaxWidth: false },

@@ -1011,14 +1011,17 @@ function rehypeDevlog(
           parent.children.length === 1
         ) {
           parent.tagName = "figure";
-          // The drawing scales to the column, so it links to its file for reading at full size.
+          // The drawing scales to the column, so it links to a page showing it at full size.
           const alt = String(node.properties.alt ?? "");
           const open = locale === "zh-Hans" ? "查看原图" : "Open full size";
           const link = el(
             "a",
             {
               className: ["figure-zoom"],
-              href: node.properties.src,
+              href: String(node.properties.src).replace(
+                /^\/blog\/diagrams\/(.*)\.svg$/,
+                "/blog/figure/$1",
+              ),
               target: "_blank",
               rel: ["noopener"],
               ariaLabel: alt

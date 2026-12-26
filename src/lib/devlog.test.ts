@@ -238,6 +238,14 @@ describe("article markup", () => {
     expect(html).toContain('<div class="bleed"><div class="mermaid">');
   });
 
+  it("links a diagram to its full-size page and any other image to its file", async () => {
+    const { html } = await renderBody(
+      "![a](/blog/diagrams/zh/x.y.svg)\n\n![b](/blog/covers/z.webp)",
+    );
+    expect(html).toContain('href="/blog/figure/zh/x.y"');
+    expect(html).toContain('href="/blog/covers/z.webp"');
+  });
+
   it("labels code blocks, captions lone images and marks quotes", async () => {
     const { html } = await renderBody(
       "## Fix\n\n```python\nx = 1\n```\n\n```\nraw\n```\n\n![Flow of x](a.png)\n\n> Quote",

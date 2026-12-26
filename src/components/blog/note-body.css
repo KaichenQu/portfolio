@@ -629,7 +629,15 @@
   white-space: pre;
 }
 .blog-root #note-body .mermaid[data-rendered] {
+  position: relative;
   white-space: normal;
+}
+/* The full-size link lies over the diagram; its focus ring stays inside the box, which clips. */
+.blog-root #note-body .mermaid .figure-zoom {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  outline-offset: -3px;
 }
 /* Preflight makes svg a block: auto margins centre a narrow one. */
 .blog-root #note-body .mermaid svg {
