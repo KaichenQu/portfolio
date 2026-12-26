@@ -262,13 +262,6 @@ body:has(.blog-root) > :is(nav, footer, canvas, svg, div.fixed:not(.inset-0)) {
   stroke-width: 1.25;
 }
 
-/* The article's cover. */
-.note-banner {
-  width: 100%;
-  aspect-ratio: 2 / 1;
-  border-radius: 16px;
-}
-
 /* Tag page. */
 .blog-tag-page {
   padding-top: 24px;
