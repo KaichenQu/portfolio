@@ -6,11 +6,9 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      {
-        source: "/www.kelsonqu.com",
-        destination: "https://kelsonqu.com",
-        permanent: true,
-      },
+      { source: "/about", destination: "/#about", permanent: true },
+      { source: "/showcase", destination: "/#projects", permanent: true },
+      { source: "/contact", destination: "/#contact", permanent: true },
     ];
   },
 };
