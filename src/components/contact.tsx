@@ -26,7 +26,7 @@ function refuseBlank(
   );
 }
 
-export default function Contact({ resumeUrl }: { resumeUrl: string }) {
+export default function Contact({ resumeUrl }: { resumeUrl: string | null }) {
   const [sending, setSending] = React.useState(false);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -159,25 +159,27 @@ export default function Contact({ resumeUrl }: { resumeUrl: string }) {
       </div>
 
       {/* Resume CTA */}
-      <a
-        href={resumeUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={`${cardBase} group flex items-center gap-3 p-4 hover:border-sky-300/60 dark:hover:border-sky-500/30 hover:bg-sky-50/30 dark:hover:bg-sky-500/[0.04]`}
-      >
-        <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-sky-50 dark:bg-sky-500/10 border border-sky-100 dark:border-sky-500/20 flex-shrink-0">
-          <FileText className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-gray-900 dark:text-white">
-            View My Resume
-          </p>
-          <p className="text-[11px] text-gray-600 dark:text-white/65 mt-0.5">
-            Full-Stack · AI Agents · Distributed Systems
-          </p>
-        </div>
-        <ArrowUpRight className="h-4 w-4 text-gray-400 dark:text-white/40 group-hover:text-sky-500 dark:group-hover:text-sky-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
-      </a>
+      {resumeUrl && (
+        <a
+          href={resumeUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${cardBase} group flex items-center gap-3 p-4 hover:border-sky-300/60 dark:hover:border-sky-500/30 hover:bg-sky-50/30 dark:hover:bg-sky-500/[0.04]`}
+        >
+          <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-sky-50 dark:bg-sky-500/10 border border-sky-100 dark:border-sky-500/20 flex-shrink-0">
+            <FileText className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-gray-900 dark:text-white">
+              View My Resume
+            </p>
+            <p className="text-[11px] text-gray-600 dark:text-white/65 mt-0.5">
+              Full-Stack · AI Agents · Distributed Systems
+            </p>
+          </div>
+          <ArrowUpRight className="h-4 w-4 text-gray-400 dark:text-white/40 group-hover:text-sky-500 dark:group-hover:text-sky-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+        </a>
+      )}
 
       {/* Compact form */}
       <form onSubmit={handleSubmit} className={`${cardBase} p-4 space-y-2.5`}>

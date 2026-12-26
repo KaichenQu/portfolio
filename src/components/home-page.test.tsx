@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -17,16 +16,14 @@ import SkillMap from "@/components/skillmap";
 import ActiveSectionContextProvider from "@/containers/active-section";
 import ResumeDialog from "@/components/resume-dialog";
 import { projectsData } from "@/lib/data";
-import Home from "./page";
+import HomePage from "./home-page";
 
 const fetchMock = vi.fn();
 let observed: Element[];
 
 beforeEach(() => {
   observed = [];
-  fetchMock
-    .mockReset()
-    .mockImplementation(async () => Response.json({ filename: "cv.pdf" }));
+  fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
   vi.stubGlobal(
     "IntersectionObserver",
@@ -60,39 +57,25 @@ beforeEach(() => {
   };
 });
 
-async function renderHome() {
+const renderHome = () =>
   render(
     <ActiveSectionContextProvider>
-      <Home />
+      <HomePage resumeUrl="/resume/cv.pdf" />
     </ActiveSectionContextProvider>,
   );
-  await screen.findByRole(
-    "textbox",
-    { name: "Your message" },
-    { timeout: 5000 },
-  );
-  await waitFor(() =>
-    expect(screen.getByRole("link", { name: /View My Resume/ })).toHaveAttribute(
-      "href",
-      "/resume/cv.pdf",
-    ),
-  );
-}
 
-describe("Home", () => {
-  it("asks for the resume once and leaves no observer on #contact", async () => {
-    await renderHome();
+describe("HomePage", () => {
+  it("requests nothing and leaves no observer on #contact", () => {
+    renderHome();
 
-    expect(
-      fetchMock.mock.calls.filter(([url]) => url === "/api/resume"),
-    ).toHaveLength(1);
+    expect(fetchMock).not.toHaveBeenCalled();
     // The active section comes from the scroll position alone.
     const contact = document.getElementById("contact")!;
     expect(observed.filter((el) => contact.contains(el))).toEqual([]);
   });
 
-  it("names each project card link after its project and shows it on focus", async () => {
-    await renderHome();
+  it("names each project card link after its project and shows it on focus", () => {
+    renderHome();
 
     for (const p of projectsData) {
       for (const [label, url] of [
@@ -112,7 +95,7 @@ describe("Home", () => {
   it.each(["Escape", "Close", "backdrop"])(
     "moves focus into the resume dialog and back to its button (%s)",
     async (way) => {
-      await renderHome();
+      renderHome();
       const view = screen.getByRole("button", { name: "View" });
       view.focus();
       fireEvent.click(view);
@@ -144,16 +127,16 @@ describe("Home", () => {
     expect(screen.getByRole("dialog")).toHaveAttribute("open");
   });
 
-  it("keeps each experience arrow on the line of the last word", async () => {
-    await renderHome();
+  it("keeps each experience arrow on the line of the last word", () => {
+    renderHome();
     const last = screen.getByText("Inc.");
     expect(last).toHaveClass("whitespace-nowrap");
     expect(last.querySelector("svg")).toBeInTheDocument();
     expect(last.closest("a")).toHaveTextContent("Backend Engineer Intern · Evenness Inc.");
   });
 
-  it("gives the zoomed resume a scroll area of its zoomed size", async () => {
-    await renderHome();
+  it("gives the zoomed resume a scroll area of its zoomed size", () => {
+    renderHome();
     fireEvent.click(screen.getByRole("button", { name: "View" }));
     const zoomIn = screen.getByRole("button", { name: "Zoom in" });
     for (let i = 0; i < 5; i++) fireEvent.click(zoomIn);
@@ -264,22 +247,10 @@ describe("server HTML", () => {
     },
   );
 
-  it("links a resume that exists before /api/resume answers", () => {
-    const html = renderToString(
-      <ActiveSectionContextProvider>
-        <Home />
-      </ActiveSectionContextProvider>,
-    );
-    const hrefs = [...html.matchAll(/href="(\/resume\/[^"]+)"/g)].map((m) => m[1]);
-    // The sidebar icon, Download in About, and the card in Contact.
-    expect(hrefs).toHaveLength(3);
-    for (const href of hrefs) expect(existsSync(`public${href}`)).toBe(true);
-  });
-
   it("hides nothing until JavaScript runs", () => {
     const html = renderToString(
       <ActiveSectionContextProvider>
-        <Home />
+        <HomePage resumeUrl="/resume/cv.pdf" />
       </ActiveSectionContextProvider>,
     );
     for (const text of ["Kelson Qu", "full-stack apps", "Claude Agent SDK", "Drop a message"])

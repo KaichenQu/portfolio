@@ -126,7 +126,7 @@ function ScrollProgress() {
 
 // ── Sidebar ──────────────────────────────────────────────────────────────────
 
-function Sidebar({ resumeUrl }: { resumeUrl: string }) {
+function Sidebar({ resumeUrl }: { resumeUrl: string | null }) {
   const { activeSection } = useActiveSectionContext();
   return (
     <header className="lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:justify-between lg:py-14 pt-24 pb-12">
@@ -226,17 +226,19 @@ function Sidebar({ resumeUrl }: { resumeUrl: string }) {
               <Mail className="h-5 w-5" />
             </a>
           </li>
-          <li>
-            <a
-              href={resumeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Resume"
-              className="inline-block hover:text-gray-900 dark:hover:text-white hover:-translate-y-0.5 transition-all"
-            >
-              <FileText className="h-5 w-5" />
-            </a>
-          </li>
+          {resumeUrl && (
+            <li>
+              <a
+                href={resumeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Resume"
+                className="inline-block hover:text-gray-900 dark:hover:text-white hover:-translate-y-0.5 transition-all"
+              >
+                <FileText className="h-5 w-5" />
+              </a>
+            </li>
+          )}
         </ul>
 
         {/* Footer */}
@@ -311,7 +313,7 @@ function Section({
 
 // ── About ────────────────────────────────────────────────────────────────────
 
-function AboutSection({ resumeUrl }: { resumeUrl: string }) {
+function AboutSection({ resumeUrl }: { resumeUrl: string | null }) {
   const focuses = [
     "Full-Stack Engineering",
     "AI Agents",
@@ -355,46 +357,50 @@ function AboutSection({ resumeUrl }: { resumeUrl: string }) {
         ))}
       </ul>
 
-      <div
-        className="rise mt-8 inline-flex items-center gap-3"
-        style={{ animationDelay: "0.2s" }}
-      >
-        <div className="inline-flex items-center gap-2.5 text-[18px] sm:text-[22px] font-mono font-bold uppercase tracking-[0.2em] text-sky-700 dark:text-sky-400">
-          <FileText className="h-6 w-6" />
-          Resume
-        </div>
-        <button
-          type="button"
-          onClick={() => setResumeOpen(true)}
-          className="group relative inline-flex items-center gap-1.5 text-[12.5px] font-mono uppercase tracking-wider px-3 py-1.5 rounded-md text-gray-700 dark:text-white/70 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
-        >
-          View
-          <ArrowUpRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-        </button>
-        <a
-          href={resumeUrl}
-          download
-          className="group relative inline-flex items-center text-[12.5px] font-mono uppercase tracking-wider text-gray-700 dark:text-white/70 hover:text-sky-700 dark:hover:text-sky-400 transition-colors"
-        >
-          <span className="relative">
-            Download
-            <span
-              aria-hidden
-              className="absolute left-0 -bottom-0.5 h-px w-full bg-current origin-left scale-x-100 transition-transform duration-300 group-hover:scale-x-0"
-            />
-            <span
-              aria-hidden
-              className="absolute left-0 -bottom-0.5 h-px w-full bg-sky-500 dark:bg-sky-400 origin-right scale-x-0 transition-transform duration-300 group-hover:origin-left group-hover:scale-x-100"
-            />
-          </span>
-        </a>
-      </div>
+      {resumeUrl && (
+        <>
+          <div
+            className="rise mt-8 inline-flex items-center gap-3"
+            style={{ animationDelay: "0.2s" }}
+          >
+            <div className="inline-flex items-center gap-2.5 text-[18px] sm:text-[22px] font-mono font-bold uppercase tracking-[0.2em] text-sky-700 dark:text-sky-400">
+              <FileText className="h-6 w-6" />
+              Resume
+            </div>
+            <button
+              type="button"
+              onClick={() => setResumeOpen(true)}
+              className="group relative inline-flex items-center gap-1.5 text-[12.5px] font-mono uppercase tracking-wider px-3 py-1.5 rounded-md text-gray-700 dark:text-white/70 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
+            >
+              View
+              <ArrowUpRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </button>
+            <a
+              href={resumeUrl}
+              download
+              className="group relative inline-flex items-center text-[12.5px] font-mono uppercase tracking-wider text-gray-700 dark:text-white/70 hover:text-sky-700 dark:hover:text-sky-400 transition-colors"
+            >
+              <span className="relative">
+                Download
+                <span
+                  aria-hidden
+                  className="absolute left-0 -bottom-0.5 h-px w-full bg-current origin-left scale-x-100 transition-transform duration-300 group-hover:scale-x-0"
+                />
+                <span
+                  aria-hidden
+                  className="absolute left-0 -bottom-0.5 h-px w-full bg-sky-500 dark:bg-sky-400 origin-right scale-x-0 transition-transform duration-300 group-hover:origin-left group-hover:scale-x-100"
+                />
+              </span>
+            </a>
+          </div>
 
-      {resumeOpen && (
-        <ResumeDialog
-          pdfHref={resumeUrl}
-          onClose={() => setResumeOpen(false)}
-        />
+          {resumeOpen && (
+            <ResumeDialog
+              pdfHref={resumeUrl}
+              onClose={() => setResumeOpen(false)}
+            />
+          )}
+        </>
       )}
     </Section>
   );
@@ -617,7 +623,7 @@ function SkillsSection() {
 
 // ── Contact ──────────────────────────────────────────────────────────────────
 
-function ContactSection({ resumeUrl }: { resumeUrl: string }) {
+function ContactSection({ resumeUrl }: { resumeUrl: string | null }) {
   return (
     <Section id="contact" label="Contact">
       <Contact resumeUrl={resumeUrl} />
@@ -627,23 +633,10 @@ function ContactSection({ resumeUrl }: { resumeUrl: string }) {
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 
-// Until /api/resume answers, so that its links neither appear late nor move the page.
-const DEFAULT_RESUME = "/resume/KaichenQu-Resume.pdf";
-
 const SECTIONS = ["about", "projects", "experience", "skills", "contact"];
 
-export default function Home() {
-  const [resumeUrl, setResumeUrl] = useState(DEFAULT_RESUME);
+export default function HomePage({ resumeUrl }: { resumeUrl: string | null }) {
   useActiveSection(SECTIONS);
-
-  useEffect(() => {
-    fetch("/api/resume")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.filename) setResumeUrl(`/resume/${d.filename}`);
-      })
-      .catch(() => {});
-  }, []);
 
   return (
     <>
