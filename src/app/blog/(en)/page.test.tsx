@@ -36,8 +36,11 @@ const NOTES = [
     links: ["design-new", "debug-mid", "shortcuts", "lesson", "pattern"],
   },
   { ...note("second-map", "Maps"), links: ["design-new", "term", "term-2"] },
-  note("pattern", "Techniques"),
-  note("lesson", "Lessons"),
+  // Links no case, so it gets no chip.
+  { ...note("term-map", "Maps"), links: ["term", "lesson"] },
+  note("pattern", "Techniques", "2026-10-03"),
+  // The newest note, alone in its month.
+  note("lesson", "Lessons", "2026-12-05"),
   note("shortcuts", "Cheatsheets"),
   { ...note("term", "Glossary"), title: "Title ▒▒ term", type: "glossary" },
   note("term-2", "Glossary"),
@@ -52,6 +55,7 @@ const ZH_NOTES = [
   "debug-old",
   "second-map",
   "map",
+  "term-map",
   "pattern",
   "lesson",
   "shortcuts",
@@ -97,25 +101,17 @@ const rows = () =>
 const topicNav = (name = "Topics") => screen.getByRole("navigation", { name });
 
 const ALL = [
-  // The lead, then the timeline, then the shelves. The lead is alone in its
-  // month here, so the month keeps its row.
+  // The lead, then the timeline. The lead is alone in its month here, so the
+  // month keeps its row.
   "design-new",
   "design-new",
   "debug-mid",
   "design-mid",
   "debug-old",
-  "map",
-  "second-map",
-  "pattern",
-  "lesson",
-  "shortcuts",
-  "term",
-  "term-2",
-  "term-3",
 ];
 
 describe("BlogIndex", () => {
-  it("leads with the newest note, then undated notes on their shelves", () => {
+  it("lists cases only, in the lead, the months, the topics and their counts", () => {
     render(<BlogIndex />);
     expect(hrefs(topicNav())).toEqual([
       "/blog",
@@ -123,10 +119,10 @@ describe("BlogIndex", () => {
       "/blog?topic=second-map",
     ]);
     expect(
-      within(topicNav()).getByRole("link", { name: "All 10", current: "page" }),
+      within(topicNav()).getByRole("link", { name: "All 4", current: "page" }),
     ).toBeInTheDocument();
     expect(
-      within(topicNav()).getByRole("link", { name: "Title map 5" }),
+      within(topicNav()).getByRole("link", { name: "Title map 2" }),
     ).toBeInTheDocument();
     expect(document.querySelector(".index-lead")).toHaveAttribute(
       "href",
@@ -134,10 +130,25 @@ describe("BlogIndex", () => {
     );
     expect(rows()).toEqual(ALL);
     expect(
+      [...document.querySelectorAll(".note-month > summary")].map(
+        (summary) => summary.textContent,
+      ),
+    ).toEqual(["Nov 1", "Oct 2", "Jun 1"]);
+    expect(
       within(screen.getByRole("navigation", { name: "2026" }))
         .getAllByRole("link")
         .map((a) => a.getAttribute("href")),
     ).toEqual(["#m-2026-11", "#m-2026-10", "#m-2026-06"]);
+  });
+
+  it("renders without a lead, a topic or a month when there is no case", () => {
+    const all = NOTES.splice(0);
+    NOTES.push(...all.filter((n) => !n.section.endsWith("cases")));
+    onTestFinished(() => void NOTES.splice(0, NOTES.length, ...all));
+    render(<BlogIndex />);
+    expect(screen.getByText("No notes yet.")).toBeInTheDocument();
+    expect(rows()).toEqual([]);
+    expect(document.querySelector(".index-lead, details, nav")).toBeNull();
   });
 
   it("leads with the newest drawn note and keeps the newer ones in the timeline", () => {
@@ -169,19 +180,11 @@ describe("BlogIndex", () => {
     const { rerender } = render(<BlogIndex />);
     expect(
       within(topicNav()).getByRole("link", {
-        name: "Title map 5",
+        name: "Title map 2",
         current: "page",
       }),
     ).toBeInTheDocument();
-    expect(rows()).toEqual([
-      "design-new",
-      "design-new",
-      "debug-mid",
-      "map",
-      "pattern",
-      "lesson",
-      "shortcuts",
-    ]);
+    expect(rows()).toEqual(["design-new", "design-new", "debug-mid"]);
     expect(screen.getByRole("link", { name: "Title map" })).toHaveAttribute(
       "href",
       "/blog/map",
@@ -189,13 +192,7 @@ describe("BlogIndex", () => {
 
     history.replaceState(null, "", "/blog?topic=second-map");
     rerender(<BlogIndex />);
-    expect(rows()).toEqual([
-      "design-new",
-      "design-new",
-      "second-map",
-      "term",
-      "term-2",
-    ]);
+    expect(rows()).toEqual(["design-new", "design-new"]);
 
     history.replaceState(null, "", "/blog?topic=unknown");
     rerender(<BlogIndex />);
@@ -223,21 +220,14 @@ describe("BlogIndex", () => {
     expect(hrefs(fold)).toEqual(["/blog/design-new"]);
   });
 
-  it("counts a topic's months and shelves in the view built from the rows", () => {
+  it("counts a topic's months in the view built from the rows", () => {
     history.replaceState(null, "", "/blog?topic=map");
     render(<BlogIndex />);
     expect(
       [...document.querySelectorAll('[data-view="topic"] summary')].map(
         (summary) => summary.textContent,
       ),
-    ).toEqual([
-      "Nov 1",
-      "Oct 1",
-      "Maps 1",
-      "Techniques 1",
-      "Lessons 1",
-      "Cheatsheets 1",
-    ]);
+    ).toEqual(["Nov 1", "Oct 1"]);
   });
 
   it("localizes the topic links and preserves the order and the redacted title", () => {
@@ -250,19 +240,11 @@ describe("BlogIndex", () => {
     ]);
     expect(
       within(topicNav("主题")).getByRole("link", {
-        name: "译文 map 5",
+        name: "译文 map 2",
         current: "page",
       }),
     ).toBeInTheDocument();
-    expect(rows()).toEqual([
-      "design-new",
-      "design-new",
-      "debug-mid",
-      "map",
-      "pattern",
-      "lesson",
-      "shortcuts",
-    ]);
+    expect(rows()).toEqual(["design-new", "design-new", "debug-mid"]);
     expect(
       screen
         .getByRole("heading", { level: 2, name: "译文 已遮盖 term" })

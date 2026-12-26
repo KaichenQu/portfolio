@@ -102,7 +102,7 @@ const params = (slug: string) => ({ params: Promise.resolve({ slug }) });
 const tag = (name: string) => ({ params: Promise.resolve({ tag: name }) });
 
 describe("Chinese blog routes", () => {
-  it("marks the shared chrome as Chinese and lists every note beside the search field", () => {
+  it("marks the shared chrome as Chinese and lists an undated case beside the search field", () => {
     renderAt("/blog/zh/pump", <Index />);
     const main = screen.getByRole("main");
     expect(main.closest("[lang]")).toHaveAttribute("lang", "zh-Hans");
@@ -113,16 +113,12 @@ describe("Chinese blog routes", () => {
     expect(
       within(main).getByRole("searchbox", { name: "搜索笔记" }),
     ).toBeInTheDocument();
-    const shelf = (id: string) =>
-      main.querySelector<HTMLElement>(`[data-view="all"] #shelf-${id}`)!;
-    expect(shelf("Debug-cases")).toHaveTextContent("水泵故障");
-    expect(within(shelf("Glossary")).getByRole("heading")).toHaveTextContent(
-      "术语",
-    );
-    expect(shelf("Glossary").querySelector("a")).toHaveAttribute(
-      "href",
-      "/blog/zh/valve",
-    );
+    const list = main.querySelector<HTMLElement>('[data-view="all"]')!;
+    expect(
+      within(list)
+        .getAllByRole("link", { hidden: true })
+        .map((a) => a.getAttribute("href")),
+    ).toEqual(["/blog/zh/pump"]);
   });
 
   it("offers the English index when the Chinese mirror is empty", () => {

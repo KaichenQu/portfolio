@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" id="cover">
-<rect fill="var(--cv-g)" width="1200" height="800"/>
-<path d="M-40 840V560L1240 150V840Z" fill="var(--cv-m)"/>
-<circle cx="470" cy="380" r="290" fill="var(--cv-k)"/>
-<rect x="550" y="180" width="1000" height="520" rx="60" transform="rotate(-14 850 440)" fill="var(--cv-d)"/>
-<clipPath id="cv-common"><circle cx="470" cy="380" r="290"/></clipPath>
-<g clip-path="url(#cv-common)"><rect x="550" y="180" width="1000" height="520" rx="60" transform="rotate(-14 850 440)" fill="var(--cv-o)"/></g>
-</svg>

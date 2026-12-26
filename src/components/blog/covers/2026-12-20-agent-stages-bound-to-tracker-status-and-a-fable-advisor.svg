@@ -1,4 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" id="cover">
-<rect fill="var(--cv-g)" width="1200" height="800"/>
-<g transform="rotate(-14 600 400)"><rect fill="var(--cv-m)" x="-300" y="440" width="1800" height="900"/><path fill="var(--cv-d)" d="M-117 470 A122 122 0 0 0 127 470 Z"/><path fill="var(--cv-d)" d="M178 470 A122 122 0 0 0 422 470 Z"/><path fill="var(--cv-d)" d="M473 470 A122 122 0 0 0 717 470 Z"/><path fill="var(--cv-d)" d="M768 470 A122 122 0 0 0 1012 470 Z"/><path fill="var(--cv-d)" d="M1063 470 A122 122 0 0 0 1307 470 Z"/><rect fill="var(--cv-k)" x="-300" y="400" width="1800" height="90"/><circle fill="var(--cv-o)" cx="640" cy="222" r="178"/></g>
-</svg>

@@ -21,8 +21,8 @@ import { INITIAL_TOPIC_SCRIPT } from "./topic-filter";
 import TopicView from "./topic-view";
 import "./blog-index.css";
 
-/** Reference shelves: listed below the timeline whether or not they are dated. */
-const SHELVES = ["Maps", "Cheatsheets", "Glossary"];
+/** The index lists cases only; other notes are reached by links and by search. */
+const LISTED = ["Debug cases", "Design cases"];
 
 const COPY = {
   en: {
@@ -32,7 +32,6 @@ const COPY = {
     topics: "Topics",
     all: "All",
     empty: "No notes yet.",
-    noMatches: "No matching notes.",
   },
   "zh-Hans": {
     title: "工程笔记",
@@ -40,7 +39,6 @@ const COPY = {
     topics: "主题",
     all: "全部",
     empty: "暂无笔记。",
-    noMatches: "没有匹配的笔记。",
   },
 };
 
@@ -68,56 +66,42 @@ export default function BlogIndex({ locale }: { locale: BlogLocale }) {
       (order.get(a.slug) ?? order.size) - (order.get(b.slug) ?? order.size),
   );
 
-  // A map is a topic: the notes it links to, and the map itself.
-  const noteTopics = new Map<string, number[]>(
-    notes.map((note) => [note.slug, []]),
-  );
-  const topicsOf = (note: Note) => noteTopics.get(note.slug)!;
+  // The lead, the timeline, the topics and every count read this one list.
+  const cases = notes.filter((note) => LISTED.includes(note.section));
+
+  // A map is a topic: the cases it links to. One without any is left out.
   const indexPath = blogPath(locale);
   const topics = notes
     .filter((note) => note.section === "Maps")
-    .map((map, index) => {
-      const id = index + 1;
-      noteTopics.get(map.slug)!.push(id);
-      let count = 0;
-      for (const slug of map.links) {
-        const ids = noteTopics.get(slug);
-        if (!ids || ids.includes(id)) continue;
-        ids.push(id);
-        count++;
-      }
-      return {
-        id,
-        slug: map.slug,
-        title: map.title,
-        count,
-        href: blogPath(locale, `/${map.slug}`),
-      };
-    });
-  const total = notes.filter((note) => note.section !== "Maps").length;
+    .map((map) => ({
+      slug: map.slug,
+      title: map.title,
+      links: map.links,
+      count: cases.filter(({ slug }) => map.links.includes(slug)).length,
+      href: blogPath(locale, `/${map.slug}`),
+    }))
+    .filter(({ count }) => count > 0)
+    .map((topic, index) => ({ ...topic, id: index + 1 }));
+  const topicsOf = (note: Note) =>
+    topics.filter(({ links }) => links.includes(note.slug)).map(({ id }) => id);
   const tabs = [
-    { id: 0, slug: "", title: copy.all, count: total, href: indexPath },
+    { id: 0, slug: "", title: copy.all, count: cases.length, href: indexPath },
     ...topics,
   ];
 
-  const dated = notes.filter((n) => n.date && !SHELVES.includes(n.section));
-  // The newest note with a drawing leads; without any drawing, the newest note.
+  const dated = cases.filter((note) => note.date);
+  // The newest case with a drawing leads; without any drawing, the newest case.
   const lead = dated.find(hasCover) ?? dated[0];
-  const shelved = notes.filter((n) => !dated.includes(n));
   // Under a topic: hide the months and the lead outside it, show its map's link.
   // Until the client view is built, hide the All view's other rows and folds.
-  const topicStyles = [{ id: 0, count: total }, ...topics]
-    .map(({ id, count }) => {
+  const topicStyles = topics
+    .map(({ id }) => {
       const root = `.blog-index[data-topic="${id}"]`;
-      const hidden = id
-        ? `${root} [data-topics]:is(.index-lead, .index-jumps, .index-jumps li):not([data-topics~="${id}"]) { display: none; }\n` +
-          `${root} [data-view="all"] li:not([data-topics~="${id}"]), ${root} [data-view="all"] :is(details, section):not(:has(li[data-topics~="${id}"])) { display: none; }\n`
-        : "";
-      const shown = [
-        `${root} [data-topic-link="${id}"]`,
-        ...(count === 0 ? [`${root} [data-empty-topic]`] : []),
-      ];
-      return `${hidden}${shown.join(", ")} { display: block; }`;
+      return (
+        `${root} [data-topics]:is(.index-lead, .index-jumps, .index-jumps li):not([data-topics~="${id}"]) { display: none; }\n` +
+        `${root} [data-view="all"] li:not([data-topics~="${id}"]), ${root} [data-view="all"] :is(details, section):not(:has(li[data-topics~="${id}"])) { display: none; }\n` +
+        `${root} [data-topic-link="${id}"] { display: block; }`
+      );
     })
     .join("\n");
   const idsOf = (group: Note[]) =>
@@ -200,15 +184,12 @@ export default function BlogIndex({ locale }: { locale: BlogLocale }) {
     >
       <h1 className="sr-only">{copy.title}</h1>
       <NoteSearch locale={locale} rail={rail}>
-        {notes.length === 0 && <p className="index-note">{copy.empty}</p>}
+        {cases.length === 0 && <p className="index-note">{copy.empty}</p>}
         {topics.map(({ id, title, href }) => (
           <p className="index-note" data-topic-link={id} key={id}>
             <NextLink href={href}>{noteTitle(title, locale)}</NextLink>
           </p>
         ))}
-        <p className="index-note" data-empty-topic role="status">
-          {copy.noMatches}
-        </p>
         {lead && (
           <NextLink
             href={blogPath(locale, `/${lead.slug}`)}
@@ -242,7 +223,11 @@ export default function BlogIndex({ locale }: { locale: BlogLocale }) {
             topicsOf={topicsOf}
             fold
           />
-          <Shelves notes={shelved} locale={locale} topicsOf={topicsOf} />
+          <Shelves
+            notes={cases.filter((note) => !note.date)}
+            locale={locale}
+            topicsOf={topicsOf}
+          />
         </div>
         <Suspense fallback={null}>
           <TopicView
