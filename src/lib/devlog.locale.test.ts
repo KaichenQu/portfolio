@@ -87,7 +87,7 @@ describe("DevLog locales", () => {
     expect(note.summary).toBe("水泵计时、Valve sizing。");
     expect(html).toContain('<a href="/blog/zh/pump">水泵计时</a>');
     expect(html).toContain('<a href="/blog/valve">Valve sizing</a>');
-    expect(html).toContain('<td><a href="/blog/zh/pump">水泵</a></td>');
+    expect(html).toContain('<td role="rowheader"><a href="/blog/zh/pump">水泵</a></td>');
   });
 
   it("resolves cover illustrations by edition and falls back to a localized diagram", async () => {

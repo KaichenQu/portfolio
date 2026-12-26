@@ -2,6 +2,7 @@
 
 /* One reading column; the contents take the right rail from 1180px. */
 .blog-root .note-main {
+  container-type: inline-size;
   padding-top: 20px;
 }
 .blog-root :is(.note-head, .note-text, .note-turn) {
@@ -326,7 +327,7 @@
 }
 
 /* A shadow on the side where a box has more to scroll to; the covers move with the content. */
-.blog-root :is(.code-block pre, .table-wrap, .figure-box, #note-body .mermaid) {
+.blog-root :is(.code-block pre, .figure-box, #note-body .mermaid) {
   --edge: color-mix(in srgb, var(--blog-text) 15%, transparent);
   --box: #fdfdfd;
   background:
@@ -342,12 +343,12 @@
 }
 .dark
   .blog-root
-  :is(.code-block pre, .table-wrap, .figure-box, #note-body .mermaid) {
+  :is(.code-block pre, .figure-box, #note-body .mermaid) {
   --box: #1b2231;
 }
 .dark
   .blog-root
-  :is(.code-block pre, .table-wrap, .figure-box, #note-body .mermaid) {
+  :is(.code-block pre, .figure-box, #note-body .mermaid) {
   --edge: rgb(0 0 0 / 75%);
 }
 
@@ -424,41 +425,108 @@
   color: var(--shiki-dark);
 }
 
-/* Tables scroll inside their own box when their columns do not fit. */
+/*
+ * A table never scrolls sideways. It takes the width its content needs, the column's at least, and
+ * past that grows into the free space on both sides, up to the page's edges or the contents rail.
+ * The two spacers give way first, in proportion to their sides; then the cells wrap.
+ */
 .blog-root .table-wrap {
-  margin: 26px 0;
-  overflow-x: auto;
-  border: 1px solid var(--blog-border);
-  border-radius: 12px;
+  --bleed-left: max(0px, (100cqw - var(--blog-measure)) / 2);
+  --bleed-right: var(--bleed-left);
+  display: flex;
+  justify-content: center;
+  margin: 26px calc(-1 * var(--bleed-right)) 26px calc(-1 * var(--bleed-left));
+}
+.blog-root .table-wrap::before,
+.blog-root .table-wrap::after {
+  content: "";
+  flex: 0 1000 var(--bleed-left);
+}
+.blog-root .table-wrap::after {
+  flex-basis: var(--bleed-right);
 }
 .blog-root .table-wrap table {
-  width: 100%;
+  flex: 0 1 auto;
+  min-width: calc(100% - var(--bleed-left) - var(--bleed-right));
+  border: 1px solid var(--blog-border);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 12px;
+  background: var(--blog-surface);
   font-size: 14px;
   line-height: 1.6;
-}
-.blog-root .table-wrap:has(th:nth-child(3)) table {
-  min-width: 560px;
-}
-.blog-root .table-wrap:has(th:nth-child(4)) table {
-  min-width: 720px;
 }
 .blog-root .table-wrap :is(th, td) {
   padding: 9px 14px;
   border-bottom: 1px solid var(--blog-border);
   text-align: left;
   vertical-align: top;
+  overflow-wrap: break-word;
 }
 .blog-root .table-wrap th {
   color: var(--blog-muted);
   font: 500 12px var(--blog-mono);
   letter-spacing: 0.14em;
 }
-/* A path or an identifier keeps its line; the table scrolls instead. */
+/* devlog.ts marks where a long identifier may break, so words stay whole elsewhere. */
 .blog-root #note-body .table-wrap code {
-  overflow-wrap: normal;
+  overflow-wrap: break-word;
 }
 .blog-root .table-wrap tr:last-child td {
   border-bottom: 0;
+}
+/* On a phone each row is a block: its first cell heads it, the rest sit under their column. */
+@media (max-width: 619px) {
+  .blog-root .table-wrap {
+    display: block;
+    margin-inline: 0;
+  }
+  .blog-root .table-wrap::before,
+  .blog-root .table-wrap::after {
+    content: none;
+  }
+  .blog-root .table-wrap :is(table, tbody, tr, td) {
+    display: block;
+    min-width: 0;
+  }
+  .blog-root .table-wrap table {
+    border: 0;
+    background: none;
+  }
+  .blog-root .table-wrap thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .blog-root .table-wrap tbody tr {
+    padding: 10px 14px;
+    border: 1px solid var(--blog-border);
+    border-radius: 12px;
+    background: var(--blog-surface);
+  }
+  .blog-root .table-wrap tr + tr {
+    margin-top: 10px;
+  }
+  .blog-root .table-wrap td {
+    padding: 4px 0;
+    border: 0;
+  }
+  .blog-root .table-wrap td:first-child {
+    color: var(--blog-ink);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .blog-root .table-wrap td[data-label]::before {
+    display: block;
+    color: var(--blog-muted);
+    font: 11px/1.8 var(--blog-mono);
+    letter-spacing: 0.14em;
+    content: attr(data-label);
+    /* The header is already read out with the cell. */
+    content: attr(data-label) / "";
+  }
 }
 
 /* Figures. */
@@ -581,6 +649,10 @@
   }
 }
 @media (min-width: 1180px) {
+  .blog-root .table-wrap {
+    --bleed-left: 240px;
+    --bleed-right: 24px;
+  }
   .blog-root .note-main > article {
     display: grid;
     grid-template-columns: 200px minmax(0, var(--blog-measure)) 200px;
