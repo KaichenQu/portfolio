@@ -4,7 +4,7 @@ tags: [moc, frontend, react, css, three]
 ---
 # Frontend
 
-22 notes. The threads are about state that outlives the render.
+24 notes. The threads are about state that outlives the render.
 
 ![Resetting React state leaves a useLoader error cached, so the retry needs to evict that entry to reach the loader again.](../Diagrams/frontend.state-boundaries.svg)
 
@@ -27,12 +27,14 @@ A failed load that gets cached looks exactly like a UI bug, because the retry pa
 The build was not repeatable, so "no change" had to be measured against repeated baseline runs.
 
 - [[check-build-determinism-before-comparing-bundle-bytes]] — one commit built five times gave two outputs; dropping `export` stopped rolldown inlining a constant
+- [[2026-12-27-hand-written-site-moved-to-astro-with-a-pixel-diff-as-the-referee]] — hand-written HTML site moved to Astro 7 and strict TypeScript in one evening with a 0-pixel parity kit (pixels, DOM, 137 static files across 5 viewports) built first as the referee
 
 ## Capability queries in headless browsers
 
 Hover and pointer media are reported by the platform, so a test that toggles them is tied to the machine it ran on.
 
 - [[pointer-media-after-touch-emulation-differs-on-linux-headless]] — after touch emulation ends, Linux headless Chromium reports `pointer: none`; emulate a media feature instead
+- [[resting-pointer-fires-pointerover-on-scroll]] — a resting pointer receives `pointerover` when scroll slides an element under it; gate hover-to-pause on actual coordinate movement in `pointermove`
 
 ## Initial load and render deferral
 

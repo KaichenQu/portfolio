@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="408" viewBox="0 0 760 408" role="img" xml:lang="zh-Hans">
+  <title>先冻结旧站静态产出当基准，做好覆盖像素、DOM 和静态文件的校验套件，再由多条并行分支按这套裁判完成页面迁移、检查脚本、优化和审查，最后过全站验收和线上复查。</title>
+  <rect width="760" height="408" fill="#FFFFFF"/>
+  <style>
+text{font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;font-size:14px;fill:#202832;font-variant-numeric:tabular-nums}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.title{font-size:18px;font-weight:700}
+.label{font-size:15px;font-weight:650}
+.small{font-size:13px}
+.muted{fill:#52616F}
+.focus{fill:#2159A6}
+.pass{fill:#246849}
+  </style>
+  <defs>
+    <marker id="arrow-muted" viewBox="0 0 10 10" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" refX="8.5" refY="5" orient="auto"><path d="M2.5 1.5L8.5 5 2.5 8.5" fill="none" stroke="#52616F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="arrow-focus" viewBox="0 0 10 10" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" refX="8.5" refY="5" orient="auto"><path d="M2.5 1.5L8.5 5 2.5 8.5" fill="none" stroke="#2159A6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+
+  <text class="title" data-bounds="20 10 740 42"><tspan x="20" y="32">先立裁判再并行迁移到 Astro</tspan></text>
+
+  
+  <rect x="20" y="50" width="720" height="78" rx="4" fill="#EDF2F6" stroke="#2159A6" stroke-width="1.2"/>
+  <text class="label focus" data-bounds="32 56 728 82"><tspan x="32" y="74">一致性校验套件（先于迁移落地，直接对照冻结的旧站产出）</tspan></text>
+
+  <rect x="32" y="88" width="224" height="28" rx="3" fill="#FFFFFF" stroke="#C5CDD5" stroke-width="0.9"/>
+  <text class="small focus" data-bounds="32 88 256 116"><tspan x="42" y="107">像素：8 页 x 5 种窗口</tspan></text>
+
+  <rect x="268" y="88" width="224" height="28" rx="3" fill="#FFFFFF" stroke="#C5CDD5" stroke-width="0.9"/>
+  <text class="small focus" data-bounds="268 88 492 116"><tspan x="278" y="107">DOM：结构、属性、正文</tspan></text>
+
+  <rect x="504" y="88" width="224" height="28" rx="3" fill="#FFFFFF" stroke="#C5CDD5" stroke-width="0.9"/>
+  <text class="small focus" data-bounds="504 88 728 116"><tspan x="514" y="107">文件：137 个静态资源</tspan></text>
+
+  
+  <path d="M134 128 L134 152" fill="none" stroke="#2159A6" stroke-width="1.4" marker-end="url(#arrow-focus)"/>
+  <path d="M380 128 L380 152" fill="none" stroke="#2159A6" stroke-width="1.4" marker-end="url(#arrow-focus)"/>
+  <path d="M626 128 L626 152" fill="none" stroke="#2159A6" stroke-width="1.4" marker-end="url(#arrow-focus)"/>
+
+  
+  <rect x="20" y="154" width="228" height="142" rx="4" fill="#F4F7FA" stroke="#C5CDD5" stroke-width="1"/>
+  <text class="label" data-bounds="32 160 236 186"><tspan x="32" y="178">页面与公共外壳</tspan></text>
+  <text class="small muted" data-bounds="32 188 236 290">
+    <tspan x="32" y="204">页头、页脚、语言切换复用</tspan>
+    <tspan x="32" y="226">带类型的中英文文案模块</tspan>
+    <tspan x="32" y="248">首页、产品、招聘、鸣谢页</tspan>
+    <tspan x="32" y="270">类型化新闻内容集合</tspan>
+  </text>
+
+  
+  <rect x="266" y="154" width="228" height="142" rx="4" fill="#F4F7FA" stroke="#C5CDD5" stroke-width="1"/>
+  <text class="label" data-bounds="278 160 482 186"><tspan x="278" y="178">检查关卡与脚本</tspan></text>
+  <text class="small muted" data-bounds="278 188 482 290">
+    <tspan x="278" y="204">全量严格 TypeScript</tspan>
+    <tspan x="278" y="226">46 条自动化测试</tspan>
+    <tspan x="278" y="248">发布清单校验（161 文件）</tspan>
+    <tspan x="278" y="270">浏览器端冒烟与滚动检查</tspan>
+  </text>
+
+  
+  <rect x="512" y="154" width="228" height="142" rx="4" fill="#F4F7FA" stroke="#C5CDD5" stroke-width="1"/>
+  <text class="label" data-bounds="524 160 728 186"><tspan x="524" y="178">优化与独立审查</tspan></text>
+  <text class="small muted" data-bounds="524 188 728 290">
+    <tspan x="524" y="204">样式拆分，关闭 CSS 压缩</tspan>
+    <tspan x="524" y="226">地球与影片封面按需加载</tspan>
+    <tspan x="524" y="248">补齐关键注释</tspan>
+    <tspan x="524" y="270">两轮独立审查</tspan>
+  </text>
+
+  
+  <path d="M134 296 L134 320" fill="none" stroke="#52616F" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+  <path d="M380 296 L380 320" fill="none" stroke="#52616F" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+  <path d="M626 296 L626 320" fill="none" stroke="#52616F" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+
+  
+  <rect x="20" y="322" width="720" height="72" rx="4" fill="#F4F7FA" stroke="#246849" stroke-width="1.2"/>
+  <text class="label pass" data-bounds="32 328 728 352"><tspan x="32" y="346">集成、全站验收与上线复查</tspan></text>
+  <text class="small muted" data-bounds="32 354 728 390">
+    <tspan x="32" y="368">抓出静止鼠标触发 pointerover 的隐患（手机端 40/40 失败 -> 0/40）</tspan>
+    <tspan x="32" y="386">线上 8 页全部 200，16 组页面与窗口组合 0 报错</tspan>
+  </text>
+</svg>

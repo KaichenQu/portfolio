@@ -4,7 +4,7 @@ tags: [moc, claude-code, multi-agent, context-engineering, hooks, mcp, llm]
 ---
 # Agentic engineering
 
-24 notes. Cross-cuts `Cases/`, `Agents/`, `Glossary/`.
+25 notes. Cross-cuts `Cases/`, `Agents/`, `Glossary/`.
 
 ![Effective config, hook logs and cross-pane ownership checks expose three different sources of agent failures.](../Diagrams/agentic-engineering.control-surfaces.svg)
 
@@ -35,6 +35,7 @@ A guard that is too broad and a guard that silently does nothing fail identicall
 - [[watch-worker-idle-and-marker-not-file-size]] — the lesson: poll terminal idleness and a completion heading, not `[ -s <report> ]`
 - [[2026-12-03-one-job-orbstack-clone-ci-and-the-dropped-rescue]] — claude2 built it, Gemini, Claude Opus and Codex reviewed it; three rounds of race bugs in a self-designed rescue until prior-art research removed it, then 28 + 10 findings triaged and rechecked as a closed list
 - [[look-up-prior-art-before-designing-job-recovery]] — the lesson: check how the mature projects handle the failure before inventing a recovery mechanism
+- [[2026-12-27-hand-written-site-moved-to-astro-with-a-pixel-diff-as-the-referee]] — parallel worker branches ported an eight-page company site to Astro 7 and strict TypeScript against a pixel, DOM and static-file parity kit built first as the referee
 
 ## Guardrails that live in the server, not the prompt
 
