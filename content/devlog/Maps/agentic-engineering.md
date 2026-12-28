@@ -4,7 +4,7 @@ tags: [moc, claude-code, multi-agent, context-engineering, hooks, mcp, llm]
 ---
 # Agentic engineering
 
-23 notes. Cross-cuts `Cases/`, `Agents/`, `Glossary/`.
+24 notes. Cross-cuts `Cases/`, `Agents/`, `Glossary/`.
 
 ![Effective config, hook logs and cross-pane ownership checks expose three different sources of agent failures.](../Diagrams/agentic-engineering.control-surfaces.svg)
 

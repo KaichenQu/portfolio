@@ -4,7 +4,7 @@ tags: [moc, claude-code, multi-agent, context-engineering, hooks, mcp, llm]
 ---
 # Agent 工程
 
-21 篇笔记，横跨 `Cases/`、`Agents/`、`Glossary/`。
+22 篇笔记，横跨 `Cases/`、`Agents/`、`Glossary/`。
 
 ![检查实际配置、钩子日志和跨面板依赖，可以识别三类不同的代理故障。](../Diagrams/agentic-engineering.control-surfaces.svg)
 

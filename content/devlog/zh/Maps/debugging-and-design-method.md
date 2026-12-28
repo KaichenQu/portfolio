@@ -4,7 +4,7 @@ tags: [moc, debug, design, method]
 ---
 # 调试与设计方法
 
-共 27 篇。其他索引按专题串案例，这里按排查和设计的方法串。
+共 28 篇。其他索引按专题串案例，这里按排查和设计的方法串。
 
 ![调试缩小可疑范围，验证对照相同证据，设计将规则放到负责它的边界。](../Diagrams/debugging-and-design-method.mechanism-groups.svg)
 
