@@ -4,7 +4,7 @@ tags: [moc, frontend, react, css, three]
 ---
 # Frontend
 
-24 notes. The threads are about state that outlives the render.
+27 notes. The threads are about state that outlives the render.
 
 ![Resetting React state leaves a useLoader error cached, so the retry needs to evict that entry to reach the loader again.](../Diagrams/frontend.state-boundaries.svg)
 
@@ -59,4 +59,4 @@ The browser can hide text but cannot remove it; redaction belongs where the text
 
 ## Terms
 
-- [[SPA]] · [[R3F]] · [[Idempotency key]] · [[Lease]] · [[Playwright]] · [[SEO]] · [[DNS]]
+- [[SPA]] · [[R3F]] · [[Idempotency key]] · [[Lease]] · [[Playwright]] · [[SEO]] · [[DNS]] · [[HLS]] · [[VMAF]]

@@ -57,4 +57,4 @@ hover 和 pointer 媒体特性由平台报告，切换它们的测试会绑在�
 
 ## 术语
 
-- [[zh/Glossary/SPA|SPA]] · [[zh/Glossary/R3F|R3F]] · [[zh/Glossary/Idempotency key|Idempotency key]] · [[zh/Glossary/Lease|Lease]] · [[zh/Glossary/Playwright|Playwright]] · [[zh/Glossary/SEO|SEO]] · [[zh/Glossary/DNS|DNS]]
+- [[zh/Glossary/SPA|SPA]] · [[zh/Glossary/R3F|R3F]] · [[zh/Glossary/Idempotency key|Idempotency key]] · [[zh/Glossary/Lease|Lease]] · [[zh/Glossary/Playwright|Playwright]] · [[zh/Glossary/SEO|SEO]] · [[zh/Glossary/DNS|DNS]] · [[zh/Glossary/HLS|HLS]] · [[zh/Glossary/VMAF|VMAF]]
