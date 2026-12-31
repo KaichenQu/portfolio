@@ -4,7 +4,7 @@ tags: [moc, infra, chezmoi, config, shell, cron, macos, security]
 ---
 # Dotfiles and infrastructure
 
-34 notes, the largest cluster. Cross-cuts `Cases/`, `Agents/`, `Glossary/`.
+36 notes, the largest cluster. Cross-cuts `Cases/`, `Agents/`, `Glossary/`.
 
 ![A generated config, the process’s exit or network evidence, and the delivery path need separate checks to explain infrastructure failures.](../Diagrams/dotfiles-and-infra.mechanism-groups.svg)
 
@@ -60,4 +60,8 @@ closed by the accepted-login list; the capacity question is `MaxStartups` agains
 ## Container memory limits
 
 - [[2026-12-25-long-screenshot-pdf-takes-ocr-past-container-memory]] — 25:1 and 73:1 screenshot PDFs pushed OCR to 2 to 5 GB past a 1200 MB cron container until they were sliced before rendering
+
+## Keeping credentials off public hosts
+
+- [[decide-credential-scope-before-writing-to-a-host]] — state scope and leak impact and wait for a decision before writing a credential to a host, and look for a pull-queue design first
 

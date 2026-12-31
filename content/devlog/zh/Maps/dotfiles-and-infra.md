@@ -52,3 +52,7 @@ tags: [moc, infra, chezmoi, config, shell, cron, macos, security]
 - [[zh/Cases/Design/2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits|2026-12-01-four-parallel-codex-workers-on-site-speed-and-audits]]：线上 555 ms 首字节里 368 ms 耗在 TCP 与 TLS 建连，前端静态资源预压 Brotli/gzip，宿主机代理在 `no-transform` 下仍对 206 分段响应二次压缩，以及 SQLite 迁移加固。
 - [[zh/Agents/sqlite-migrations-must-survive-rollback-and-index-drift|sqlite-migrations-must-survive-rollback-and-index-drift]]：扛住回滚的幂等标志刷新与 `INDEXED BY` 索引定义对账。
 
+## 公网主机不存高权限凭据
+
+- [[zh/Agents/decide-credential-scope-before-writing-to-a-host|decide-credential-scope-before-writing-to-a-host]]：往主机写凭据前先写清权限范围和泄露后果等决策，并优先看能否用拉取队列彻底拿掉公网主机上的上游凭据。
+

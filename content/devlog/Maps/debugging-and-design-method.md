@@ -4,7 +4,7 @@ tags: [moc, debug, design, method]
 ---
 # Debugging and design method
 
-36 notes, grouped by method: how a failure was narrowed down, how a fix was checked, and what
+37 notes, grouped by method: how a failure was narrowed down, how a fix was checked, and what
 decided a design. The other maps group them by topic.
 
 ![Debugging narrows the suspect range, verification compares the same evidence, and design puts rules at the boundaries that own them.](../Diagrams/debugging-and-design-method.mechanism-groups.svg)
